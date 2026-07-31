@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autodev Workflow Architecture</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      background: #020617;
+      min-height: 100vh;
+      padding: 2rem;
+      color: white;
+    }
+    .container { max-width: 1480px; margin: 0 auto; }
+    .header { margin-bottom: 2rem; }
+    .header-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
+    .pulse-dot { width: 12px; height: 12px; background: #22d3ee; border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; }
+    .subtitle { color: #94a3b8; font-size: 0.875rem; margin-left: 1.75rem; }
+    .diagram-container {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 1rem;
+      border: 1px solid #1e293b;
+      padding: 1.5rem;
+      overflow-x: auto;
+    }
+    svg { width: 100%; min-width: 1200px; display: block; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 2rem; }
+    .card { background: rgba(15, 23, 42, 0.5); border-radius: 0.75rem; border: 1px solid #1e293b; padding: 1.25rem; }
+    .card-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .card-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .card-dot.cyan { background: #22d3ee; }
+    .card-dot.emerald { background: #34d399; }
+    .card-dot.violet { background: #a78bfa; }
+    .card-dot.amber { background: #fbbf24; }
+    .card-dot.rose { background: #fb7185; }
+    .card-dot.orange { background: #fb923c; }
+    .card h3 { font-size: 0.875rem; font-weight: 600; }
+    .card ul { list-style: none; color: #94a3b8; font-size: 0.75rem; }
+    .card li { margin-bottom: 0.375rem; }
+    .footer { text-align: center; margin-top: 1.5rem; color: #475569; font-size: 0.75rem; }
+    @media print { body { background: #020617; padding: 1rem; } }
+  </style>
+</head>
+<body>
+  <div class="container" id="report-container">
+    <div class="header">
+      <div class="header-row">
+        <div class="pulse-dot"></div>
+        <h1>Autodev Workflow Architecture</h1>
+      </div>
+      <p class="subtitle">Three input modes converge on one per-item quality loop. Each phase is annotated with the canonical skill it dispatches.</p>
+    </div>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1440 1180">
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#64748b" />
+          </marker>
+          <marker id="arrowhead-cyan" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#22d3ee" />
+          </marker>
+          <marker id="arrowhead-violet" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#a78bfa" />
+          </marker>
+          <marker id="arrowhead-emerald" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#34d399" />
+          </marker>
+          <marker id="arrowhead-amber" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#fbbf24" />
+          </marker>
+          <marker id="arrowhead-rose" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#fb7185" />
+          </marker>
+          <marker id="arrowhead-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#fb923c" />
+          </marker>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+          </pattern>
+        </defs>
+
+        <rect width="100%" height="100%" fill="url(#grid)" />
+
+        <!-- ============ Phase 0+1 section boundary ============ -->
+        <rect x="20" y="20" width="1400" height="280" rx="12" fill="rgba(251, 191, 36, 0.04)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="36" y="44" fill="#fbbf24" font-size="11" font-weight="700">Phase 0 — Intake &amp; Mode Detection · Phase 1 — Decompose</text>
+
+        <!-- ============ Input modes (Phase 0 inputs) ============ -->
+        <text x="180" y="74" fill="#94a3b8" font-size="10" font-weight="600" text-anchor="middle">Three input modes</text>
+
+        <!-- Case 1: Plan mode -->
+        <rect x="50" y="90" width="260" height="60" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="180" y="111" fill="white" font-size="12" font-weight="700" text-anchor="middle">Case 1 — Plan mode</text>
+        <text x="180" y="128" fill="#94a3b8" font-size="9" text-anchor="middle">numbered steps + file paths + commands</text>
+        <text x="180" y="142" fill="#22d3ee" font-size="8" text-anchor="middle">starts at: superpowers:subagent-driven-development</text>
+
+        <!-- Case 2: Spec mode -->
+        <rect x="50" y="160" width="260" height="60" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="180" y="181" fill="white" font-size="12" font-weight="700" text-anchor="middle">Case 2 — Spec mode</text>
+        <text x="180" y="198" fill="#94a3b8" font-size="9" text-anchor="middle">Goal / Acceptance / Constraints</text>
+        <text x="180" y="212" fill="#22d3ee" font-size="8" text-anchor="middle">starts at: superpowers:writing-plans</text>
+
+        <!-- Case 3: Backlog mode -->
+        <rect x="50" y="230" width="260" height="60" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="180" y="251" fill="white" font-size="12" font-weight="700" text-anchor="middle">Case 3 — Backlog mode</text>
+        <text x="180" y="268" fill="#94a3b8" font-size="9" text-anchor="middle">≥2 items, each with title/goal/scope</text>
+        <text x="180" y="282" fill="#22d3ee" font-size="8" text-anchor="middle">starts at: superpowers:brainstorming (per item)</text>
+
+        <!-- Intake box -->
+        <rect x="380" y="155" width="260" height="80" rx="6" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="510" y="178" fill="white" font-size="12" font-weight="700" text-anchor="middle">Intake (orchestrator)</text>
+        <text x="510" y="196" fill="#94a3b8" font-size="9" text-anchor="middle">mode detection · base branch detection</text>
+        <text x="510" y="210" fill="#94a3b8" font-size="9" text-anchor="middle">AskUserQuestion ≤ 1 · write .autodev-current</text>
+        <text x="510" y="226" fill="#fbbf24" font-size="8" text-anchor="middle">references/intake.md</text>
+
+        <!-- Decompose box -->
+        <rect x="710" y="135" width="290" height="120" rx="6" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="855" y="158" fill="white" font-size="12" font-weight="700" text-anchor="middle">Decompose · write run-dir</text>
+        <text x="855" y="176" fill="#94a3b8" font-size="9" text-anchor="middle">docs/&lt;YYYY-MM-DD&gt;-&lt;slug&gt;/</text>
+        <text x="855" y="192" fill="#94a3b8" font-size="9" text-anchor="middle">MASTER-SPEC.md · MASTER-PLAN.md</text>
+        <text x="855" y="206" fill="#94a3b8" font-size="9" text-anchor="middle">PROGRESS.md (13 columns) · SKIPPED.md</text>
+        <text x="855" y="222" fill="#94a3b8" font-size="9" text-anchor="middle">items/&lt;id&gt;-spec.md / -plan.md per item</text>
+        <text x="855" y="244" fill="#fbbf24" font-size="8" text-anchor="middle">references/decompose.md</text>
+
+        <!-- Task graph creation -->
+        <rect x="1070" y="155" width="320" height="80" rx="6" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="1230" y="178" fill="white" font-size="12" font-weight="700" text-anchor="middle">TaskCreate per-phase graph (per item)</text>
+        <text x="1230" y="194" fill="#94a3b8" font-size="9" text-anchor="middle">11 tasks wired via addBlockedBy</text>
+        <text x="1230" y="208" fill="#94a3b8" font-size="9" text-anchor="middle">Case 1: spec/grill/plan pre-completed ⏭️</text>
+        <text x="1230" y="222" fill="#94a3b8" font-size="9" text-anchor="middle">Case 2: spec + grill pre-completed ⏭️</text>
+        <text x="1230" y="238" fill="#fbbf24" font-size="8" text-anchor="middle">SKILL.md → Per-phase task graph</text>
+
+        <!-- Arrows from modes to Intake -->
+        <line x1="312" y1="120" x2="378" y2="170" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowhead-cyan)"/>
+        <line x1="312" y1="190" x2="378" y2="195" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowhead-cyan)"/>
+        <line x1="312" y1="260" x2="378" y2="220" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowhead-cyan)"/>
+
+        <!-- Intake → Decompose -->
+        <line x1="642" y1="195" x2="708" y2="195" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrowhead-amber)"/>
+        <!-- Decompose → Task graph -->
+        <line x1="1002" y1="195" x2="1068" y2="195" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrowhead-amber)"/>
+
+        <!-- ============ Phase 2 Per-item loop section boundary ============ -->
+        <rect x="20" y="320" width="1400" height="640" rx="12" fill="rgba(52, 211, 153, 0.04)" stroke="#34d399" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="36" y="344" fill="#34d399" font-size="11" font-weight="700">Phase 2 — Per-Item Loop (runs once for cases 1 &amp; 2; N times for case 3)</text>
+
+        <!-- Per-item loop row 1 (Opus authoring phases) -->
+        <text x="100" y="380" fill="#a78bfa" font-size="10" font-weight="600">Authoring phases (Opus subagents)</text>
+
+        <!-- spec -->
+        <rect x="50" y="395" width="200" height="90" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="150" y="416" fill="white" font-size="12" font-weight="700" text-anchor="middle">spec</text>
+        <text x="150" y="434" fill="#a78bfa" font-size="9" text-anchor="middle">superpowers:brainstorming</text>
+        <text x="150" y="450" fill="#94a3b8" font-size="8" text-anchor="middle">Opus · items/&lt;id&gt;-spec.md</text>
+        <text x="150" y="466" fill="#fb7185" font-size="8" text-anchor="middle">⏭️ skipped: cases 1, 2</text>
+        <text x="150" y="478" fill="#fbbf24" font-size="7" text-anchor="middle">references/spec.md</text>
+
+        <!-- grill -->
+        <rect x="280" y="395" width="200" height="90" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="380" y="416" fill="white" font-size="12" font-weight="700" text-anchor="middle">grill (optional)</text>
+        <text x="380" y="434" fill="#a78bfa" font-size="9" text-anchor="middle">grill-with-docs (interactive only)</text>
+        <text x="380" y="450" fill="#94a3b8" font-size="8" text-anchor="middle">Opus · CONTEXT.md + ADRs · never auto-invoked</text>
+        <text x="380" y="466" fill="#fb7185" font-size="8" text-anchor="middle">⏭️ skipped: cases 1 &amp; 2 (auto-run)</text>
+        <text x="380" y="478" fill="#fbbf24" font-size="7" text-anchor="middle">references/grill.md</text>
+
+        <!-- plan -->
+        <rect x="510" y="395" width="200" height="90" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="610" y="416" fill="white" font-size="12" font-weight="700" text-anchor="middle">plan ★</text>
+        <text x="610" y="434" fill="#a78bfa" font-size="9" text-anchor="middle">superpowers:writing-plans</text>
+        <text x="610" y="450" fill="#94a3b8" font-size="8" text-anchor="middle">Opus · items/&lt;id&gt;-plan.md · case 2 entry</text>
+        <text x="610" y="466" fill="#fb7185" font-size="8" text-anchor="middle">⏭️ skipped: case 1 only</text>
+        <text x="610" y="478" fill="#fbbf24" font-size="7" text-anchor="middle">references/plan.md</text>
+
+        <!-- branch -->
+        <rect x="740" y="395" width="180" height="90" rx="6" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="830" y="416" fill="white" font-size="12" font-weight="700" text-anchor="middle">branch</text>
+        <text x="830" y="434" fill="#fbbf24" font-size="9" text-anchor="middle">git switch -c</text>
+        <text x="830" y="450" fill="#94a3b8" font-size="8" text-anchor="middle">claude/&lt;slug&gt;-&lt;id&gt;</text>
+        <text x="830" y="466" fill="#94a3b8" font-size="8" text-anchor="middle">always runs</text>
+        <text x="830" y="478" fill="#fbbf24" font-size="7" text-anchor="middle">references/branch.md</text>
+
+        <!-- impl -->
+        <rect x="950" y="395" width="220" height="90" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="1060" y="416" fill="white" font-size="12" font-weight="700" text-anchor="middle">impl ★</text>
+        <text x="1060" y="434" fill="#34d399" font-size="9" text-anchor="middle">superpowers:subagent-driven-development</text>
+        <text x="1060" y="450" fill="#94a3b8" font-size="8" text-anchor="middle">Sonnet · case 1 starts here</text>
+        <text x="1060" y="466" fill="#94a3b8" font-size="8" text-anchor="middle">always runs (all 3 cases)</text>
+        <text x="1060" y="478" fill="#fbbf24" font-size="7" text-anchor="middle">references/implement.md</text>
+
+        <!-- drift -->
+        <rect x="1200" y="395" width="200" height="90" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="1300" y="416" fill="white" font-size="12" font-weight="700" text-anchor="middle">drift check</text>
+        <text x="1300" y="432" fill="#34d399" font-size="9" text-anchor="middle">no skill · in-prompt logic only</text>
+        <text x="1300" y="446" fill="#94a3b8" font-size="8" text-anchor="middle">Sonnet reads plan.md + git diff</text>
+        <text x="1300" y="460" fill="#94a3b8" font-size="8" text-anchor="middle">classifies each step / each hunk</text>
+        <text x="1300" y="474" fill="#fb7185" font-size="8" text-anchor="middle">PASS required before ship</text>
+        <text x="1300" y="484" fill="#fbbf24" font-size="7" text-anchor="middle">references/drift-check.md</text>
+
+        <!-- Arrows row 1: spec → grill → plan → branch → impl → drift -->
+        <line x1="252" y1="440" x2="278" y2="440" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrowhead-violet)"/>
+        <line x1="482" y1="440" x2="508" y2="440" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrowhead-violet)"/>
+        <line x1="712" y1="440" x2="738" y2="440" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrowhead-violet)"/>
+        <line x1="922" y1="440" x2="948" y2="440" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrowhead-amber)"/>
+        <line x1="1172" y1="440" x2="1198" y2="440" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowhead-emerald)"/>
+
+        <!-- Loop entry indicator: from Phase 0 down to first applicable phase per mode -->
+        <path d="M 1220 245 L 1220 300 L 150 300 L 150 393" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowhead-rose)"/>
+        <text x="690" y="294" fill="#fb7185" font-size="9" font-weight="600">Case 3 (backlog): enter at spec (per item)</text>
+        <path d="M 1230 245 L 1230 315 L 610 315 L 610 393" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowhead-rose)"/>
+        <text x="900" y="309" fill="#fb7185" font-size="9" font-weight="600">Case 2 (spec): enter at plan</text>
+        <path d="M 1240 245 L 1240 370 L 1060 370 L 1060 393" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowhead-rose)"/>
+        <text x="1145" y="364" fill="#fb7185" font-size="9" font-weight="600">Case 1 (plan): enter at impl</text>
+
+        <!-- Drift → Ship arrow (curving down to row 2) -->
+        <path d="M 1300 487 L 1300 510 L 150 510 L 150 545" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowhead-emerald)"/>
+        <text x="700" y="504" fill="#94a3b8" font-size="9" font-style="italic">drift PASS</text>
+
+        <!-- Per-item loop row 2: ship + 4 verifiers -->
+        <text x="100" y="535" fill="#34d399" font-size="10" font-weight="600">Ship (orchestrator) &amp; verification phases (Sonnet subagents)</text>
+
+        <!-- ship -->
+        <rect x="50" y="540" width="230" height="120" rx="6" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="165" y="561" fill="white" font-size="12" font-weight="700" text-anchor="middle">ship</text>
+        <text x="165" y="578" fill="#fbbf24" font-size="9" text-anchor="middle">/ship</text>
+        <text x="165" y="593" fill="#94a3b8" font-size="8" text-anchor="middle">1. opens PR (one per item)</text>
+        <text x="165" y="606" fill="#94a3b8" font-size="8" text-anchor="middle">2. updates CHANGELOG / TODO / docs</text>
+        <text x="165" y="619" fill="#94a3b8" font-size="8" text-anchor="middle">3. runs review (steps 8+9) — captured</text>
+        <text x="165" y="632" fill="#94a3b8" font-size="8" text-anchor="middle">   into items/&lt;id&gt;-review.md inline</text>
+        <text x="165" y="650" fill="#fbbf24" font-size="7" text-anchor="middle">references/ship.md</text>
+
+        <!-- Verifier fan-out: (qa ⊕ verify) ‖ pr-review -->
+        <rect x="320" y="540" width="770" height="125" rx="10" fill="transparent" stroke="#fb923c" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="334" y="557" fill="#fb923c" font-size="9" font-weight="700">Post-ship verifiers: (qa ⊕ verify) ‖ pr-review · dispatched in parallel · 1 message</text>
+
+        <!-- qa OR verify cluster -->
+        <rect x="340" y="568" width="430" height="90" rx="8" fill="transparent" stroke="#fb7185" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="350" y="582" fill="#fb7185" font-size="8" font-weight="700">choose ONE based on project type</text>
+
+        <!-- qa (web only) -->
+        <rect x="356" y="588" width="180" height="65" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="446" y="606" fill="white" font-size="11" font-weight="700" text-anchor="middle">qa  (web only)</text>
+        <text x="446" y="622" fill="#34d399" font-size="9" text-anchor="middle">/qa</text>
+        <text x="446" y="636" fill="#94a3b8" font-size="8" text-anchor="middle">browser-driven adversarial + AC</text>
+        <text x="446" y="649" fill="#fbbf24" font-size="7" text-anchor="middle">items/&lt;id&gt;-qa.md · references/qa.md</text>
+
+        <!-- OR pivot -->
+        <text x="558" y="624" fill="#fb7185" font-size="14" font-weight="700" text-anchor="middle">⊕</text>
+        <text x="558" y="640" fill="#fb7185" font-size="8" font-weight="600" text-anchor="middle">OR</text>
+
+        <!-- verify (non-web only) -->
+        <rect x="580" y="588" width="180" height="65" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="670" y="606" fill="white" font-size="11" font-weight="700" text-anchor="middle">verify  (non-web)</text>
+        <text x="670" y="622" fill="#34d399" font-size="9" text-anchor="middle">/verify</text>
+        <text x="670" y="636" fill="#94a3b8" font-size="8" text-anchor="middle">CLI/server/lib entry-point smoke</text>
+        <text x="670" y="649" fill="#fbbf24" font-size="7" text-anchor="middle">items/&lt;id&gt;-verify.md · references/verify.md</text>
+
+        <!-- pr-review (parallel to qa/verify) -->
+        <rect x="880" y="568" width="200" height="90" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="980" y="588" fill="white" font-size="11" font-weight="700" text-anchor="middle">pr-review</text>
+        <text x="980" y="604" fill="#34d399" font-size="9" text-anchor="middle">/code-review (on open PR)</text>
+        <text x="980" y="619" fill="#94a3b8" font-size="8" text-anchor="middle">Sonnet · gh PR comment parsed</text>
+        <text x="980" y="633" fill="#94a3b8" font-size="8" text-anchor="middle">items/&lt;id&gt;-pr-review.md</text>
+        <text x="980" y="649" fill="#fbbf24" font-size="7" text-anchor="middle">references/pr-review.md</text>
+
+        <!-- ship → verifier fan-out arrows -->
+        <line x1="282" y1="615" x2="338" y2="615" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrowhead-amber)"/>
+        <line x1="282" y1="615" x2="878" y2="615" stroke="#fbbf24" stroke-width="0.8" opacity="0.5"/>
+
+        <!-- review captured note (small badge to the right of ship) -->
+        <text x="165" y="676" fill="#94a3b8" font-size="8" text-anchor="middle" font-style="italic">review verdict already on disk</text>
+        <text x="165" y="687" fill="#94a3b8" font-size="8" text-anchor="middle" font-style="italic">(captured inline by ship)</text>
+
+        <!-- Triage-fix & merge gate row -->
+        <text x="180" y="707" fill="#fb923c" font-size="10" font-weight="600">Loop exit gate — all 3 post-ship verdicts PASS / PASS-WITH-NITS · review already captured</text>
+
+        <!-- triage-fix -->
+        <rect x="290" y="720" width="280" height="100" rx="6" fill="rgba(251, 146, 60, 0.25)" stroke="#fb923c" stroke-width="1.5"/>
+        <text x="430" y="741" fill="white" font-size="12" font-weight="700" text-anchor="middle">triage-fix loop</text>
+        <text x="430" y="758" fill="#fb923c" font-size="9" text-anchor="middle">consume 3 verdicts (qa|verify, pr-review, review)</text>
+        <text x="430" y="772" fill="#94a3b8" font-size="8" text-anchor="middle">Sonnet · re-runs ONLY failed verifier(s)</text>
+        <text x="430" y="786" fill="#94a3b8" font-size="8" text-anchor="middle">no retry budget · environmental stops only</text>
+        <text x="430" y="802" fill="#fbbf24" font-size="7" text-anchor="middle">references/triage-fix.md</text>
+        <text x="430" y="814" fill="#fb7185" font-size="7" text-anchor="middle">references/stop-conditions.md</text>
+
+        <!-- merge -->
+        <rect x="620" y="720" width="300" height="100" rx="6" fill="rgba(136, 19, 55, 0.4)" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="770" y="741" fill="white" font-size="12" font-weight="700" text-anchor="middle">merge gate · gh pr merge --squash</text>
+        <text x="770" y="758" fill="#fb7185" font-size="9" text-anchor="middle">verdict files required:</text>
+        <text x="770" y="772" fill="#94a3b8" font-size="8" text-anchor="middle">drift · ship · (qa | verify) · review · pr-review</text>
+        <text x="770" y="784" fill="#94a3b8" font-size="8" text-anchor="middle">+ grill (case 3 only; cases 1+2 absent OK) · protected-base check</text>
+        <text x="770" y="796" fill="#94a3b8" font-size="8" text-anchor="middle">+ spec.md / plan.md presence-only</text>
+        <text x="770" y="808" fill="#fbbf24" font-size="7" text-anchor="middle">references/merge.md</text>
+        <text x="770" y="818" fill="#fb7185" font-size="7" text-anchor="middle">references/protected-branches.md</text>
+
+        <!-- Phase gate sentinel -->
+        <rect x="970" y="720" width="220" height="100" rx="6" fill="rgba(136, 19, 55, 0.4)" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="1080" y="741" fill="white" font-size="12" font-weight="700" text-anchor="middle">phase-gate (every step)</text>
+        <text x="1080" y="758" fill="#fb7185" font-size="9" text-anchor="middle">verification-before-completion</text>
+        <text x="1080" y="772" fill="#94a3b8" font-size="8" text-anchor="middle">TaskUpdate(completed) only after</text>
+        <text x="1080" y="786" fill="#94a3b8" font-size="8" text-anchor="middle">fresh verification in same message</text>
+        <text x="1080" y="802" fill="#fbbf24" font-size="7" text-anchor="middle">references/phase-gate.md</text>
+        <text x="1080" y="814" fill="#fb7185" font-size="7" text-anchor="middle">references/red-flags.md</text>
+
+        <!-- verifiers → triage-fix arrows (converging) -->
+        <line x1="446" y1="654" x2="430" y2="718" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowhead-emerald)"/>
+        <line x1="670" y1="654" x2="450" y2="718" stroke="#34d399" stroke-width="1" opacity="0.6"/>
+        <line x1="980" y1="660" x2="470" y2="718" stroke="#34d399" stroke-width="1" opacity="0.6"/>
+
+        <!-- triage-fix back-loop to verifiers (dashed) -->
+        <path d="M 290 750 L 230 750 L 230 615 L 338 615" fill="none" stroke="#fb923c" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowhead-orange)"/>
+        <text x="205" y="685" fill="#fb923c" font-size="9" font-style="italic" text-anchor="middle">fix found → re-verify</text>
+
+        <!-- triage-fix → merge -->
+        <line x1="570" y1="770" x2="618" y2="770" stroke="#fb7185" stroke-width="1.5" marker-end="url(#arrowhead-rose)"/>
+        <text x="594" y="764" fill="#fb7185" font-size="8" text-anchor="middle">all PASS</text>
+
+        <!-- Resume/state sentinel (bottom right of loop) -->
+        <rect x="1240" y="540" width="160" height="80" rx="6" fill="rgba(30, 41, 59, 0.5)" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="1320" y="561" fill="white" font-size="11" font-weight="600" text-anchor="middle">resume-from-disk</text>
+        <text x="1320" y="578" fill="#94a3b8" font-size="8" text-anchor="middle">.autodev-current → run-dir</text>
+        <text x="1320" y="592" fill="#94a3b8" font-size="8" text-anchor="middle">PROGRESS.md is source of truth</text>
+        <text x="1320" y="608" fill="#fbbf24" font-size="7" text-anchor="middle">references/resumability.md</text>
+
+        <!-- Subagent prompts -->
+        <rect x="1240" y="630" width="160" height="85" rx="6" fill="rgba(30, 41, 59, 0.5)" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="1320" y="651" fill="white" font-size="11" font-weight="600" text-anchor="middle">model contract</text>
+        <text x="1320" y="668" fill="#94a3b8" font-size="8" text-anchor="middle">Opus: spec · grill · plan</text>
+        <text x="1320" y="682" fill="#94a3b8" font-size="8" text-anchor="middle">Sonnet: impl · drift · qa|verify</text>
+        <text x="1320" y="696" fill="#94a3b8" font-size="8" text-anchor="middle">· pr-review · fix</text>
+        <text x="1320" y="710" fill="#fbbf24" font-size="7" text-anchor="middle">references/subagent-prompts.md</text>
+
+        <!-- Cost budget -->
+        <rect x="1240" y="725" width="160" height="85" rx="6" fill="rgba(30, 41, 59, 0.5)" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="1320" y="746" fill="white" font-size="11" font-weight="600" text-anchor="middle">cost budget</text>
+        <text x="1320" y="760" fill="#94a3b8" font-size="8" text-anchor="middle">case 1: 4 Sonnet (impl/drift/qa|verify/pr-rev)</text>
+        <text x="1320" y="772" fill="#94a3b8" font-size="8" text-anchor="middle">case 2: + 1 Opus (plan; grill optional/interactive)</text>
+        <text x="1320" y="784" fill="#94a3b8" font-size="8" text-anchor="middle">case 3: N × (3 Opus + 4 Sonnet)</text>
+        <text x="1320" y="796" fill="#94a3b8" font-size="8" text-anchor="middle">         + 2 Sonnet run-level</text>
+        <text x="1320" y="808" fill="#fbbf24" font-size="7" text-anchor="middle">references/cost-budget.md</text>
+
+        <!-- Loop-back arrow: merge → next item (only for case 3) -->
+        <path d="M 920 770 L 1130 770 L 1130 890 L 150 890 L 150 487" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrowhead-violet)"/>
+        <text x="640" y="884" fill="#a78bfa" font-size="9" font-style="italic" text-anchor="middle">Case 3 only — next IN-scope item (sequential, smallest first)</text>
+
+        <!-- Phase 2 done marker -->
+        <text x="780" y="940" fill="#94a3b8" font-size="9" font-style="italic" text-anchor="middle">loop exits when no IN-scope items remain</text>
+
+        <!-- ============ Phase 3 section ============ -->
+        <rect x="20" y="980" width="1400" height="180" rx="12" fill="rgba(251, 113, 133, 0.04)" stroke="#fb7185" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="36" y="1004" fill="#fb7185" font-size="11" font-weight="700">Phase 3 — Final Validation (run-level)</text>
+
+        <!-- workflow audit -->
+        <rect x="60" y="1025" width="240" height="100" rx="6" fill="rgba(136, 19, 55, 0.4)" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="180" y="1046" fill="white" font-size="11" font-weight="700" text-anchor="middle">workflow audit</text>
+        <text x="180" y="1062" fill="#fb7185" font-size="9" text-anchor="middle">every IN row has 5–6 verdict files</text>
+        <text x="180" y="1074" fill="#fb7185" font-size="9" text-anchor="middle">+ 2 presence-only (spec/plan)</text>
+        <text x="180" y="1088" fill="#94a3b8" font-size="8" text-anchor="middle">grep -qE "^Verdict: (PASS|PASS-WITH-NITS)"</text>
+        <text x="180" y="1102" fill="#94a3b8" font-size="8" text-anchor="middle">PROGRESS.md must match disk</text>
+        <text x="180" y="1110" fill="#fbbf24" font-size="7" text-anchor="middle">references/final-validation.md</text>
+
+        <!-- doc-sync -->
+        <rect x="340" y="1025" width="260" height="100" rx="6" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="470" y="1046" fill="white" font-size="11" font-weight="700" text-anchor="middle">doc-sync</text>
+        <text x="470" y="1062" fill="#fbbf24" font-size="9" text-anchor="middle">in-prompt diff vs functional changes</text>
+        <text x="470" y="1076" fill="#94a3b8" font-size="8" text-anchor="middle">git diff &lt;base&gt;...HEAD</text>
+        <text x="470" y="1090" fill="#94a3b8" font-size="8" text-anchor="middle">CONTEXT.md · docs/adr/** · README.md</text>
+        <text x="470" y="1102" fill="#fb7185" font-size="8" text-anchor="middle">often no-op for cases 1 &amp; 2 (single-task)</text>
+        <text x="470" y="1115" fill="#fbbf24" font-size="7" text-anchor="middle">references/doc-sync.md</text>
+
+        <!-- final /verify -->
+        <rect x="640" y="1025" width="260" height="100" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="770" y="1046" fill="white" font-size="11" font-weight="700" text-anchor="middle">final /verify smoke</text>
+        <text x="770" y="1064" fill="#34d399" font-size="9" text-anchor="middle">Sonnet · /verify on integrated branch</text>
+        <text x="770" y="1078" fill="#94a3b8" font-size="8" text-anchor="middle">cross-item e2e behavior</text>
+        <text x="770" y="1092" fill="#94a3b8" font-size="8" text-anchor="middle">library escape hatch allowed</text>
+        <text x="770" y="1108" fill="#fbbf24" font-size="7" text-anchor="middle">references/verify.md</text>
+
+        <!-- close-out -->
+        <rect x="940" y="1025" width="280" height="100" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="1080" y="1046" fill="white" font-size="11" font-weight="700" text-anchor="middle">close-out</text>
+        <text x="1080" y="1064" fill="#22d3ee" font-size="9" text-anchor="middle">delete .autodev-current</text>
+        <text x="1080" y="1078" fill="#94a3b8" font-size="8" text-anchor="middle">leave feature branch / rollup PR open</text>
+        <text x="1080" y="1092" fill="#94a3b8" font-size="8" text-anchor="middle">user lands it themselves</text>
+        <text x="1080" y="1108" fill="#fbbf24" font-size="7" text-anchor="middle">SKILL.md → Protected branches</text>
+
+        <!-- Phase 3 arrows -->
+        <line x1="302" y1="1075" x2="338" y2="1075" stroke="#fb7185" stroke-width="1.5" marker-end="url(#arrowhead-rose)"/>
+        <line x1="602" y1="1075" x2="638" y2="1075" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrowhead-amber)"/>
+        <line x1="902" y1="1075" x2="938" y2="1075" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowhead-emerald)"/>
+
+        <!-- Done marker -->
+        <rect x="1250" y="1035" width="150" height="80" rx="6" fill="rgba(15, 23, 42, 0.5)" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="1325" y="1060" fill="white" font-size="14" font-weight="700" text-anchor="middle">Done</text>
+        <text x="1325" y="1080" fill="#22d3ee" font-size="9" text-anchor="middle">audit trail on disk</text>
+        <text x="1325" y="1094" fill="#94a3b8" font-size="8" text-anchor="middle">PR(s) ready for user merge</text>
+
+        <line x1="1222" y1="1075" x2="1248" y2="1075" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowhead-cyan)"/>
+
+        <!-- Phase 2 → Phase 3 arrow (top of Phase 3 box) -->
+        <path d="M 770 810 L 770 960 L 180 960 L 180 1023" fill="none" stroke="#fb7185" stroke-width="1.5" marker-end="url(#arrowhead-rose)"/>
+
+      </svg>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot violet"></div>
+          <h3>Opus authoring phases</h3>
+        </div>
+        <ul>
+          <li>• spec → <code>superpowers:brainstorming</code> · case 3 only</li>
+          <li>• grill → <code>grill-with-docs</code> (interactive only, never auto-invoked) · case 3 auto; cases 1+2 optional</li>
+          <li>• plan → <code>superpowers:writing-plans</code> · cases 2 + 3 (★ case 2 entry)</li>
+          <li>• Outputs: <code>items/&lt;id&gt;-{spec,grill,plan}.md</code></li>
+          <li>• Each dispatched in its own Opus subagent regardless of session model</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot emerald"></div>
+          <h3>Sonnet execution (always runs)</h3>
+        </div>
+        <ul>
+          <li>• impl → <code>superpowers:subagent-driven-development</code> ★ case 1 entry</li>
+          <li>• drift → <strong>no skill</strong>: in-prompt diff vs plan checklist</li>
+          <li>• Post-ship fan-out: <code>(qa ⊕ verify) ‖ pr-review</code></li>
+          <li>• fix → re-dispatch only the failed verifier(s)</li>
+          <li>• Loop exits when 3 post-ship verdicts ≥ PASS-WITH-NITS</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot rose"></div>
+          <h3>Quality gates (non-negotiable)</h3>
+        </div>
+        <ul>
+          <li>• Every phase advance gated by <code>verification-before-completion</code></li>
+          <li>• Merge requires: drift · ship · (qa|verify) · review · pr-review</li>
+          <li>• + grill verdict in case 3 (cases 1 &amp; 2: grill optional, absent OK when ⏭️)</li>
+          <li>• Protected-base check blocks main/master/m2021/etc.</li>
+          <li>• No retry budget — environmental stops only (auth, infra)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot amber"></div>
+          <h3>Mode-specific entry points</h3>
+        </div>
+        <ul>
+          <li>• <strong>Case 1 (plan)</strong> — pre-completes spec/grill/plan; jumps to impl</li>
+          <li>• <strong>Case 2 (spec)</strong> — pre-completes spec + grill; jumps to plan</li>
+          <li>• <strong>Case 3 (backlog)</strong> — decomposes first, full pipeline per item</li>
+          <li>• Dotted rose arrows in the diagram show each case's entry hop</li>
+          <li>• See <code>PLAN-mode-completion.md</code> for case 1 + case 3 deltas</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot orange"></div>
+          <h3>Ship · review · pr-review</h3>
+        </div>
+        <ul>
+          <li>• <code>/ship</code> does THREE things: open PR, update docs (CHANGELOG/TODO/README), run in-flow review</li>
+          <li>• Ship's steps 8+9 review output is captured inline into <code>items/&lt;id&gt;-review.md</code></li>
+          <li>• <code>/code-review</code> is the SEPARATE second-pass on the open PR — posts gh comment, parsed into <code>items/&lt;id&gt;-pr-review.md</code></li>
+          <li>• Two different review surfaces: in-flow guard vs. PR-thread review</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot cyan"></div>
+          <h3>QA ⊕ verify (mutually exclusive)</h3>
+        </div>
+        <ul>
+          <li>• Project type detected once at intake (web / non-web)</li>
+          <li>• <strong>Web</strong> → <code>/qa</code> · browser-driven adversarial pass + acceptance walkthrough</li>
+          <li>• <strong>Non-web</strong> → <code>/verify</code> · CLI / server / library entry-point smoke</li>
+          <li>• Library escape hatch: verify writes Verdict: PASS with "no entry point" note</li>
+          <li>• Only one verdict file produced: <code>items/&lt;id&gt;-qa.md</code> XOR <code>items/&lt;id&gt;-verify.md</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="footer">
+      Autodev skill · <code>~/.claude/skills/autodev/</code> · companion docs: <code>PLAN-quality-gates.md</code> (case 2) · <code>PLAN-mode-completion.md</code> (cases 1 + 3)
+    </p>
+  </div>
+
+</body>
+</html>
