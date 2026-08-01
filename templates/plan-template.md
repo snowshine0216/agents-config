@@ -33,6 +33,27 @@
 <!-- Same two-table shape as a stage's verification, below. Automated checks are blocking;
      eyeball checks are the ones only a human can settle. No "should work". -->
 
+### Automated checks (blocking)
+<!-- Runs unattended. Every row must pass or the stage cannot close. The command must be
+     literally runnable — no placeholders, no "run the tests". The pass criterion must be
+     checkable without judgement: an exit code, a count, a status code, a string present. -->
+
+| # | Check | Command | Pass criterion |
+|---|---|---|---|
+| A1 | <what it proves> | `<exact command>` | <exit 0 / 0 failures / HTTP 200 / matches X> |
+
+### Eyeball checks (human, evidence pre-captured)
+<!-- The things a command cannot settle: does it *look* right, read right, feel right.
+     `/stage-done` captures each Evidence artifact before asking you, so you confirm from
+     the artifact rather than going and driving the app yourself.
+     "How to get there" must be reproducible by someone with no context — a URL, a CLI
+     invocation, a file path. "What good looks like" must be specific enough to fail:
+     "no overlap, labels legible at 1280px" not "looks fine". -->
+
+| # | What to look at | How to get there | What "good" looks like | Evidence artifact |
+|---|---|---|---|---|
+| E1 | <the thing> | <URL / command / file> | <specific, falsifiable> | <path the skill writes> |
+
 ---
 
 <!-- ======================= MULTI-STAGE WORK ======================= -->
