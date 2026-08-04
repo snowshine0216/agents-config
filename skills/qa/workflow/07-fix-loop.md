@@ -1,91 +1,49 @@
 # Phase 7: Fix Loop
 
-For each in-tier bug, run the loop: locate → fix → commit → re-test → classify.
+Process in-tier bugs by severity: P0, P1, P2 for Standard, then P3 for Exhaustive. For each bug run locate, fix, regression-test, commit, and Playwright re-verification.
 
-Process bugs in severity order: P0 first, then P1, then P2 (if Standard tier), then P3 (if Exhaustive).
+## Locate and fix
 
-## 7a. Locate the source
+Use the URL, reproduction steps, console evidence, stack traces, and route or component names to locate the source. Form a concrete hypothesis before editing. If four focused search-and-read iterations do not locate the cause, stop and report that disciplined diagnosis is required.
 
-For each bug:
+Apply the smallest root-cause fix that matches repository conventions. Do not swallow errors, hide missing dependencies with defaults, wrap only the failing call site, or introduce a feature flag to skip the broken path. Stop for non-trivial architectural decisions.
 
-1. Read the bug's URL + repro + console excerpt.
-2. Grep the codebase for relevant signals:
-   - Error message text from console
-   - File:line from stack trace
-   - Component / route name from URL
-3. Read the relevant source file(s).
-4. Form a hypothesis: "The bug is in `<file>:<line>` because `<reason>`."
+## Add a regression test
 
-If you can't locate the source in 3-4 grep+read iterations, the bug may need `/investigate`-style root-cause work. Stop and tell the user — don't guess-fix.
+Before committing, add the lowest-level automated test that would have caught the bug. Follow [08-regression-test.md](08-regression-test.md).
 
-## 7b. Fix
+## Re-test with Playwright CLI
 
-Apply the fix. Match the project's existing style. If unsure about an approach, prefer the most conservative one.
+```bash
+"<qa-runner-path>" open "<resolved bug URL>" --headed
+"<qa-runner-path>" snapshot
+```
 
-**Anti-patterns to avoid:**
-- Adding broad try/catch that swallows the error
-- Returning a default value to hide a missing dependency
-- Wrapping the call site instead of fixing the root cause
-- Adding a feature flag to skip the broken path
+Replay the exact ref-driven reproduction sequence, re-snapshot after state changes, and then capture diagnostics:
 
-If the bug requires a non-trivial design choice, **STOP** and ask the user. Don't make architectural decisions inside a QA fix loop.
+```bash
+"<qa-runner-path>" screenshot
+"<qa-runner-path>" console warning
+"<qa-runner-path>" network
+```
 
-## 7c. Commit atomically
+Replace `<qa-runner-path>` and `<resolved bug URL>` before running the block. Resolve a relative screenshot path under the directory printed by `"<qa-runner-path>" --qa-evidence-dir`, open and inspect the fresh image, then verify the expected behavior, removal of the original console or network failure, and absence of a new visible regression. Iterate when the original issue persists; log any new issue separately.
 
-One bug per commit. Style:
+## Commit atomically
+
+Commit one verified bug per commit:
 
 ```bash
 git add <changed files>
-git commit -m "fix: <bug title shortened to imperative>"
+git commit -m "fix: <imperative bug title>"
 ```
 
-Example: `fix: accept apostrophes in login email validation`
+Replace `<changed files>` and `<imperative bug title>` with the verified bug's actual paths and title before running these example commands.
 
-If multiple files need to change together for one bug, that's still one commit (they're part of the same fix).
+Record FIXED, PARTIALLY FIXED, CANNOT REPRODUCE, DEFERRED, or WONT FIX plus the evidence path and commit SHA.
 
-## 7d. Re-test in the browser
+## Stop conditions
 
-This is non-negotiable. After every fix:
-
-1. Reload the affected page in the same tab:
-   ```
-   mcp__claude-in-chrome__navigate({tabId: <id>, url: "<bug URL>"})
-   ```
-2. Re-run the exact repro steps from the bug report.
-3. Verify:
-   - The expected behavior now occurs
-   - The console is clean (or at least the original error is gone)
-   - The network requests succeed
-
-If the bug is now fixed → mark `bugs[N].status = "fixed"`, record commit SHA.
-If the bug is still there → the fix didn't land. Iterate (back to 7a).
-If a NEW bug appeared → log it as a new entry. Don't ignore.
-
-## 7e. Classify outcome
-
-Each bug, after the loop:
-
-- **FIXED** — verified in browser, committed
-- **PARTIALLY FIXED** — the original repro is gone but a related issue remains
-- **CANNOT REPRODUCE** — the bug doesn't manifest now (flaky? env-specific?) — note this and move on
-- **DEFERRED** — too complex, requires architectural work; logged in TODOS for follow-up
-- **WONT FIX** — the user decided not to fix (rare; usually means the bug report was wrong)
-
-## 7f. Self-regulation (STOP AND EVALUATE)
-
-After each fix, check:
-
-- Has this loop run >5 times on bugs that keep recurring? → STOP. The codebase has a structural problem that QA-loop fixes can't solve. Tell the user.
-- Has the same fix been applied and reverted? → STOP. You're going in circles.
-- Are new bugs appearing faster than old ones get fixed? → STOP. There's a regression cascade.
-- Are you about to make a 500+ line change for a "small bug"? → STOP. Either the bug isn't small or you're over-engineering. Ask the user.
-
-The stop condition is good for everyone. Don't push through it.
-
-## 7g. Regression test (mandatory)
-
-Before considering the bug truly fixed, add a regression test. See [08-regression-test.md](08-regression-test.md).
-
-If you can't write a regression test, the fix is suspect — flag it in the final report.
+Stop and reassess when the loop exceeds five recurring failures, the same fix is applied and reverted, regressions appear faster than fixes, or a nominally small bug requires a 500-line change.
 
 Continue to [08-regression-test.md](08-regression-test.md).

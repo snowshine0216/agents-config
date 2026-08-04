@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the user asks to build web components, pages, artifacts, posters, or applications (examples include websites, landing pages, dashboards, React components, HTML/CSS layouts, or when styling/beautifying any web UI). Generates creative, polished code and UI design that avoids generic AI aesthetics.
+description: Use when building or styling web interfaces, including components, pages, landing sites, dashboards, React or Vue layouts, and HTML/CSS artifacts.
 license: Complete terms in LICENSE.txt
 ---
 
@@ -24,6 +24,25 @@ Then implement working code (HTML/CSS/JS, React, Vue, etc.) that is:
 - Cohesive with a clear aesthetic point-of-view
 - Meticulously refined in every detail
 
+## Implementation Structure
+
+Map the file layout before coding, then follow the framework's established conventions. Keep each file focused on one responsibility and colocate files that change together.
+
+For a plain web page, use this minimum shape when each responsibility exists:
+
+```text
+project/
+├── index.html
+├── styles.css
+├── src/
+│   └── main.js
+└── assets/
+```
+
+Do not create empty files or directories. Adapt the names to the repository, but keep markup, styling, behavior, reusable components, and assets in their own focused files.
+
+**Never deliver a monolithic HTML file that embeds the page's CSS and JavaScript.** Split inline `<style>` and `<script>` implementations into structured files even for a single-page site.
+
 ## Frontend Aesthetics Guidelines
 
 Focus on:
@@ -39,4 +58,17 @@ Interpret creatively and make unexpected choices that feel genuinely designed fo
 
 **IMPORTANT**: Match implementation complexity to the aesthetic vision. Maximalist designs need elaborate code with extensive animations and effects. Minimalist or refined designs need restraint, precision, and careful attention to spacing, typography, and subtle details. Elegance comes from executing the vision well.
 
-Remember: Claude is capable of extraordinary creative work. Don't hold back, show what can truly be created when thinking outside the box and committing fully to a distinctive vision.
+## Verification Gate
+
+**REQUIRED SUB-SKILL:** Read and use `playwright` after implementation and before claiming the frontend work is complete. Follow its documented CLI commands and options; do not invent flags or substitute CSS selectors for snapshot refs.
+
+Run both verification tracks against the real application:
+
+1. **Visual:** Open the page headed and save screenshots of changed routes and key states at representative desktop and mobile viewports under `output/playwright/`. Open every captured image with the runtime's local-image viewing capability and inspect hierarchy, spacing, clipping, overflow, responsive behavior, and visual state changes. Screenshot generation alone is not visual verification.
+2. **Interaction:** Snapshot immediately before using element refs and interact only through refs from the latest snapshot. Exercise every changed primary flow with clicks, typing, and keyboard input as applicable, then re-snapshot after navigation or significant state changes. Verify validation, loading, success, error, modal, and navigation states that the change introduces.
+
+Project tests complement this browser pass; they do not replace it. If the interface has no controls, still verify browser-driven loading, scrolling, responsive resizing, and keyboard focus behavior.
+
+If a component or artifact has no runnable page, create or use the smallest repository-native preview route or harness that renders it. A missing browser target is incomplete setup, not a reason to skip verification.
+
+Remember: Codex is capable of extraordinary creative work. Don't hold back; show what can be created by thinking outside the box and committing fully to a distinctive vision.

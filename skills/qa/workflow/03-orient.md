@@ -1,63 +1,33 @@
 # Phase 3: Orient
 
-Build a mental map of the app before clicking around.
+Build a map of the application before exploring deeply.
 
-## Diff-aware mode (feature branch context)
+## Diff-aware scope
 
-If invoked from a git repo on a feature branch, derive the test scope from the diff. See [references/diff-aware-mode.md](../references/diff-aware-mode.md) for the full mapping.
+On a feature branch, derive priority routes from:
 
-Quick version:
+Resolve the base branch, then run `git diff <resolved-base>...HEAD --name-only` from the repository root. Replace `<resolved-base>` before running the command.
+
+Map route files directly, trace changed components to their consumers, map API or controller changes to calling pages, and include pages adjacent to changed styles. See [references/diff-aware-mode.md](../references/diff-aware-mode.md).
+
+## Browser orientation
 
 ```bash
-git diff <base>...HEAD --name-only
+"<qa-runner-path>" snapshot
+"<qa-runner-path>" console warning
+"<qa-runner-path>" network
 ```
 
-For each changed file:
-- `pages/*.tsx`, `app/**/page.tsx` (Next.js), `src/views/*.vue`, `app/views/*.html.erb` (Rails) → derive the URL route
-- `components/<X>.tsx` → find pages that import `<X>`, add their routes
-- `api/*`, `routes/*`, `controllers/*` → these are backend endpoints; test the pages that call them
-- CSS files → harder to map; include adjacent pages
+Use the current snapshot to identify navigation, primary calls to action, forms, and critical user paths. Inspect `package.json` or the repository structure for framework hints, then read [references/framework-guidance.md](../references/framework-guidance.md) when relevant.
 
-Compile a list of **changed routes** = the priority test targets.
+## Priority list
 
-If no diff context (URL provided directly, no git context), skip this and do a generic orient.
+Order routes and flows by:
 
-## Generic orient
+1. Changed routes and consumers.
+2. Critical paths such as signup, login, checkout, save, and submit.
+3. Visually prominent navigation and calls to action.
 
-Read the page, identify navigation:
-
-```
-mcp__claude-in-chrome__read_page({tabId: <id>})
-```
-
-Extract:
-- Top nav links
-- Sidebar links
-- Footer links
-- Hero CTAs
-
-Order by visual prominence (top + center > bottom + side).
-
-## Read framework hints
-
-Open browser console + check for clues:
-
-```
-mcp__claude-in-chrome__javascript_tool({tabId: <id>, code: "JSON.stringify({nextData: !!window.__NEXT_DATA__, react: !!window.React, vue: !!window.Vue, ssr: document.documentElement.dataset})"})
-```
-
-Check `package.json` (if on a local dev URL with repo access) for framework hint. Pull framework-specific guidance from [references/framework-guidance.md](../references/framework-guidance.md).
-
-## Output: priority list
-
-Produce an ordered list of N pages/flows to test, biased by:
-- Changed routes from diff (TOP priority)
-- Critical user paths (signup, login, checkout, save, submit) if discoverable
-- Visible nav items in order
-
-Stop list at:
-- 10 for Quick tier
-- 25 for Standard
-- All discovered for Exhaustive
+Always include every directly changed route and flow. Cap only supplemental discovery at 10 routes for Quick and 25 for Standard; include all discovered routes for Exhaustive.
 
 Continue to [04-explore.md](04-explore.md).
