@@ -1,115 +1,55 @@
 # Phase 4: Explore
 
-Walk the priority list from phase 3. For each route/flow, navigate + interact + capture.
+Walk the priority list from phase 3. Every changed route or flow must receive both a visual pass and an interaction pass.
 
-## Per-route checklist
+## Per-route visual pass
 
-For each URL on the list:
-
-### 1. Navigate
-
-```
-mcp__claude-in-chrome__navigate({tabId: <id>, url: "<URL>"})
-```
-
-Wait for the page to settle (check for loading spinners, skeleton screens).
-
-### 2. Clear + monitor console
-
-```
-mcp__claude-in-chrome__read_console_messages({tabId: <id>, since: "navigation"})
+```bash
+"<qa-runner-path>" open "<resolved route URL>" --headed
+"<qa-runner-path>" resize 1280 800
+"<qa-runner-path>" snapshot
+"<qa-runner-path>" screenshot
+"<qa-runner-path>" console warning
+"<qa-runner-path>" network
 ```
 
-Any error / warning → log as a bug candidate. Console errors are P0 by default. Console warnings are P1.
+Check rendered content, hierarchy, typography, overlap, clipping, broken assets, loading states, console errors, and failed or unexpectedly slow requests.
 
-Use the `pattern` parameter to filter noisy logs:
-```
-mcp__claude-in-chrome__read_console_messages({tabId: <id>, pattern: "(error|warn|fail|exception)"})
-```
+Replace `<qa-runner-path>` and `<resolved route URL>` before running the block. Resolve relative screenshot paths under the directory printed by `"<qa-runner-path>" --qa-evidence-dir`, then open and inspect the image with the runtime's local-image viewer. Record its absolute path and concrete observations before counting the viewport as visually tested.
 
-### 3. Visual check
+For Standard and Exhaustive tiers, repeat at a representative mobile viewport:
 
-Read the page:
-
-```
-mcp__claude-in-chrome__read_page({tabId: <id>})
+```bash
+"<qa-runner-path>" resize 390 844
+"<qa-runner-path>" reload
+"<qa-runner-path>" snapshot
+"<qa-runner-path>" screenshot
 ```
 
-Verify:
-- Page actually rendered (not blank, not just a loading spinner)
-- Headers / nav consistent with other pages
-- No obvious layout breakage (overlapping elements, off-screen content, broken images)
-- Text content present and readable
+Restore the desktop viewport before continuing unless the flow is specifically mobile.
 
-### 4. Network check
+## Per-route interaction pass
 
-```
-mcp__claude-in-chrome__read_network_requests({tabId: <id>, since: "navigation"})
-```
+1. Snapshot immediately before each interaction sequence.
+2. Use only refs from the latest snapshot for clicks, fills, checks, selections, uploads, and keyboard actions.
+3. Re-snapshot after navigation or significant UI changes such as opening a menu or modal.
+4. Capture and visually inspect a screenshot after every successful primary flow; capture a screenshot or trace for unexpected behavior.
+5. Inspect console and network output after reproducing a failure.
 
-Look for:
-- 4xx / 5xx responses
-- Failed requests (CORS, refused, timeout)
-- Slow requests (> 3s for non-streaming)
-- Requests to wrong domains (typo in API URL)
+Exercise every changed primary flow. For forms, test valid input, invalid input, empty submission, and duplicate submission when safe. Verify loading, success, error, modal, navigation, focus, and keyboard states introduced by the change.
 
-### 5. Interact with primary elements
+Record each successful flow with its route, viewport, steps, and artifact path. An all-clean pass still requires this positive interaction evidence; absence of bugs is not proof that the flow was exercised.
 
-Find and interact with the page's main interactive elements:
-
-```
-mcp__claude-in-chrome__find({tabId: <id>, query: "primary buttons and links"})
-```
-
-For each:
-- Click it (if not destructive — DON'T click "Delete" or "Cancel subscription" without explicit user permission)
-- Re-read the page to see what changed
-- Capture console + network messages from the action
-
-### 6. Forms
-
-If the page has a form:
-
-```
-mcp__claude-in-chrome__form_input({tabId: <id>, fields: [...]})
-```
-
-Test:
-- **Happy path**: valid input → success
-- **Invalid input**: malformed email, too-short password, special characters → does the validation message appear?
-- **Empty submission**: does it block / show "required" errors?
-- **Submit twice rapidly**: does it double-submit, or debounce?
-
-DON'T test forms that send real money, send real emails, or trigger external side effects (Stripe charges, SMS to real numbers). Use sandbox / test cards if available.
-
-### 7. Responsive check (Standard+ tier)
-
-```
-mcp__claude-in-chrome__resize_window({tabId: <id>, width: 375, height: 667})  # mobile
-```
-
-Re-check the page. Mobile-specific bugs (overflow, hidden CTAs, broken nav) get logged.
-
-Reset to desktop after: `resize_window({width: 1280, height: 800})`.
-
-## Don't trigger dialogs
-
-`alert()`, `confirm()`, `prompt()` block the browser MCP. If you must interact with a button that might trigger one:
-
-1. Warn user first
-2. OR pre-dismiss via:
-   ```
-   mcp__claude-in-chrome__javascript_tool({tabId: <id>, code: "window.alert = ()=>{}; window.confirm=()=>true; window.prompt=()=>'';"})
-   ```
+Do not perform destructive actions, charge money, send real messages, or trigger other external side effects without explicit authority. Use sandbox data where available. Handle browser dialogs with `dialog-accept` or `dialog-dismiss` only when the action itself is authorized.
 
 ## Collect findings
 
-For each bug candidate, capture:
-- URL
-- Reproduction steps (clicks, inputs, in order)
-- Expected vs actual
-- Console excerpt (if relevant)
-- Network response (if relevant)
-- Screenshot (if visual issue) — use `gif_creator` to record
+For every bug candidate capture:
 
-Move to [05-document.md](05-document.md) to format these properly.
+- URL and viewport.
+- Exact ref-driven reproduction steps and input values, excluding secrets.
+- Expected and actual behavior.
+- Console or network evidence when relevant.
+- Screenshot or trace path under `output/playwright/`.
+
+Move to [05-document.md](05-document.md).

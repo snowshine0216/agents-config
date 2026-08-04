@@ -1,117 +1,65 @@
-# Browser Tools Cheatsheet
+# Playwright CLI QA Cheatsheet
 
-Quick reference for the `mcp__claude-in-chrome__*` MCP tools used by `/qa`.
+Read and use the `playwright` skill first. Its CLI reference is authoritative; this file only maps QA activities to documented commands.
 
-## Loading the tools
+## Session setup
 
-All these tools are deferred. Load with ToolSearch before first use:
+Complete [Phase 1](../workflow/01-setup.md) from the target repository root. It prints a unique task-local `<qa-runner-path>`. Substitute that exact literal path in every command below. Each invocation re-resolves prerequisites, the Playwright wrapper, the isolated named session, and the run-specific evidence directory, so commands remain valid across separate terminal calls.
 
-```
-ToolSearch({
-  query: "select:mcp__claude-in-chrome__<name1>,mcp__claude-in-chrome__<name2>,...",
-  max_results: <count>
-})
-```
+## Visual verification
 
-You can load them all at once during phase 1 setup, or on-demand.
+| QA task | Command |
+|---|---|
+| Open a headed browser | `"<qa-runner-path>" open "<resolved URL>" --headed` |
+| Inspect accessible page structure | `"<qa-runner-path>" snapshot` |
+| Capture the current viewport | `"<qa-runner-path>" screenshot` |
+| Test desktop layout | `"<qa-runner-path>" resize 1280 800` |
+| Test mobile layout | `"<qa-runner-path>" resize 390 844` |
+| Inspect warnings and errors | `"<qa-runner-path>" console warning` |
+| Inspect requests | `"<qa-runner-path>" network` |
+| Record a complex reproduction | `"<qa-runner-path>" tracing-start` then `"<qa-runner-path>" tracing-stop` |
 
-## Tool catalogue
+After every screenshot command, run `"<qa-runner-path>" --qa-evidence-dir`. Resolve any relative artifact path under that absolute directory, open the image with the runtime's local-image viewer, and record concrete observations. Capturing a file without inspecting its pixels is not visual verification.
 
-### Session management
+## Interaction verification
 
-| Tool | Purpose |
-|------|---------|
-| `tabs_context_mcp` | Get info about user's current Chrome tabs. Call FIRST at session start. |
-| `tabs_create_mcp` | Create a new tab. Returns a tab ID for subsequent calls. |
-| `tabs_close_mcp` | Close a tab. Optional cleanup; usually leave tabs open for user inspection. |
-| `select_browser` / `switch_browser` | Switch between connected Chrome instances (if multiple). |
+Always run `snapshot` immediately before using refs. Replace `eX` only with a ref from that snapshot, then re-snapshot after navigation or significant UI changes.
 
-### Navigation
+| QA task | Command |
+|---|---|
+| Activate a control | `"<qa-runner-path>" click eX` |
+| Fill a non-secret field | `"<qa-runner-path>" fill eX "value"` |
+| Type into the focused element | `"<qa-runner-path>" type "value"` |
+| Keyboard action | `"<qa-runner-path>" press Enter` |
+| Select an option | `"<qa-runner-path>" select eX "value"` |
+| Toggle a checkbox | `"<qa-runner-path>" check eX` or `"<qa-runner-path>" uncheck eX` |
+| Upload a safe fixture | `"<qa-runner-path>" upload "/absolute/path/to/fixture.ext"` |
+| Accept or dismiss a dialog | `"<qa-runner-path>" dialog-accept` or `"<qa-runner-path>" dialog-dismiss` |
 
-| Tool | Purpose |
-|------|---------|
-| `navigate` | Load a URL in a tab. Returns when navigation completes. |
-| `resize_window` | Set viewport size for responsive testing. |
+Enter passwords, tokens, and recovery codes manually in the headed browser; never pass secrets as CLI arguments.
 
-### Read state
+## Standard QA loop
 
-| Tool | Purpose |
-|------|---------|
-| `read_page` | Get the rendered text + structure of the current page. |
-| `get_page_text` | Plain-text dump of page content (less structured than read_page). |
-| `find` | Search the page for elements matching a description. Returns matches with selectors. |
-| `read_console_messages` | Get browser console output. Use `pattern` to filter regex. |
-| `read_network_requests` | Get network requests since a marker (e.g., `since: "navigation"`). |
-
-### Interact
-
-| Tool | Purpose |
-|------|---------|
-| `form_input` | Fill form fields via selectors. Batch multiple fields in one call. |
-| `javascript_tool` | Run arbitrary JS in the page context. Returns serialized result. Use for: clicks (`document.querySelector('button').click()`), inspecting `window.<state>`, pre-dismissing dialogs. |
-| `shortcuts_execute` | Run keyboard shortcuts (Ctrl+S, etc.). |
-| `file_upload` | Upload a file via an `<input type="file">`. |
-
-### Evidence
-
-| Tool | Purpose |
-|------|---------|
-| `gif_creator` | Record a GIF of a multi-step interaction. Capture extra frames before/after for smoothness. Name meaningfully. |
-| `upload_image` | Upload an image to a service that needs it (not for capturing). |
-
-### Misc
-
-| Tool | Purpose |
-|------|---------|
-| `browser_batch` | Run multiple browser commands as one batch (better than sequential when no inter-dependencies). |
-| `computer` | Low-level mouse/keyboard control. Last resort when nothing else works. |
-| `list_connected_browsers` | Enumerate Chrome instances available to control. |
-
-## Common patterns
-
-### Test a page
-
-```
-mcp__claude-in-chrome__navigate({tabId, url})
-mcp__claude-in-chrome__read_page({tabId})
-mcp__claude-in-chrome__read_console_messages({tabId, since: "navigation", pattern: "(error|warn)"})
-mcp__claude-in-chrome__read_network_requests({tabId, since: "navigation"})
+```bash
+"<qa-runner-path>" open "<resolved route URL>" --headed
+"<qa-runner-path>" snapshot
+"<qa-runner-path>" screenshot
+# replace eX with a ref from the snapshot
+"<qa-runner-path>" click eX
+"<qa-runner-path>" snapshot
+"<qa-runner-path>" console warning
+"<qa-runner-path>" network
+"<qa-runner-path>" screenshot
 ```
 
-Run these in a single message — they're independent.
+Replace URL and ref placeholders before running the block. Open and inspect both screenshots. Record the final screenshot as positive evidence even when the flow succeeds; for a failure, also record the exact steps and capture a trace when useful.
 
-### Fill and submit a form
+## Guardrails
 
-```
-mcp__claude-in-chrome__form_input({tabId, fields: [
-  {selector: "input[name='email']", value: "test@example.com"},
-  {selector: "input[name='password']", value: "..."}
-]})
-mcp__claude-in-chrome__javascript_tool({tabId, code: "document.querySelector('form').submit()"})
-mcp__claude-in-chrome__read_page({tabId})  // verify result
-```
-
-### Pre-dismiss alert/confirm/prompt
-
-```
-mcp__claude-in-chrome__javascript_tool({tabId, code: "window.alert=()=>{};window.confirm=()=>true;window.prompt=()=>'';"})
-```
-
-Run BEFORE clicking anything that might trigger a dialog. Dialogs block all subsequent tool calls.
-
-### Record a multi-step interaction
-
-```
-mcp__claude-in-chrome__gif_creator({tabId, action: "start", name: "login_flow"})
-// ... do the steps ...
-mcp__claude-in-chrome__gif_creator({tabId, action: "stop"})
-```
-
-Capture extra frames at start/end for playback smoothness.
-
-## Anti-patterns
-
-- **Don't reuse tab IDs across sessions.** Always call `tabs_context_mcp` at start.
-- **Don't trigger browser modals.** They block the MCP. Use the pre-dismiss trick above.
-- **Don't retry the same failing tool call 5x.** After 2–3 failures, stop and ask the user. Common causes: tab closed, navigation in progress, element not yet rendered.
-- **Don't ignore console errors.** They're free P0/P1 signals. Surface them in the report even if "nothing else looks wrong."
+- Never replace snapshot refs with CSS selectors or invented refs.
+- Never reuse refs after navigation or significant DOM changes.
+- Never use undocumented flags; run `"<qa-runner-path>" --help` when uncertain.
+- Never run QA terminal commands outside the repository root.
+- Never perform destructive or externally consequential actions without explicit authority.
+- Never ignore console or network failures that correlate with a reproduction.
+- Keep evidence under `output/playwright/`.
