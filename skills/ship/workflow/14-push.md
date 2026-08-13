@@ -17,6 +17,24 @@ git push        # if tracking
 git push -u origin HEAD   # first push
 ```
 
+## Docs-only pre-push exception
+
+When step 1 set `SCOPE_DOCS_ONLY=true` and step 5's lightweight documentation
+validation passed, inspect the configured pre-push hook before pushing. If that
+hook unconditionally runs the repository's full application suite, the docs-only
+fast path may use:
+
+```bash
+git push --no-verify              # tracking branch
+git push --no-verify -u origin HEAD  # first push
+```
+
+Record `Pre-push hook bypassed: docs-only fast path` in the PR test notes. This
+exception keeps the shipping gate proportional to the changed surface. It does
+not apply to mixed diffs, executable documentation tooling, generated code,
+configuration, dependencies, schemas, or any file that failed the docs-only
+predicate.
+
 ## Idempotency
 
 If the local branch is identical to remote (`git status` shows "Your branch is up to date with 'origin/<branch>'"), skip the push silently.
@@ -32,7 +50,8 @@ If the local branch is identical to remote (`git status` shows "Your branch is u
 ## What NOT to do
 
 - **Never force-push** unless explicitly asked. Especially not on shared branches.
-- **Never push with `--no-verify`** — hooks exist for a reason.
+- **Never push with `--no-verify`** outside the narrowly defined docs-only
+  pre-push exception above — hooks exist for a reason.
 - **Never push to the base branch directly** — `/ship` is for feature branches only.
 
 Continue to [15-create-pr.md](15-create-pr.md).

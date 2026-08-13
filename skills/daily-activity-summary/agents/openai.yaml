@@ -1,0 +1,4 @@
+interface:
+  display_name: "Daily Activity Summary"
+  short_description: "Summarize today’s work and its value"
+  default_prompt: "Use $daily-activity-summary to summarize what I did today in this folder, including non-PR activity and the value delivered."

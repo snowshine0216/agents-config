@@ -2,6 +2,29 @@
 
 Detect the test command via [references/test-framework-detection.md](../references/test-framework-detection.md), then run it.
 
+## Docs-only fast path
+
+When step 1 set `SCOPE_DOCS_ONLY=true`, skip the repository's full application
+test suite. Documentation-only changes cannot alter runtime behavior, and a full
+suite adds latency without increasing confidence in the changed surface.
+
+Run lightweight validation instead:
+
+```bash
+git diff --check
+```
+
+If the repository exposes a documentation-specific validator, link checker, or
+formatter for the modified file type, run that focused command too. Do not
+bootstrap new documentation tooling during shipping. A failure in either
+lightweight check blocks shipping; otherwise record `Docs-only validation:
+passed` for the PR body and continue to
+[06-coverage-audit.md](06-coverage-audit.md).
+
+The fast path applies only when every changed file satisfied step 1's
+`SCOPE_DOCS_ONLY` predicate. A mixed code-and-documentation diff follows the full
+test path below.
+
 ## Common commands by language
 
 | Stack | Command |
