@@ -1,0 +1,7 @@
+# Included for this checkout via ~/.gitconfig includeIf gitdir.
+# Forces snowshine0216 origin to use SELF_GITHUB_PERSONAL_ACCESS_TOKEN
+# instead of the work-account credential store (xuyin_mstr).
+[credential]
+	useHttpPath = true
+	helper =
+	helper = !/Users/xuyin/.agents/scripts/git-credential-self-github

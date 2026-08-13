@@ -11,6 +11,14 @@ git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null
 
 ## Push
 
+If `origin` is a `snowshine0216/*` repo and `SELF_GITHUB_PERSONAL_ACCESS_TOKEN`
+is set, export it for this command only so the work-account credential store
+does not 404 a private personal repo:
+
+```bash
+export GH_TOKEN="${SELF_GITHUB_PERSONAL_ACCESS_TOKEN:-$GH_TOKEN}"
+```
+
 ```bash
 git push        # if tracking
 # OR
@@ -44,7 +52,7 @@ If the local branch is identical to remote (`git status` shows "Your branch is u
 | Error | Handler |
 |-------|---------|
 | Non-fast-forward (someone pushed in between) | run `git pull --rebase origin <branch>`, resolve conflicts if any, re-run push |
-| Permission denied / 403 | stop, print the error, ask user to check git remote / auth |
+| Permission denied / 403 / Repository not found | if origin is `snowshine0216/*` and `SELF_GITHUB_PERSONAL_ACCESS_TOKEN` is set, retry once with `GH_TOKEN`/`GIT_CONFIG` pointing at that token (work-account store returns 404 on this private repo). Otherwise stop and ask the user to check git remote / auth |
 | Pre-push hook failed | fix the issue, re-commit if needed, retry |
 
 ## What NOT to do
