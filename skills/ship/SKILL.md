@@ -37,15 +37,23 @@ You are running the `/ship` workflow. This is a **non-interactive, fully automat
 
 - User wants to just commit (use git directly)
 - User wants only review without shipping (use `/review` or a code-reviewer agent directly)
-- Branch isn't ready (tests broken, plan items incomplete with no override)
+- For non-stage work, the branch is not ready under the existing ship workflow
 
-## Stop conditions (only these halt the flow)
+## Staged-workflow precedence
+
+For a staged workflow, test failures and unfinished approved work items block shipping. No triage waiver or override waiver exists. Scope can change only through a newly approved versioned amendment and packet; an ad hoc instruction cannot waive the active packet. Non-stage behavior continues under the existing ship workflow below.
+
+The ordinary non-stage route remains `0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15`.
+
+The staged route is `0 → 1 → 2 → 3 → 4 → 10 → 11 → 12 → 5 → 6 → 8 → 9 → 7 → 13 → 14 → 15`. Steps 10–12 apply only approved mutations to packet-owned paths; skip their unowned ordinary-release mutations. This puts every approved generated, version, changelog, and TODO change before final tests, reviews, evidence, acceptance, and the packet gate in step 7. After the gate passes, file-content mutation is closed: a post-gate change invalidates the packet and requires an approved ownership amendment plus fresh tests, reviews, visual evidence, user acceptance, and gate execution.
+
+## Stop conditions (only these halt the non-stage flow)
 
 - On the base branch itself → abort
 - Merge conflicts that can't be auto-resolved → stop, show conflicts
-- In-branch test failures → stop (pre-existing failures are triaged, not blocked)
+- In-branch test failures → stop (the non-stage failure triage rules apply)
 - MINOR or MAJOR version bump → ask (see step 10)
-- Plan items NOT DONE with no user override → ask (see step 7)
+- Plan items NOT DONE → ask under the non-stage plan rules (see step 7)
 - Subagent review surfaces P0/critical issues → ask before pushing
 
 ## Re-run idempotency
@@ -57,7 +65,7 @@ Re-running `/ship` means "run the whole checklist again." Every verification ste
 
 Never skip a verification step because a prior run already performed it.
 
-## Workflow (16 steps)
+## Workflow files (ordinary non-stage order)
 
 | # | Step | File |
 |---|------|------|
@@ -89,7 +97,7 @@ Never skip a verification step because a prior run already performed it.
 ## Execution rules
 
 1. **Read each workflow file when you reach that step.** Don't load all at once — progressive disclosure.
-2. **Never skip a step.** Even if it feels redundant, run it. The whole point of `/ship` is verification.
+2. **Follow the selected route.** Ordinary non-stage work runs every step in table order. Staged work uses the explicit staged order and records each packet-required execution or approved skip.
 3. **Use parallel tool calls** when steps allow (e.g. step 1 runs `git status`, `git diff --stat`, `git log` in one message).
 4. **For destructive ops (push, PR create)** trust the user's `/ship` invocation as authorization. Do not re-prompt.
 5. **AskUserQuestion is the only allowed interactive prompt.** Use it only for the stop conditions listed above.

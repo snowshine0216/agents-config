@@ -1,5 +1,9 @@
 # Step 11: CHANGELOG (auto-generate)
 
+## Staged workflow
+
+Run this step in the staged pre-evidence route. Create or edit a changelog only when the active packet requires it and the changelog is an approved owned path. An unowned ordinary-release changelog mutation is skipped. If the milestone requires it but ownership is absent, stop for an approved ownership amendment. Ordinary non-stage shipping continues with the behavior below.
+
 ## Locate the CHANGELOG
 
 ```bash

@@ -1,5 +1,9 @@
 # Step 10: Version bump (semver vX.Y.Z)
 
+## Staged workflow
+
+Run this step in the staged pre-evidence route. Apply a bump only when the active packet names it and every version or lockfile target is an approved owned path. An unowned ordinary-release bump is skipped. If the milestone requires a bump but its paths are unowned, stop for an approved ownership amendment; do not mutate first and repair the packet later. Ordinary non-stage shipping follows the choices below.
+
 ## Find the VERSION source
 
 In priority order:

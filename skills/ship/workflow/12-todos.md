@@ -1,5 +1,9 @@
 # Step 12: TODOS.md update
 
+## Staged workflow
+
+Run this step in the staged pre-evidence route. Edit `TODOS.md` only when its exact change is required by the active packet and it is an approved owned path. An unowned ordinary-release TODO mutation is skipped; deferred findings remain in the stage receipt instead. If the milestone requires the file change but ownership is absent, stop for an approved ownership amendment. Ordinary non-stage shipping continues with the behavior below.
+
 ## If TODOS.md doesn't exist
 
 Skip silently. Don't proactively create one — the user didn't ask.
@@ -33,4 +37,4 @@ Don't:
 - Reorder sections
 - "Clean up" old `- [x]` entries (the user might want them as history)
 
-Continue to [13-commit.md](13-commit.md).
+Staged shipping continues to [05-run-tests.md](05-run-tests.md). Ordinary non-stage shipping continues to [13-commit.md](13-commit.md).

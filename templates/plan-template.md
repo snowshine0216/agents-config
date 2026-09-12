@@ -20,6 +20,51 @@
 ## Out of scope (required)
 <!-- What this deliberately does not do. -->
 
+## Numbered work items (required)
+<!-- Write one implementation-plan/v1 index using the implementation-plan skill's work-item
+     contract. Every item has stable ID/requirement traceability, exact existing owners and current
+     evidence, a named RED test with concrete outcome, GREEN files/functions/callers/consumers,
+     field/identity/state/unknown/compatibility contracts, literal verification, rollback,
+     typed dependencies, and open decisions. Link focused specifications from their owning item.
+     A/E tables do not replace numbered work items. -->
+
+1. **<S1.1 — outcome>** — requirements: <R1>; packet: `<work-items.json>#<item>`
+
+## Planning readiness reviews (required)
+
+### Cold implementer review
+<!-- Independent report: issue IDs, affected work items, material decisions still needed,
+     source/code evidence, authority, disposition, and resolution evidence. -->
+
+### Cross-stage contract review
+<!-- Independent report: reconcile DTOs, semantic identities/definitions, sources, states,
+     consumers, test discovery, migration/rollback, and integration order across stages. -->
+
+`open-material` blocks implementation. Checker success and completed A/E tables are supplementary;
+both independent reviews and authoritative resolution are required.
+
+## Stage closure gate hook (required for staged work)
+
+<!-- Store an executable, read-only Stage closure gate hook in the approved packet. This packet gate hook
+     contains a literal argv array, cwd, contract path, receipt path, and evidence root. Its expected typed result names
+     the schema, status, and exact plan, packet, and contract digests, plus an empty issues array.
+     Ship and stage-done pass the argv array directly from cwd after implementation, tests, evidence
+     capture, and user acceptance; Implement verifies the hook is present but does not execute it
+     before code. Use no shell string and never infer a command
+     from prose, repository conventions, or filenames. A missing field, nonzero exit, malformed
+     result, non-ready status, nonempty issues, or digest mismatch blocks the decision point. -->
+
+```json
+{
+  "argv": ["<executable>", "<script>", "--stage", "<stage-id>", "--contract", "<exact-contract-path>", "--receipt", "<exact-receipt-path>", "--evidence-root", "<exact-evidence-root>"],
+  "cwd": "<exact-repository-root>",
+  "contractPath": "<exact-contract-path>",
+  "receiptPath": "<exact-receipt-path>",
+  "evidenceRoot": "<exact-evidence-root>",
+  "expected": {"schema": "cdt-stage-gate-result/v1", "status": "ready", "stageId": "<stage-id>", "gate": "stage-evidence", "planSha256": "<sha256>", "packetSha256": "<sha256>", "contractSha256": "<sha256>", "issues": []}
+}
+```
+
 ---
 
 <!-- ======================= SINGLE-STAGE WORK ends here ======================= -->
@@ -73,6 +118,8 @@ working next/prev" not "implemented pagination".>
 **Branch:** `<integration>-s<N>`
 
 **Files touched:** <paths>
+
+**Work items:** <exact IDs from the implementation-plan/v1 index>
 
 **Verification — automated (blocking)**
 <!-- Runs unattended. Every row must pass or the stage cannot close. The command must be

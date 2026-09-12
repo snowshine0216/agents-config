@@ -1,88 +1,13 @@
-# Step 7 — Hand off the next stage
+# Step 9 — Emit a fresh-session prompt and stop
 
-Two cases: there is a next stage, or that was the last one.
+Proceed only from machine transition state `handoff-committed`: exact evidence accepted, stage PR merged to the integration target, and the handoff/transition receipt committed and verified. The distinct human handoff status is `closed`. `open` or `transition-repair` reports its blocker and exact handoff path, then performs a terminal stop without a next-stage prompt.
 
----
+## Next stage
 
-## Case A — there is a next stage
+Print one paste-ready block containing the explicit handoff path, next stage ID/name, next milestone copied verbatim, kept worktree and integration branch, plan/packet paths, stage branch to create, and literal first command.
 
-Print a paste-ready prompt and **stop the turn**. Do not begin the next stage.
+Then perform the terminal stop. Never start a second stage in the same root session; even a generic “continue” requires a fresh session after this boundary.
 
-The test this prompt has to pass: the user will `/clear` (or open a fresh session tomorrow) and
-paste it as their *first* message. Everything the next session needs must be in the block or
-reachable from a path inside it. Nothing may depend on this conversation.
+## Final stage
 
-Format it as a fenced block so it copies cleanly:
-
-````markdown
-Stage 2 — pagination — closed. PR #47 squashed into `feat/thing` as `a1b2c3d`.
-Handoff: `docs/handoffs/2026-07-31-thing.md`. Worktree kept.
-
-Paste this to start stage 3:
-
-```
-continue from docs/handoffs/2026-07-31-thing.md
-
-Stage 3 — filtering. Milestone: "Job list filters by status and owner,
-combinable, URL-persisted."
-
-Worktree: /Users/x/Documents/Repository/thing (branch feat/thing, already
-current). Plan: docs/plans/2026-07-31-thing.md §Stage 3 — read its
-verification tables before implementing.
-
-Branch off as feat/thing-s3. First command: npm run dev
-```
-````
-
-Required contents:
-
-| Element | Why |
-|---|---|
-| Handoff path | The cold session's entry point |
-| Stage number + name | Unambiguous target |
-| Milestone **verbatim** from the plan | The definition of done, unparaphrased |
-| Absolute worktree path + branch | The next session may start anywhere |
-| Plan path + stage anchor | Sends them to the verification tables |
-| Stage sub-branch to create | Keeps the topology intact |
-| Literal first command | Removes the "how do I run this" round-trip |
-
-Then stop. No summary of what you'd do next, no starting work. The user chose print-and-stop
-precisely so the milestone boundary is a real beat.
-
-### If step 3 was declined or the merge was refused
-
-There is no next stage to hand off. Say what blocked it, name the file where it's recorded
-(handoff `## Awaiting human confirmation`), and state that the PR is still open. Do not print a
-next-stage prompt — it would imply a transition that didn't happen.
-
----
-
-## Case B — that was the final stage
-
-Open the integration→base PR. **Open it. Do not merge it.**
-
-```bash
-gh pr create --base <base> --head <integration> \
-  --title "<workstream>: stages 1–<N>" \
-  --body-file <generated>
-```
-
-Body should cover: one line per stage with its milestone and merge SHA, the full automated-check
-results from the final stage, links to every handoff in `docs/handoffs/` for this workstream, and
-anything still sitting in `## Awaiting human confirmation` across the stages.
-
-If a PR already exists, update its body instead of creating a second one.
-
-Then report:
-
-```
-All 4 stages closed. Final PR: <url> (open, targeting main — not merged)
-Worktree kept at /Users/x/Documents/Repository/thing on feat/thing.
-Handoffs: docs/handoffs/2026-07-31-thing.md
-Still unconfirmed: E2 toast contrast (staging was down)
-```
-
-The merge into the base branch is the user's call, always — regardless of what the base is named
-and regardless of the protected list. Landing a whole workstream is a decision, not a step.
-Cleanup of the worktree and integration branch is also theirs to ask for; do not offer to do it
-in the same breath as reporting the PR, and never do it unprompted.
+The final integration-to-base PR may be opened for user review with every stage milestone, merge SHA, evidence receipt, and remaining limitation. Verify its head/base and report it as open. Never merge it or clean the integration worktree/branch.
