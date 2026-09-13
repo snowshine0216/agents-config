@@ -1,29 +1,18 @@
-# Step 3: Merge the base branch (BEFORE tests)
+# Step 3: Merge the verified target before tests
 
-Tests must run against the merged state, not the stale feature branch state.
+Tests run against the target-integrated state.
+
+For an active stage, require `<target>` to equal the packet's explicit integration target and the current branch to equal its stage branch. Re-read both immediately before:
 
 ```bash
-git fetch origin <base>
-git merge origin/<base> --no-edit
+git fetch origin <target>
+git merge origin/<target> --no-edit
 ```
 
-## Conflict handling
+For ordinary shipping, use the explicit target resolved in step 0. Never substitute the default branch during this step.
 
-**If merge conflicts arise:**
+Any merge conflict stops the workflow. Record the conflicting paths and current index; conflict resolution changes the candidate and therefore requires refreshed packet status, tests, review, and evidence. Do not auto-resolve logic, regenerate lockfiles, or commit a merge on the user's behalf inside this step.
 
-1. Run `git status` to see conflict files.
-2. For each conflict, try simple auto-resolution:
-   - `VERSION` file → keep the newer version (will rebump in step 10 anyway)
-   - `CHANGELOG.md` → take both, preserve chronological order (newest on top)
-   - `package-lock.json` / `yarn.lock` / `pnpm-lock.yaml` / `Cargo.lock` / `Gemfile.lock` → regenerate by running the package manager's lockfile command, not by manual edit
-   - `db/schema.rb` (Rails) → keep both `add_column` lines, sort by version
-3. If conflicts are complex (logic conflicts, structural changes), **STOP** and print:
-   > "Merge conflicts in: <files>. Resolve manually, then re-run `/ship`."
-
-After conflicts are resolved, run `git add <resolved-files>` and `git commit --no-edit` to finish the merge.
-
-## Already up to date
-
-If `git merge` prints "Already up to date" or returns nothing, continue silently.
+An already-up-to-date result is valid only when the fetched ref and target still match the recorded identities.
 
 Continue to [04-test-bootstrap.md](04-test-bootstrap.md).

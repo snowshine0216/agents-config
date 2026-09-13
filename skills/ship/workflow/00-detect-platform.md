@@ -1,40 +1,23 @@
-# Step 0: Detect platform and base branch
+# Step 0: Detect platform and target branch
 
-Detect git hosting platform from the remote URL, then determine the base branch.
+Detect GitHub/GitLab from `git remote get-url origin`, then resolve one target before any fetch, merge, diff, push, or PR operation.
 
-## Platform detection
+## Stage workflow
 
-```bash
-git remote get-url origin 2>/dev/null
-```
+When an approved active-stage packet exists, its **explicit integration target** is authoritative. Record the plan path/digest, packet digest, stage/work-item IDs, current branch, and integration target. Missing or ambiguous values stop Ship.
 
-- URL contains `github.com` → **GitHub**
-- URL contains `gitlab` → **GitLab**
-- Otherwise check CLI availability:
-  - `gh auth status 2>/dev/null` succeeds → **GitHub** (covers GitHub Enterprise)
-  - `glab auth status 2>/dev/null` succeeds → **GitLab** (covers self-hosted)
-  - Neither → **unknown** (use git-native commands only)
+Reject the target when it is `main`, `master`, the repository default branch, a configured protected branch, or the stage branch itself. A stage branch must target a distinct non-protected integration branch.
 
-## Base branch detection
+## Ordinary shipping
 
-Determine which branch this PR/MR targets, or the repo's default branch if no PR/MR exists.
+Without an active-stage packet, use the current PR/MR target when present; otherwise query the repository default branch. If neither can be resolved, stop and request an explicit target. Never invent `main` as a fallback.
 
-**If GitHub:**
-1. `gh pr view --json baseRefName -q .baseRefName` — if succeeds, use it
-2. `gh repo view --json defaultBranchRef -q .defaultBranchRef.name` — if succeeds, use it
+## Platform commands
 
-**If GitLab:**
-1. `glab mr view -F json 2>/dev/null | jq -r .target_branch` — if succeeds, use it
-2. `glab repo view -F json 2>/dev/null | jq -r .default_branch` — if succeeds, use it
+- GitHub: `gh pr view --json baseRefName` then `gh repo view --json defaultBranchRef`.
+- GitLab: `glab mr view -F json` then `glab repo view -F json`.
+- Unknown host: use `git symbolic-ref refs/remotes/origin/HEAD`; an unresolved target stops.
 
-**Git-native fallback (unknown platform, or CLI commands fail):**
-1. `git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's|refs/remotes/origin/||'`
-2. If that fails: `git rev-parse --verify origin/main 2>/dev/null` → use `main`
-3. If that fails: `git rev-parse --verify origin/master 2>/dev/null` → use `master`
-4. If all fail → fall back to `main`
-
-## Output
-
-Print the detected base branch name. Store it as `<base>` and substitute in every subsequent `git diff`, `git log`, `git fetch`, `git merge`, and PR/MR creation command.
+Print the target, its authority (`active-stage packet`, `existing PR`, or `repository default`), and whether stage protection applies. Store it as `<target>` for every later step.
 
 Continue to [01-preflight.md](01-preflight.md).

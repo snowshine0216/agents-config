@@ -1,5 +1,7 @@
 # Step 9: Adversarial review
 
+For staged work, supply the active packet and exact patch for packet-owned paths and hunks. Preserve foreign work and exclude it from findings; do not inspect an all-diff working-tree projection as if the stage owned it. The ordinary non-stage prompt below retains its full branch-diff scope.
+
 One subagent whose only job is to try to break the change.
 
 ## Dispatch
@@ -51,4 +53,4 @@ codex exec --skip-git-repo-check --quiet --search "Review the diff against origi
 
 Include findings under "Adversarial Review (Codex)" in the PR body. Skip silently if `codex` not installed.
 
-Continue to [10-version-bump.md](10-version-bump.md).
+Staged shipping continues to [07-plan-completion.md](07-plan-completion.md). Ordinary non-stage shipping continues to [10-version-bump.md](10-version-bump.md).

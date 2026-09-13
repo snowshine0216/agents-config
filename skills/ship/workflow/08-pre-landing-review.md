@@ -1,5 +1,7 @@
 # Step 8: Pre-landing review (parallel subagents)
 
+For staged work, give both reviewers the packet identity plus an exact patch limited to packet-owned paths and hunks. Preserve foreign work: reviewers must not treat the full working tree, index, or all-diff output as stage scope. Bind every finding to a work-item/requirement ID. The ordinary non-stage prompts below retain their full branch-diff behavior.
+
 Dispatch TWO subagents in parallel. Single message with two Agent tool calls.
 
 ## Subagent 1: code review

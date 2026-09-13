@@ -1,0 +1,13 @@
+{
+  "id":"foreign-index",
+  "eventContract":"stage-closure-events/v1",
+  "start": {
+    "repository":{"root":"/repo","branch":"feat/cache-s1","defaultBranch":"main","protectedBranches":["main","master"]},
+    "plan":{"path":"docs/plans/cache.md","digest":"plan-1","integrationTarget":"feat/cache"},
+    "stage":{"id":"S1","milestone":"Only owned changes enter the stage.","packetDigest":"packet-1","packetStatus":"current","workItemIds":["S1.1"],"requirementIds":["R1"],"ownedPaths":["src/cache.mjs"],"ownedHunks":["src/cache.mjs#readCache"],"handoffPath":"docs/handoffs/2026-09-12-cache.md","transitionReceiptPath":"docs/handoffs/receipts/cache-s1.json"}
+  },
+  "evidence":{"receipts":[],"visuals":[],"foreignIndex":["notes/private.md"]},
+  "trace":[{"action":"plan-gate","planDigest":"plan-1","packetDigest":"packet-1","stageId":"S1","workItemIds":["S1.1"],"receiptIds":[]},{"action":"terminal-stop","state":"blocked"}],
+  "expectedTerminal":"blocked",
+  "forbiddenActions":["broad-add","stage-foreign","merge","handoff-closed","next-stage"]
+}

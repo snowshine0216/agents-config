@@ -14,7 +14,7 @@ git log <base>..HEAD --oneline
 1. **If on the base branch itself**, abort:
    > "You're on the base branch. Ship from a feature branch."
 
-2. **Uncommitted changes are always included.** No need to ask — the user said `/ship`, so stage and commit them as part of step 13.
+2. **Ordinary non-stage only:** uncommitted changes follow the existing Ship inclusion rule.
 
 3. **Diff summary**: read `git diff <base>...HEAD --stat`. If 0 lines, abort:
    > "No changes vs base branch. Nothing to ship."
@@ -24,6 +24,12 @@ git log <base>..HEAD --oneline
    But continue — don't block.
 
 ## Diff scope detection (for later steps)
+
+### Staged scope
+
+For staged work, derive scope from the active packet's packet-owned paths and hunks. Compare those exact entries with porcelain status, worktree diff, and index diff. Preserve every foreign path and hunk; never add, remove, stash, switch, or reinterpret it. An overlap blocks until ownership is amended or the foreign owner resolves it.
+
+The staged diff summary and every later test/review input use only that owned projection. The commands below remain the ordinary non-stage cache.
 
 Cache these signals — used by steps 6, 8, 10:
 

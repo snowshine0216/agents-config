@@ -1,89 +1,26 @@
-# Step 0 — Resolve context
+# Step 0 — Resolve exact context
 
-Work out five things before touching anything: the checkout root, the integration branch, the
-stage sub-branch, the plan doc, and the current stage number. Resolve them with commands, never
-by pattern-matching a path.
+Resolve the checkout root and current branch with Git. Then read the explicit plan/packet and handoff paths supplied by the user, active workflow, or named prior handoff. Do not select the newest plan or handoff.
 
-## Checkout root
+## Required identity
 
-```bash
-git rev-parse --show-toplevel
-```
+Record:
 
-Inside a worktree this returns the **worktree's own root**. That is the root for everything
-below — handoffs, evidence artifacts, plan lookup. Worktrees can live anywhere; do not infer
-"am I in a worktree" from the directory name.
+- repository root, current/stage branch, default and configured protected branches;
+- explicit plan path/digest and `implementation-plan/v1` index;
+- active stage ID, verbatim milestone, work-item/requirement IDs, packet digest/status;
+- dispatch `rootSessionId`, `sessionIdentityAssurance`, evidence root, exact handoff path, and exact transition-receipt path;
+- exact owned paths/hunks, required receipts/evidence, and non-goals;
+- packet gate hook: literal argv, cwd, contract path, receipt path, evidence root, and expected typed schema/status/plan, packet, and contract digests;
+- explicit integration target, stage PR head/base/state, and kept worktree;
+- one exact handoff path carried by the workstream.
 
-## Branches
+Missing or ambiguous identity stops. A packet marked `stale`, `changed`, or `conflict` returns to planning/review. The integration target must differ from the stage branch and from `main`, `master`, repository default, and every protected branch.
 
-```bash
-git branch --show-current
-```
+Validate the packet gate hook before evidence work: argv is a nonempty literal array, cwd is the exact repository root, paths equal the packet's contract/receipt/evidence bindings, and expected digests equal the resolved identities. Treat the hook as read-only and preserve its argv boundaries; never infer or rebuild a shell command. A malformed or inconsistent hook blocks closure before evidence capture.
 
-If the current branch matches `<something>-s<N>`, that is the **stage sub-branch** and
-`<something>` is the **integration branch**. Otherwise the user is sitting on the integration
-branch itself — find the stage branch from the open PR:
+Query the PR by exact stage branch and verify its base equals the integration target. A wrong base blocks closure; report it without retargeting. If no PR exists, invoke Ship with the same packet and target, then re-query.
 
-```bash
-gh pr list --state open --json number,headRefName,baseRefName
-```
+If the PR is already merged, verify its merge SHA is present on the integration target. Resume only the explicit handoff transition as `transition-repair`; do not repeat verification claims or merge.
 
-The stage PR is the open PR whose `baseRefName` is the integration branch. If more than one
-matches, ask which stage is being closed — do not guess.
-
-## Plan doc and current stage
-
-In priority order:
-
-1. **Argument** — if the user passed a path (`/stage-done docs/plans/foo.md`), use it.
-2. **Newest handoff** — `ls -t docs/handoffs/*.md | head -1`, then read its `## Stage status`
-   section, which names the plan path and the stage just completed. The next stage is that
-   number + 1. This is the normal path from stage 2 onward.
-3. **Newest plan** — `ls -t docs/**/plans/*.md docs/plans/*.md 2>/dev/null | head -1`. Only
-   trustworthy when exactly one plan has a `## Stages` section.
-
-Then read the plan and locate the `### Stage <N>` block for the stage being closed. Confirm it
-has a **Milestone**, a **Verification — automated** table, a **Verification — eyeball** table,
-and a **Coverage map**.
-
-### If the plan has no stage blocks
-
-Stop. This skill has nothing to run. Tell the user the plan has no `### Stage <N>` structure,
-show them `~/.agents/templates/plan-template.md`, and offer to add stage blocks to the existing
-plan. **Do not invent milestones or checks** — a stage gate whose criteria the agent made up
-proves nothing.
-
-### If the coverage map has an unproven claim
-
-A row in the coverage map with an empty "Proven by" cell means the plan shipped a claim nobody
-wrote a check for. Surface it now, before running anything:
-
-> Stage 2's milestone claims "<claim>" but the coverage map has no check for it. Closing this
-> stage will not prove that claim.
-
-Then continue — this is a warning, not a stop. It goes into the step 3 confirmation and into the
-handoff's `## Awaiting human confirmation` section so it doesn't evaporate.
-
-## The PR
-
-```bash
-gh pr view <stage-branch> --json number,url,state,baseRefName
-```
-
-- No PR → invoke `/ship` to create one, then re-run this lookup. Not a stop condition.
-- PR already `MERGED` → the stage was closed already. Skip to step 6 (handoff refresh) so the
-  transition still completes; say plainly that the merge was already done.
-
-## Record what you resolved
-
-Before moving to step 1, state the resolved context in one compact block so the user can catch a
-wrong guess early:
-
-```
-Root:        /Users/x/Documents/Repository/thing
-Integration: feat/thing          (worktree kept)
-Stage:       feat/thing-s2  →  PR #47  →  feat/thing
-Plan:        docs/plans/2026-07-31-thing.md  §Stage 2
-Milestone:   "Job list paginates at 50/page with working next/prev"
-Checks:      3 automated, 2 eyeball
-```
+Before verification, print one compact identity block containing all paths, IDs, digests, branches, milestone, receipt counts, root-session identity/assurance, and current state. Preserve those dispatch bindings unchanged through the plan gate, acceptance, closure gate, checkpoint, and handoff events; a mismatch blocks closure.

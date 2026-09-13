@@ -2,6 +2,8 @@
 
 Detect the test command via [references/test-framework-detection.md](../references/test-framework-detection.md), then run it.
 
+For staged work, run the active packet's literal named tests against the packet-owned paths and hunks. Record discovered, executed, passed, and skipped identities; an umbrella full-suite run may supplement but never replace them.
+
 ## Docs-only fast path
 
 When step 1 set `SCOPE_DOCS_ONLY=true`, skip the repository's full application
@@ -63,19 +65,14 @@ Quick summary:
 
 ## How to classify
 
-For each failing test:
+### Staged baseline
 
-```bash
-# Check if same test fails on the base branch
-git stash
-git checkout <base>
-<test command for just that test>
-git checkout -
-git stash pop
-```
+Resolve and record the approved base revision and the exact candidate head. Run the same named test in a separate temporary worktree at that resolved base. Keep the current worktree and foreign work untouched. Compare literal test identities and outputs, then remove only the recorded temporary worktree after validating that its path is the one created for this comparison. Retain the exact base and head identities in the test notes.
 
-If same test fails on `<base>` → pre-existing. If passes on `<base>` → in-branch.
+### Ordinary non-stage baseline
 
-Batch this if there are many: run the full suite on `<base>` once, compare failure sets.
+Resolve and record the base revision selected in step 3 and the exact candidate head. Use the same separate temporary worktree procedure at the resolved base, preserving the current worktree exactly as it is. Run each failing test there, or batch the full suite there when many tests failed. Compare the exact failure identities, then remove only the recorded temporary worktree after validating its path. Retain the exact base and head identities in the test notes.
+
+If the same test fails in the temporary base worktree, classify it as pre-existing. If it passes there, classify it as in-branch.
 
 Continue to [06-coverage-audit.md](06-coverage-audit.md) only if no in-branch failures remain.

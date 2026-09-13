@@ -1,105 +1,38 @@
-# Steps 1–3 — Verify the milestone
+# Steps 1–3 — Verify and accept the milestone
 
-Three sub-steps: run the blocking checks, capture the human-judgement evidence, ask once.
+## Automated receipts
 
----
+Run every active-stage A-row in this turn. For each expected test, record work-item/requirement IDs, literal command, discovered test name/count, exit/result, code/source/plan/packet digests, output path, and output digest.
 
-## Step 1 — Automated checks (blocking)
+Zero discovered tests, skips, stale outputs, fabricated counts, fixture-as-live claims, absent artifact bytes, failed results, or changed/conflicting identity block closure. An umbrella command supplements rather than replaces named tests.
 
-Run **every** `A#` row from the stage's *Verification — automated* table, in this turn, in order.
-Show the real output of each. Not a summary of the output — the output.
+After the runs, compare the packet status and candidate digests again. `stale`, `changed`, or `conflict` returns to plan review before any merge.
 
-```bash
-# A1: unit tests — pass criterion: exit 0, 0 failures
-npm test
-```
+For a v1 packet, retain the checks above unchanged. A v2 packet may reuse a receipt only when its immutable artifact bytes hash correctly, its complete dependency manifest matches the current manifest, and every ordered delta links by canonical digest to independently observed Git changes. Treat the original commit and tree as provenance. They do not invalidate unchanged proof by themselves. Ignore submitter booleans such as `validated` or `unaffected`; the validator derives reuse from artifact hashes, manifest digests, authoritative change coverage, and an accepted independent review.
 
-For each row, record: the command, its exit code, and whether the pass criterion was met.
+Classify the exact changed paths against evidence manifests. Rerun the A-rows whose declared inputs changed and preserve verified receipts and acceptance for unchanged manifests. Any uncovered path, missing dependency, manifest mismatch, broken delta link, absent artifact byte, or unreviewed disposition blocks closure. Do not respond to an unrelated commit by recapturing every artifact.
 
-### Failure
+## Human evidence
 
-Any A-row failing means the stage is **not done**. Stop here:
+Capture every E-row at its declared path before requesting acceptance. Record artifact SHA-256, producing action, exact good-result criterion, and the plan/packet identity it represents. A missing or uncaptured required visual blocks merge; it cannot be accepted blind.
 
-- Do not merge.
-- Do not refresh the handoff as though the stage closed.
-- Report which check failed, with its output, and what the pass criterion was.
-- If the fix is small and obvious, say what it is — but fixing it is a new instruction, not
-  part of closing the stage. Do not silently fix and re-run to manufacture a green board.
+## One confirmation
 
-### Pre-existing failures
+Present one packet containing:
 
-A check that was already failing before this stage's work is still a failure of *this gate* —
-the milestone claims a working state. Say explicitly that it is pre-existing, show the evidence
-(`git stash` + re-run, or the failure on the integration branch), and let the user decide. Do
-not wave it through on your own authority.
+- all A-row commands, exact results, receipt paths/digests, and work-item coverage;
+- all E-row artifact links/digests and falsifiable criteria;
+- milestone coverage map, deviations, and unresolved claims;
+- exact source branch, integration target, plan/packet digest, and handoff path.
 
-### "Automated: none — <why>"
+Ask the user to accept or reject that exact packet. Rejection or any unresolved required evidence leaves the stage `open`. Acceptance records the user-message reference and binds one `evidenceSha256` plus all six dispatch session/transition fields. Proceed only while every identity remains unchanged.
 
-If the stage block says this instead of a table, accept it and move on. Note it in the step 3
-summary so the thinness is visible rather than silent.
+## Final packet gate
 
----
+Invoke the packet's exact gate from its cwd with the literal argv array after user acceptance and before merge. Require exit zero and parse the typed result. Compare its `evidenceSha256` and seven flattened boundary fields directly: `personalInstallationDigest`, `rootSessionId`, `sessionIdentityAssurance`, `freshSessionUserRef`, `sessionObservabilityLimit`, `handoffPath`, and `transitionReceiptPath`. They, the schema, `ready` status, plan/packet/contract digests, and empty issues must equal the hook and accepted packet. Do not construct or trust a separate nested binding object.
 
-## Step 2 — Capture eyeball evidence
+For `host-provided`, require a nonempty `rootSessionId` and exact null `freshSessionUserRef`/`sessionObservabilityLimit`. For `operator-attested`, require null `rootSessionId`, a `user-message:` reference, and a nonempty observability-limit statement. Any omission, nonzero exit, malformed result, nonempty issues, non-ready status, or binding mismatch leaves the stage open. Preserve these six fields and `evidenceSha256` through the external checkpoint, handoff, and transition receipt.
 
-For each `E#` row, produce the **Evidence artifact** at the path the plan names, *before* asking
-the user anything. The point is that they confirm from an artifact, not by going and driving the
-app themselves.
+For v1, any post-gate change invalidates the packet. Before another closure attempt, obtain an approved ownership amendment and rerun tests, independent reviews, visual evidence, user acceptance, and this gate. Do not preserve an earlier approval across changed file content, generated output, version metadata, changelog, TODO, or review fix.
 
-Capture by type:
-
-| Row's "how to get there" | How to capture |
-|---|---|
-| A URL | `claude-in-chrome`: navigate, screenshot to the artifact path. Load the skill first. |
-| A CLI command | Run it, write stdout+stderr to the artifact path. |
-| A file / generated output | Copy or excerpt it to the artifact path. |
-| A rendered doc/page | Screenshot, or the rendered file itself. |
-
-Write artifacts under the checkout root so they travel with the branch — `docs/handoffs/evidence/s<N>/`
-unless the plan names a different path. Create the directory if needed.
-
-### When capture is impossible
-
-Service won't start, no browser available, the endpoint needs credentials you don't have —
-say so. Mark that row **uncaptured** with the concrete reason. It still appears in the step 3
-list, flagged, so the user knows they are confirming it blind or deferring it.
-
-**Never** describe an artifact you did not produce. A sentence like "the table renders correctly"
-with no screenshot behind it is a fabricated verification and is worse than admitting the gap.
-
----
-
-## Step 3 — One confirmation
-
-Present everything in a single `AskUserQuestion`. This is the only interaction in the whole
-skill. Shape:
-
-```
-AUTO  (blocking, all must pass)
-  [x] A1  unit tests           npm test              42 passing, exit 0
-  [x] A2  types                tsc --noEmit          clean
-  [x] A3  health               curl /api/health      200
-
-EYEBALL (your call — evidence captured)
-  1. E1  Job table sorts by date desc
-         → docs/handoffs/evidence/s2/table.png
-         good = newest first, no blank rows
-  2. E2  Error toast readable on dark bg
-         → docs/handoffs/evidence/s2/toast.png
-         good = 4.5:1 contrast, no clipping
-
-⚠ Coverage gap: milestone claims "handles 10k rows" — no A/E row proves it.
-
-All 3 automated checks green. Confirm the 2 eyeball items above?
-```
-
-Options: **Confirm and close the stage** / **Something's wrong — stop**.
-
-- **Confirm** → proceed to step 4 (merge).
-- **Stop** → ask which item(s) and capture the reason verbatim. Write them into the handoff's
-  `## Awaiting human confirmation` section, leave the PR open, do not merge. The stage stays
-  open; the user fixes and re-runs `/stage-done`.
-
-Any uncaptured evidence or coverage gap must be visible in this block. The user's single
-confirmation is only meaningful if it is fully informed — burying a gap to keep the board green
-defeats the entire gate.
+For v2, append a reviewed hash-linked delta, rerun affected claims, retain only manifest-identical proof, compose a new frozen execution packet, obtain aggregate acceptance, and rerun the gate. A changed claim never inherits an earlier approval.

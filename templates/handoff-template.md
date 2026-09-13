@@ -1,58 +1,79 @@
-<!-- Copy to `git rev-parse --show-toplevel` as HANDOFF.md — the worktree's own root when in a
-     worktree, never the main repo's root. New session: "continue from HANDOFF.md". -->
+# Handoff — <workstream>
 
-# Handoff
+- Handoff path: `docs/handoffs/<date>-<stable-purpose>.md`
+- Machine transition state: `<active | accepted | merged | transition-repair | handoff-committed>`
+- Human handoff Status: `open | closed | transition-repair`
+- Updated: `<ISO-8601 timestamp>`
 
 ## Goal
-<!-- 1-2 lines: what this work is trying to achieve. -->
+
+<Current approved outcome and authoritative plan link.>
 
 ## Stage status
-<!-- Multi-stage work only (written by /stage-done); delete for single-stage work.
-     The next stage's Milestone must be copied VERBATIM from the plan — paraphrasing it
-     is how scope drifts between stages. -->
-- Plan: `docs/plans/<date>-<slug>.md`
-- Just closed: **Stage N — <name>** (PR #123, squashed into `<integration>` as `abc1234`)
-- Next: **Stage N+1 — <name>**
-  - Milestone: "<verbatim from the plan>"
-- Remaining after that: Stage N+2 — <name>
-- Integration branch: `<integration>` (worktree kept at `<abs path>`)
+
+- Plan/revision: `<path>@<revision-or-sha256>`
+- Approved packet: `<path>@<sha256>`
+- Active or just closed: **Stage <N> — <name>**
+- Work-item IDs: `<S1.1, S1.2>`
+- Requirement IDs: `<R1, R2>`
+- Root session ID: `<host-provided ID or operator-attested reference>`
+- Session identity assurance: `<host-provided | operator-attested>`
+- Transition receipt path: `<exact path>`
+- Integration branch: `<branch>`
+- Kept worktree: `<absolute path>`
+- Next stage: `<stage or not-applicable>`
+- Next milestone (verbatim): "<exact approved-plan text or not-applicable>"
+- Protected foreign work: `<paths and disposition or none>`
 
 ## Branch + PR
-- Branch: `feature/xxx`
-- PR: #123 (link) — draft/open/none
+
+- Branch: `<branch>`
+- PR/ref: `<URL/ref or none>`
+
+## Evidence receipts
+
+| Evidence | Artifact path | SHA-256 | Producing command/review | Result | Acceptance ref |
+|---|---|---|---|---|---|
+| <A1/E1> | `<path>` | `<sha256>` | `<literal command or review ref>` | `<pass/fail/open>` | `<user/message ref or pending>` |
+
+## Merge receipt
+
+| Source branch | Target branch | PR/ref | Merge SHA | Verified by |
+|---|---|---|---|---|
+| `<source or not-yet-merged>` | `<target>` | `<PR/ref or none>` | `<sha or none>` | `<literal git query or pending>` |
 
 ## Environment & ports
-<!-- How to bring it up: env name, services, ports, required env vars/secrets, seed data. -->
-- App: http://localhost:3000
-- API: http://localhost:8080
-- DB: postgres on 5432 (docker compose up db)
+
+- <Service, URL/port, required setup, and secret names without values.>
 
 ## Done (with evidence)
-<!-- Only check items you have verified. Cite the proof: test output, screenshot path, commit sha. -->
-- [ ] <thing> — evidence: `npm test` green (42 passing) / commit abc1234
+
+- [ ] <Verified result> — `<evidence receipt ID>`
 
 ## Remaining (ordered)
-<!-- Ordered so the next agent can start at the top. -->
-- [ ] <next task>
-- [ ] <task after that>
+
+1. [ ] <Next authorized action>
 
 ## Deviations
-<!-- Where implementation diverged from the approved plan and why. Log each deviation
-     when it happens (conservative option chosen unless noted), not retroactively. -->
--
 
-## Awaiting human confirmation
-<!-- Eyeball checks that never got a clean yes, and coverage gaps found at the stage gate.
-     Write `- none` rather than deleting the section — an absent section reads as an oversight.
-     Each entry: what it was, why it's unresolved, and how to settle it. -->
 - none
 
+## Awaiting human confirmation
+
+- none
+
+## Transition repair
+
+- none
+<!-- For transition-repair: exact missing/invalid receipt or invariant, truthful current Git state,
+     repair command, and condition that returns the workstream to open or closed. -->
+
 ## Gotchas & landmines
-<!-- Non-obvious traps: flaky test, load-bearing hack, config that must not change, order dependencies. -->
--
+
+- none
 
 ## Next command to run
-<!-- The literal command to paste first. -->
-```
-npm run dev
+
+```bash
+<one literal command>
 ```
