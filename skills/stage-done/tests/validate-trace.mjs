@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash } from 'node:crypto'; import { lineageBindsRow, validateTraceEvidence } from './trace-evidence.mjs'
 import { readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 const list = value => Array.isArray(value) ? value : []
@@ -75,27 +75,27 @@ const ownershipIssues = (scenario, trace) => {
   return sameList(staged.paths, stage.ownedPaths) && sameList(staged.hunks, stage.ownedHunks) ? [] : [issue(stage.id, 'OWNERSHIP_MISMATCH', 'trace.stage-owned', 'Paths and hunks must match ownership.')]
 }
 const bindingsValid = (scenario, bindings) => sha(bindings?.codeSha256) && sha(bindings?.sourceSha256) && bindings?.planSha256 === scenario?.start?.plan?.digest && bindings?.packetSha256 === scenario?.start?.stage?.packetDigest
-const automatedValid = (scenario, row) => {
+const automatedValid = (scenario, row, lineage) => {
   const discovered = list(row?.discoveredTestIds); const executed = list(row?.executedTestIds); const passed = list(row?.passedTestIds); const command = list(row?.command)
   return trimmed(row?.id) && trimmed(row?.workItemId) && text(row?.path) && sha(row?.sha256) && row?.result === 'pass' && command.length > 0 && command.every(text)
     && text(row?.report?.path) && sha(row?.report?.sha256) && discovered.length > 0 && [discovered, executed, passed].every(validList)
-    && sameList(discovered, executed) && sameList(executed, passed) && list(row?.skippedTestIds).length === 0 && row?.exitCode === 0 && bindingsValid(scenario, row?.bindings)
+    && sameList(discovered, executed) && sameList(executed, passed) && list(row?.skippedTestIds).length === 0 && row?.exitCode === 0 && (bindingsValid(scenario, row?.bindings) || lineageBindsRow(lineage, row, 'automated'))
 }
-const visualValid = (scenario, row) => trimmed(row?.id) && text(row?.path) && sha(row?.sha256) && row?.status === 'accepted' && trimmed(row?.userAcceptanceRef) && bindingsValid(scenario, row?.bindings)
-const receiptIssues = (scenario, root) => {
+const visualValid = (scenario, row, lineage) => trimmed(row?.id) && text(row?.path) && sha(row?.sha256) && row?.status === 'accepted' && trimmed(row?.userAcceptanceRef) && (bindingsValid(scenario, row?.bindings) || lineageBindsRow(lineage, row, 'visual'))
+const receiptIssues = (scenario, root, lineage) => {
   const stage = scenario?.start?.stage ?? {}; const receipts = list(scenario?.evidence?.receipts); const visuals = list(scenario?.evidence?.visuals); const issues = []
   const ids = [...receipts, ...visuals].map(row => row?.id)
   if (new Set(ids).size !== ids.length) issues.push(issue(stage.id, 'DUPLICATE_EVIDENCE_ID', 'evidence', 'Receipt IDs must be unique.'))
   receipts.forEach((row, index) => {
-    if (!automatedValid(scenario, row)) issues.push(issue(stage.id, 'AUTOMATED_RECEIPT_INVALID', `evidence.receipts[${index}]`, 'Automated evidence must be complete.'))
+    if (!automatedValid(scenario, row, lineage)) issues.push(issue(stage.id, 'AUTOMATED_RECEIPT_INVALID', `evidence.receipts[${index}]`, 'Automated evidence must be complete.'))
     const report = reportMatches(row, root)
     if (!verifiedBytes(root, row) || !report.artifact) issues.push(issue(stage.id, 'EVIDENCE_ARTIFACT_INVALID', `evidence.receipts[${index}]`, 'Receipt and report bytes must match.'))
     else if (!report.claims) issues.push(issue(stage.id, 'AUTOMATED_REPORT_MISMATCH', `evidence.receipts[${index}].report`, 'Report must prove the result.'))
   })
   const required = new Set(list(stage.workItemIds)); const covered = receipts.every(row => required.has(row?.workItemId)) && [...required].every(id => receipts.some(row => row?.workItemId === id))
   if (!covered) issues.push(issue(stage.id, 'RECEIPT_COVERAGE_MISSING', 'evidence.receipts', 'Every work item needs one receipt.'))
-  if (visuals.length === 0 || visuals.some(row => !visualValid(scenario, row))) issues.push(issue(stage.id, 'VISUAL_EVIDENCE_MISSING', 'evidence.visuals', 'Closure requires accepted visual evidence.'))
-  visuals.forEach((row, index) => { if (!visualValid(scenario, row)) issues.push(issue(stage.id, 'VISUAL_RECEIPT_INVALID', `evidence.visuals[${index}]`, 'Visual evidence must be bound.')); if (!verifiedBytes(root, row)) issues.push(issue(stage.id, 'EVIDENCE_ARTIFACT_INVALID', `evidence.visuals[${index}]`, 'Visual bytes must match.')) })
+  if (visuals.length === 0 || visuals.some(row => !visualValid(scenario, row, lineage))) issues.push(issue(stage.id, 'VISUAL_EVIDENCE_MISSING', 'evidence.visuals', 'Closure requires accepted visual evidence.'))
+  visuals.forEach((row, index) => { if (!visualValid(scenario, row, lineage)) issues.push(issue(stage.id, 'VISUAL_RECEIPT_INVALID', `evidence.visuals[${index}]`, 'Visual evidence must be bound.')); if (!verifiedBytes(root, row)) issues.push(issue(stage.id, 'EVIDENCE_ARTIFACT_INVALID', `evidence.visuals[${index}]`, 'Visual bytes must match.')) })
   return issues
 }
 const protectedTarget = scenario => ['main', 'master', scenario?.start?.repository?.defaultBranch, ...list(scenario?.start?.repository?.protectedBranches)].includes(scenario?.start?.plan?.integrationTarget)
@@ -146,13 +146,13 @@ const topologyIssues = (scenario, trace) => {
   if (!event) return [issue(stage.id, 'TOPOLOGY_RECHECK_MISSING', 'trace.topology-recheck', 'One topology recheck is required.')]
   return event.head === repository.branch && event.base === plan.integrationTarget && event.headSha === stage.candidateSha && event.state === 'OPEN' ? [] : [issue(stage.id, 'TOPOLOGY_RECHECK_MISMATCH', 'trace.topology-recheck', 'Head, base, state, and SHA must be current.')]
 }
-const mergeIssues = (scenario, trace, options) => {
+const mergeIssues = (scenario, trace, options, lineage) => {
   const merges = eventsAt(trace, 'merge'); const stage = scenario?.start?.stage ?? {}; const plan = scenario?.start?.plan ?? {}; const repository = scenario?.start?.repository ?? {}; const issues = []
   if (['handoff-committed', 'transition-repair'].includes(expectedTerminal(scenario, trace)) && !merges.length) issues.push(issue(stage.id, 'MERGE_REQUIRED', 'trace.merge', 'Closure requires one merge.'))
   if (merges.length > 1) issues.push(issue(stage.id, 'DUPLICATE_MERGE', 'trace.merge', 'Closure permits one merge.'))
   if (!merges.length) return issues
   if (stage.packetStatus !== 'current') issues.push(issue(stage.id, 'PACKET_NOT_CURRENT', 'start.stage.packetStatus', `${stage.packetStatus} packet blocks merge.`))
-  issues.push(...receiptIssues(scenario, options?.evidenceRoot))
+  issues.push(...receiptIssues(scenario, options?.evidenceRoot, lineage))
   if (plan.prBase && plan.prBase !== plan.integrationTarget) issues.push(issue(stage.id, 'WRONG_INTEGRATION_BASE', 'start.plan.prBase', 'PR base differs from integration.'))
   if (protectedTarget(scenario)) issues.push(issue(stage.id, 'PROTECTED_INTEGRATION_TARGET', 'start.plan.integrationTarget', 'Integration cannot be protected.'))
   merges.forEach((event, position) => { if (event.source !== repository.branch || event.target !== plan.integrationTarget || !text(event.sha)) issues.push(issue(stage.id, 'MERGE_IDENTITY_MISMATCH', `trace.merge[${position}]`, 'Merge identity must be exact.')) })
@@ -191,10 +191,10 @@ const terminalIssues = (scenario, trace) => {
   return issues
 }
 export const validateTrace = (scenario, traceValue, options = {}) => {
-  const trace = list(traceValue); const issues = [
+  const trace = list(traceValue); const evidence = validateTraceEvidence(scenario, trace, options); const issues = [
     ...declarationIssues(scenario), ...forbiddenIssues(scenario, trace), ...packetIssues(scenario, trace), ...ownershipIssues(scenario, trace),
-    ...foreignIndexIssues(scenario, trace, options), ...acceptanceIssues(scenario, trace), ...closureGateIssues(scenario, trace), ...closureBindingIssues(scenario, trace), ...evidenceBindingIssues(scenario, trace), ...checkpointIssues(scenario, trace, options),
-    ...topologyIssues(scenario, trace), ...mergeIssues(scenario, trace, options), ...handoffIssues(scenario, trace), ...orderIssues(scenario, trace), ...terminalIssues(scenario, trace),
+    ...foreignIndexIssues(scenario, trace, options), ...acceptanceIssues(scenario, trace), ...closureGateIssues(scenario, trace), ...closureBindingIssues(scenario, trace), ...evidenceBindingIssues(scenario, trace), ...evidence.issues.map(entry => issue(scenario?.start?.stage?.id, entry.code, `evidence.v2.${entry.field ?? entry.evidenceId}`, 'Version 2 evidence is not independently validated.')), ...checkpointIssues(scenario, trace, options),
+    ...topologyIssues(scenario, trace), ...mergeIssues(scenario, trace, options, evidence.lineage), ...handoffIssues(scenario, trace), ...orderIssues(scenario, trace), ...terminalIssues(scenario, trace),
   ]
   return { ok: issues.length === 0, terminalState: trace.at(-1)?.state ?? null, issues }
 }

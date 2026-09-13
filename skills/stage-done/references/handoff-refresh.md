@@ -17,3 +17,5 @@ After the merge SHA is verified on integration, write the exact handoff and tran
 Stage only those exact two paths, commit once, push, and re-read them from integration. Record the handoff commit SHA and verify its reachability. The machine reaches `handoff-committed` only after every check passes; the human-facing handoff may then say `closed`. Otherwise record `transition-repair` and repair the post-merge handoff before emitting a next-stage prompt.
 
 On retry, verify the existing merge SHA and external checkpoint digest first. Repair the same transition paths without merging again, duplicating receipts, or advancing stages.
+
+For a v2 closure, keep post-merge metadata outside the frozen pre-merge execution digest. After merge, validate a `cdt-terminal-metadata/v1` record against the accepted head, merge commit, exact metadata artifact hashes, and authoritative reachability. Its `executionPacketDigest` points to the frozen packet; the terminal record does not feed its own digest back into that packet. A metadata-only handoff commit therefore requires terminal validation and reachability proof, not recapture of unchanged stage evidence.

@@ -159,3 +159,5 @@ test('operator-attested closure accepts its exact null ref and observability tup
   }
   assert.equal(validate(scenario).ok, true, JSON.stringify(validate(scenario).issues));
 });
+
+import './validate-trace-lineage.test.mjs';

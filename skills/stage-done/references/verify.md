@@ -8,6 +8,10 @@ Zero discovered tests, skips, stale outputs, fabricated counts, fixture-as-live 
 
 After the runs, compare the packet status and candidate digests again. `stale`, `changed`, or `conflict` returns to plan review before any merge.
 
+For a v1 packet, retain the checks above unchanged. A v2 packet may reuse a receipt only when its immutable artifact bytes hash correctly, its complete dependency manifest matches the current manifest, and every ordered delta links by canonical digest to independently observed Git changes. Treat the original commit and tree as provenance. They do not invalidate unchanged proof by themselves. Ignore submitter booleans such as `validated` or `unaffected`; the validator derives reuse from artifact hashes, manifest digests, authoritative change coverage, and an accepted independent review.
+
+Classify the exact changed paths against evidence manifests. Rerun the A-rows whose declared inputs changed and preserve verified receipts and acceptance for unchanged manifests. Any uncovered path, missing dependency, manifest mismatch, broken delta link, absent artifact byte, or unreviewed disposition blocks closure. Do not respond to an unrelated commit by recapturing every artifact.
+
 ## Human evidence
 
 Capture every E-row at its declared path before requesting acceptance. Record artifact SHA-256, producing action, exact good-result criterion, and the plan/packet identity it represents. A missing or uncaptured required visual blocks merge; it cannot be accepted blind.
@@ -29,4 +33,6 @@ Invoke the packet's exact gate from its cwd with the literal argv array after us
 
 For `host-provided`, require a nonempty `rootSessionId` and exact null `freshSessionUserRef`/`sessionObservabilityLimit`. For `operator-attested`, require null `rootSessionId`, a `user-message:` reference, and a nonempty observability-limit statement. Any omission, nonzero exit, malformed result, nonempty issues, non-ready status, or binding mismatch leaves the stage open. Preserve these six fields and `evidenceSha256` through the external checkpoint, handoff, and transition receipt.
 
-Any post-gate change invalidates the packet. Before another closure attempt, obtain an approved ownership amendment and rerun tests, independent reviews, visual evidence, user acceptance, and this gate. Do not preserve an earlier approval across changed file content, generated output, version metadata, changelog, TODO, or review fix.
+For v1, any post-gate change invalidates the packet. Before another closure attempt, obtain an approved ownership amendment and rerun tests, independent reviews, visual evidence, user acceptance, and this gate. Do not preserve an earlier approval across changed file content, generated output, version metadata, changelog, TODO, or review fix.
+
+For v2, append a reviewed hash-linked delta, rerun affected claims, retain only manifest-identical proof, compose a new frozen execution packet, obtain aggregate acceptance, and rerun the gate. A changed claim never inherits an earlier approval.
