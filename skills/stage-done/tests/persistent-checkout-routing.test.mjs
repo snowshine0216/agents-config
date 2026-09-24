@@ -15,6 +15,19 @@ const assertCanonicalLease = (text) => {
   assert.ok(occurrences(text, 'writer_checkout=$(git rev-parse --show-toplevel)') >= 2);
   assert.ok(occurrences(text, 'writer_git_common_dir=$(git rev-parse --git-common-dir)') >= 2);
   assert.match(text, /if ! mkdir "\$writer_lease_dir"/);
+  assert.match(text, /writer_lease_created=0/);
+  assert.match(text, /trap 'writer_cleanup_acquisition' EXIT/);
+  assert.doesNotMatch(text, /EXIT HUP INT TERM/);
+  assert.match(text, /rm -f "\$writer_lease_dir\/owner"/);
+  assert.match(text, /writer_lease_created=1/);
+  assert.match(text, /trap - EXIT/);
+  const cleanup = text.slice(text.indexOf('writer_cleanup_acquisition()'));
+  const status = cleanup.indexOf('writer_status=$?');
+  const disable = cleanup.indexOf('trap - EXIT');
+  const owned = cleanup.indexOf('[ "$writer_lease_created" -eq 1 ]');
+  const removePartial = cleanup.indexOf('rm -f "$writer_lease_dir/owner"');
+  const preserve = cleanup.indexOf('exit "$writer_status"');
+  assert.ok(status < disable && disable < owned && owned < removePartial && removePartial < preserve);
   const release = text.toLowerCase().slice(text.toLowerCase().indexOf('release only its own lease'));
   const ownerCheck = release.indexOf('cat "$writer_lease_dir/owner"');
   const remove = release.indexOf('rm "$writer_lease_dir/owner"');
@@ -97,6 +110,8 @@ test('stage closure and next prompts route through the same checkout', () => {
   assert.match(prompt, /POSIX-safe single-quote escaping/i);
   const routeCommands = [
     'set -euo pipefail',
+    'cd -- "$writer_recorded_checkout"',
+    'test "$(git rev-parse --show-toplevel)" = "$writer_checkout"',
     'mkdir "$writer_lease_dir"',
     'test -z "$(git status --porcelain)"',
     'git fetch --prune origin',
@@ -112,6 +127,22 @@ test('stage closure and next prompts route through the same checkout', () => {
   assert.ok(positions.every((position, index) => index === 0 || positions[index - 1] < position));
   assert.match(prompt, /^git fetch --prune origin$/m);
   assert.doesNotMatch(prompt, /^git fetch origin$/m);
+  assert.match(prompt, /POSIX-safe single-quote escaping/i);
+  assert.match(prompt, /recorded checkout paths/i);
+  assert.match(prompt, /trap 'writer_cleanup_route' EXIT/);
+  assert.doesNotMatch(prompt, /EXIT HUP INT TERM/);
+  assert.match(prompt, /rm -f "\$writer_lease_dir\/owner"/);
+  const routeCleanup = prompt.slice(prompt.indexOf('writer_cleanup_route()'));
+  const routeStatus = routeCleanup.indexOf('writer_status=$?');
+  const routeDisable = routeCleanup.indexOf('trap - EXIT');
+  const routeOwned = routeCleanup.indexOf('[ "$writer_lease_created" -eq 1 ]');
+  const routeRemove = routeCleanup.indexOf('rm -f "$writer_lease_dir/owner"');
+  const routeExit = routeCleanup.indexOf('exit "$writer_status"');
+  assert.ok(routeStatus < routeDisable && routeDisable < routeOwned && routeOwned < routeRemove && routeRemove < routeExit);
+  const stageBranch = prompt.indexOf("git switch -c 'feat/thing-s3' 'feat/thing'");
+  const disableTrap = prompt.lastIndexOf('trap - EXIT');
+  const app = prompt.indexOf('npm run dev');
+  assert.ok(stageBranch < disableTrap && disableTrap < app);
   assert.match(resolve, /inspect.*status.*active tasks/i);
   assert.match(resolve, /serialize writers/i);
   assert.match(resolve, /index changes/i);

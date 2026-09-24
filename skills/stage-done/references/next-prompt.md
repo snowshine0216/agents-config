@@ -28,20 +28,35 @@ combinable, URL-persisted."
 
 Checkout: /Users/x/Documents/Repository/thing. Recorded integration branch: `feat/thing`.
 Inspect repository status and active tasks. When generating commands for arbitrary valid ref
-names, use POSIX-safe single-quote escaping and emit every ref as shell-quoted data. Then run
-these commands in order:
+names and recorded checkout paths, use POSIX-safe single-quote escaping and emit each as
+shell-quoted data. Then run these commands in order:
 
 ```bash
 set -euo pipefail
+writer_recorded_checkout='/Users/x/Documents/Repository/thing'
+cd -- "$writer_recorded_checkout"
+writer_checkout=$(pwd -P)
+test "$(git rev-parse --show-toplevel)" = "$writer_checkout"
 writer_owner='stage-3-agent'
 writer_task='stage-3-filtering'
-writer_checkout=$(git rev-parse --show-toplevel)
 writer_git_common_dir=$(git rev-parse --git-common-dir)
 writer_lease_dir="$writer_git_common_dir/qa-writer-lease"
+writer_lease_created=0
+writer_cleanup_route() {
+  writer_status=$?
+  trap - EXIT
+  if [ "$writer_lease_created" -eq 1 ]; then
+    rm -f "$writer_lease_dir/owner" "$writer_lease_dir/task" "$writer_lease_dir/checkout" || :
+    rmdir "$writer_lease_dir" || :
+  fi
+  exit "$writer_status"
+}
 if ! mkdir "$writer_lease_dir"; then
   echo 'writer lease exists or ownership is unknown; stop' >&2
   exit 1
 fi
+writer_lease_created=1
+trap 'writer_cleanup_route' EXIT
 printf '%s\n' "$writer_owner" > "$writer_lease_dir/owner"
 printf '%s\n' "$writer_task" > "$writer_lease_dir/task"
 printf '%s\n' "$writer_checkout" > "$writer_lease_dir/checkout"
@@ -52,6 +67,8 @@ git switch 'feat/thing'
 git merge --ff-only 'origin/feat/thing'
 test "$(git rev-parse 'feat/thing')" = "$(git rev-parse 'origin/feat/thing')"
 git switch -c 'feat/thing-s3' 'feat/thing'
+writer_lease_created=0
+trap - EXIT
 npm run dev
 ```
 

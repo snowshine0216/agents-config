@@ -24,13 +24,27 @@ writer_task='<task>'
 writer_checkout=$(git rev-parse --show-toplevel)
 writer_git_common_dir=$(git rev-parse --git-common-dir)
 writer_lease_dir="$writer_git_common_dir/qa-writer-lease"
+writer_lease_created=0
+writer_cleanup_acquisition() {
+  writer_status=$?
+  trap - EXIT
+  if [ "$writer_lease_created" -eq 1 ]; then
+    rm -f "$writer_lease_dir/owner" "$writer_lease_dir/task" "$writer_lease_dir/checkout" || :
+    rmdir "$writer_lease_dir" || :
+  fi
+  exit "$writer_status"
+}
 if ! mkdir "$writer_lease_dir"; then
   echo 'writer lease exists or ownership is unknown; stop' >&2
   exit 1
 fi
+writer_lease_created=1
+trap 'writer_cleanup_acquisition' EXIT
 printf '%s\n' "$writer_owner" > "$writer_lease_dir/owner"
 printf '%s\n' "$writer_task" > "$writer_lease_dir/task"
 printf '%s\n' "$writer_checkout" > "$writer_lease_dir/checkout"
+writer_lease_created=0
+trap - EXIT
 ```
 
 Existing, unknown, or stale ownership stops work; inspect and escalate rather than removing the
