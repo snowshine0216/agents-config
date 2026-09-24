@@ -67,6 +67,9 @@ non-protected stage sub-branches `<branch>-s1`, `<branch>-s2`, … . Each is PR'
 persistent worktree requires explicit owner instruction. A temporary verification worktree is
 only for an existing verified runner and records its path, owner, lifetime, and pre/post
 `git worktree list` inventory on both success and failure, reporting leftovers.
+Only one named writer lease may exist per checkout; the parent/orchestrator grants it and waits
+for release before another writing agent. Parallel agents in the same checkout are read-only.
+Unknown ownership stops writes, index, and branch operations.
 
 ### Stage <N> — <name>
 

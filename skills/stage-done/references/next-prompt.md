@@ -26,11 +26,20 @@ continue from docs/handoffs/2026-07-31-thing.md
 Stage 3 — filtering. Milestone: "Job list filters by status and owner,
 combinable, URL-persisted."
 
-Checkout: /Users/x/Documents/Repository/thing (branch feat/thing, already
-current). Reuse this same checkout. Plan: docs/plans/2026-07-31-thing.md §Stage 3 — read its
-verification tables before implementing.
+Checkout: /Users/x/Documents/Repository/thing. Recorded integration branch: `feat/thing`.
+Inspect repository status and active tasks, then run these commands in order:
 
-Branch off as feat/thing-s3. First command: npm run dev
+```bash
+git status --short
+git switch feat/thing
+test "$(git branch --show-current)" = "feat/thing"
+git switch -c feat/thing-s3 feat/thing
+npm run dev
+```
+
+These commands switch to and verify the recorded integration branch. After verification, create
+and switch to the next stage branch from that exact ref before running the app command.
+Plan: docs/plans/2026-07-31-thing.md §Stage 3 — read its verification tables before implementing.
 ```
 ````
 
@@ -41,10 +50,9 @@ Required contents:
 | Handoff path | The cold session's entry point |
 | Stage number + name | Unambiguous target |
 | Milestone **verbatim** from the plan | The definition of done, unparaphrased |
-| Persistent checkout path + branch | The next session may start anywhere |
+| Persistent checkout path + recorded integration branch | The next session may start anywhere |
 | Plan path + stage anchor | Sends them to the verification tables |
-| Stage sub-branch to create | Keeps the topology intact |
-| Literal first command | Removes the "how do I run this" round-trip |
+| Literal routing commands before the app command | Verifies the integration ref before creating the next branch |
 
 Then stop. No summary of what you'd do next, no starting work. The user chose print-and-stop
 precisely so the milestone boundary is a real beat.
