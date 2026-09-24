@@ -27,6 +27,12 @@ test('workspace instructions require one persistent checkout and bounded verific
   assert.match(instructions, /release before another writing agent/i);
   assert.match(instructions, /read-only/i);
   assert.match(instructions, /unknown ownership stops writes, index, and branch operations/i);
+  assert.match(instructions, /git rev-parse --git-common-dir/i);
+  assert.match(instructions, /mkdir "\$writer_lease_dir"/i);
+  assert.match(instructions, /owner, task, and checkout identity/i);
+  assert.match(instructions, /never steal/i);
+  assert.match(instructions, /after index\/branch work, release only its own lease/i);
+  assert.match(instructions, /rmdir "\$writer_lease_dir"/i);
 });
 
 test('multi-stage plans reuse one checkout and constrain verification exceptions', () => {
@@ -45,6 +51,12 @@ test('multi-stage plans reuse one checkout and constrain verification exceptions
   assert.match(template, /release before another writing agent/i);
   assert.match(template, /parallel agents.*read-only/i);
   assert.match(template, /unknown ownership stops writes, index, and branch operations/i);
+  assert.match(template, /git rev-parse --git-common-dir/i);
+  assert.match(template, /mkdir "\$writer_lease_dir"/i);
+  assert.match(template, /owner, task, and checkout identity/i);
+  assert.match(template, /never steal/i);
+  assert.match(template, /after index\/branch work, release only its own lease/i);
+  assert.match(template, /rmdir "\$writer_lease_dir"/i);
 });
 
 test('stage closure and next prompts route through the same checkout', () => {
@@ -74,20 +86,25 @@ test('stage closure and next prompts route through the same checkout', () => {
   assert.match(prompt, /persistent checkout path \+ recorded integration branch/i);
   assert.doesNotMatch(prompt, /absolute worktree path \+ branch/i);
   assert.match(prompt, /inspect repository status and active tasks/i);
-  assert.match(prompt, /switch to and verify the recorded integration branch/i);
-  assert.match(prompt, /create\s+and switch to the next stage branch from that exact ref/i);
+  assert.match(prompt, /exact verified integration ref/i);
   assert.match(prompt, /recorded integration branch/i);
   assert.match(prompt, /literal routing commands before the app command/i);
+  assert.match(prompt, /POSIX-safe single-quote escaping/i);
   const routeCommands = [
-    'git status --short',
-    'git switch feat/thing',
-    'test "$(git branch --show-current)" = "feat/thing"',
-    'git switch -c feat/thing-s3 feat/thing',
+    'set -euo pipefail',
+    'test -z "$(git status --porcelain)"',
+    'git fetch origin',
+    "git switch 'feat/thing'",
+    "git merge --ff-only 'origin/feat/thing'",
+    "test \"$(git rev-parse 'feat/thing')\" = \"$(git rev-parse 'origin/feat/thing')\"",
+    "git switch -c 'feat/thing-s3' 'feat/thing'",
     'npm run dev',
   ];
   const positions = routeCommands.map((command) => prompt.indexOf(command));
   assert.ok(positions.every((position) => position >= 0));
   assert.ok(positions.every((position, index) => index === 0 || positions[index - 1] < position));
+  assert.match(prompt, /^git fetch origin$/m);
+  assert.doesNotMatch(prompt, /^git fetch origin 'feat\/thing'$/m);
   assert.match(resolve, /inspect.*status.*active tasks/i);
   assert.match(resolve, /serialize writers/i);
   assert.match(resolve, /index changes/i);
@@ -99,4 +116,6 @@ test('stage closure and next prompts route through the same checkout', () => {
   assert.match(resolve, /stop before switching branches/i);
   assert.match(merge, /recheck.*after switching/i);
   assert.match(merge, /stop if foreign or unowned changes appear/i);
+  assert.match(merge, /immediately before `gh pr merge`/i);
+  assert.match(merge, /immediately before `git switch`/i);
 });

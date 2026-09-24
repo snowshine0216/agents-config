@@ -27,18 +27,24 @@ Stage 3 — filtering. Milestone: "Job list filters by status and owner,
 combinable, URL-persisted."
 
 Checkout: /Users/x/Documents/Repository/thing. Recorded integration branch: `feat/thing`.
-Inspect repository status and active tasks, then run these commands in order:
+Inspect repository status and active tasks. When generating commands for arbitrary valid ref
+names, use POSIX-safe single-quote escaping and emit every ref as shell-quoted data. Then run
+these commands in order:
 
 ```bash
-git status --short
-git switch feat/thing
-test "$(git branch --show-current)" = "feat/thing"
-git switch -c feat/thing-s3 feat/thing
+set -euo pipefail
+test -z "$(git status --porcelain)"
+git fetch origin
+git switch 'feat/thing'
+git merge --ff-only 'origin/feat/thing'
+test "$(git rev-parse 'feat/thing')" = "$(git rev-parse 'origin/feat/thing')"
+git switch -c 'feat/thing-s3' 'feat/thing'
 npm run dev
 ```
 
-These commands switch to and verify the recorded integration branch. After verification, create
-and switch to the next stage branch from that exact ref before running the app command.
+These fail-fast commands require clean status, fetch the recorded integration ref, fast-forward
+only from its quoted remote-tracking ref, compare local and remote commit OIDs, and create the
+next stage branch from that exact verified integration ref before running the app command.
 Plan: docs/plans/2026-07-31-thing.md §Stage 3 — read its verification tables before implementing.
 ```
 ````

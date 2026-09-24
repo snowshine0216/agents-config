@@ -68,8 +68,17 @@ and is worth refusing loudly.
 
 Gates passed and the user confirmed at step 3:
 
+Immediately before `gh pr merge`, inspect repository status and active-task ownership. Stop if
+changes are foreign or unowned, or if ownership is unknown.
+
 ```bash
 gh pr merge <PR#> --squash --delete-branch
+```
+
+Immediately before `git switch`, repeat the status and active-task ownership gate. Stop on
+foreign, unowned, or unknown ownership.
+
+```bash
 git switch <integration>
 ```
 
