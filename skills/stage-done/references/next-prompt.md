@@ -33,8 +33,21 @@ these commands in order:
 
 ```bash
 set -euo pipefail
+writer_owner='stage-3-agent'
+writer_task='stage-3-filtering'
+writer_checkout=$(git rev-parse --show-toplevel)
+writer_git_common_dir=$(git rev-parse --git-common-dir)
+writer_lease_dir="$writer_git_common_dir/qa-writer-lease"
+if ! mkdir "$writer_lease_dir"; then
+  echo 'writer lease exists or ownership is unknown; stop' >&2
+  exit 1
+fi
+printf '%s\n' "$writer_owner" > "$writer_lease_dir/owner"
+printf '%s\n' "$writer_task" > "$writer_lease_dir/task"
+printf '%s\n' "$writer_checkout" > "$writer_lease_dir/checkout"
 test -z "$(git status --porcelain)"
-git fetch origin
+git fetch --prune origin
+git show-ref --verify --quiet 'refs/remotes/origin/feat/thing'
 git switch 'feat/thing'
 git merge --ff-only 'origin/feat/thing'
 test "$(git rev-parse 'feat/thing')" = "$(git rev-parse 'origin/feat/thing')"

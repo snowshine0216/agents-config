@@ -12,19 +12,18 @@ for release before another writing agent. Parallel agents in the same checkout m
 Unknown ownership stops writes, index, and branch operations; never steal an existing or stale
 lease.
 
-Use a shared lease directory under the Git common directory. The parent supplies the named owner,
-task, and stable checkout ID; the lease records owner, task, and checkout identity. Acquire it
-atomically before writes, index work, or branch operations:
+Use one canonical repo-wide lease directory, `$(git rev-parse --git-common-dir)/qa-writer-lease`.
+One writing checkout per repo is permitted; verification worktrees are read-only. The lease
+records owner, task, and checkout identity. Acquire it atomically before writes, index work, or
+branch operations in this standalone, fail-closed block:
 
 ```bash
+set -euo pipefail
 writer_owner='<owner>'
 writer_task='<task>'
-writer_checkout_id='<checkout-id>'
 writer_checkout=$(git rev-parse --show-toplevel)
 writer_git_common_dir=$(git rev-parse --git-common-dir)
-writer_lease_parent="$writer_git_common_dir/qa-writer-leases"
-writer_lease_dir="$writer_lease_parent/$writer_checkout_id"
-mkdir -p "$writer_lease_parent"
+writer_lease_dir="$writer_git_common_dir/qa-writer-lease"
 if ! mkdir "$writer_lease_dir"; then
   echo 'writer lease exists or ownership is unknown; stop' >&2
   exit 1
@@ -35,10 +34,15 @@ printf '%s\n' "$writer_checkout" > "$writer_lease_dir/checkout"
 ```
 
 Existing, unknown, or stale ownership stops work; inspect and escalate rather than removing the
-lease. After index/branch work, release only its own lease by verifying all three recorded values,
-then removing those files and the directory:
+lease. After index/branch work, release only its own lease in this standalone, fail-closed block:
 
 ```bash
+set -euo pipefail
+writer_owner='<owner>'
+writer_task='<task>'
+writer_checkout=$(git rev-parse --show-toplevel)
+writer_git_common_dir=$(git rev-parse --git-common-dir)
+writer_lease_dir="$writer_git_common_dir/qa-writer-lease"
 test "$(cat "$writer_lease_dir/owner")" = "$writer_owner"
 test "$(cat "$writer_lease_dir/task")" = "$writer_task"
 test "$(cat "$writer_lease_dir/checkout")" = "$writer_checkout"

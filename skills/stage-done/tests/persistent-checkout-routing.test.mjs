@@ -6,6 +6,21 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
+const occurrences = (text, value) => text.split(value).length - 1;
+
+const assertCanonicalLease = (text) => {
+  assert.match(text, /writer_lease_dir="\$writer_git_common_dir\/qa-writer-lease"/);
+  assert.doesNotMatch(text, /writer_checkout_id/);
+  assert.ok(occurrences(text, 'set -euo pipefail') >= 2);
+  assert.ok(occurrences(text, 'writer_checkout=$(git rev-parse --show-toplevel)') >= 2);
+  assert.ok(occurrences(text, 'writer_git_common_dir=$(git rev-parse --git-common-dir)') >= 2);
+  assert.match(text, /if ! mkdir "\$writer_lease_dir"/);
+  const release = text.toLowerCase().slice(text.toLowerCase().indexOf('release only its own lease'));
+  const ownerCheck = release.indexOf('cat "$writer_lease_dir/owner"');
+  const remove = release.indexOf('rm "$writer_lease_dir/owner"');
+  const directory = release.indexOf('rmdir "$writer_lease_dir"');
+  assert.ok(ownerCheck >= 0 && ownerCheck < remove && remove < directory);
+};
 
 test('workspace instructions require one persistent checkout and bounded verification worktrees', () => {
   const instructions = read('AGENTS.md');
@@ -27,12 +42,7 @@ test('workspace instructions require one persistent checkout and bounded verific
   assert.match(instructions, /release before another writing agent/i);
   assert.match(instructions, /read-only/i);
   assert.match(instructions, /unknown ownership stops writes, index, and branch operations/i);
-  assert.match(instructions, /git rev-parse --git-common-dir/i);
-  assert.match(instructions, /mkdir "\$writer_lease_dir"/i);
-  assert.match(instructions, /owner, task, and checkout identity/i);
-  assert.match(instructions, /never steal/i);
-  assert.match(instructions, /after index\/branch work, release only its own lease/i);
-  assert.match(instructions, /rmdir "\$writer_lease_dir"/i);
+  assertCanonicalLease(instructions);
 });
 
 test('multi-stage plans reuse one checkout and constrain verification exceptions', () => {
@@ -51,12 +61,7 @@ test('multi-stage plans reuse one checkout and constrain verification exceptions
   assert.match(template, /release before another writing agent/i);
   assert.match(template, /parallel agents.*read-only/i);
   assert.match(template, /unknown ownership stops writes, index, and branch operations/i);
-  assert.match(template, /git rev-parse --git-common-dir/i);
-  assert.match(template, /mkdir "\$writer_lease_dir"/i);
-  assert.match(template, /owner, task, and checkout identity/i);
-  assert.match(template, /never steal/i);
-  assert.match(template, /after index\/branch work, release only its own lease/i);
-  assert.match(template, /rmdir "\$writer_lease_dir"/i);
+  assertCanonicalLease(template);
 });
 
 test('stage closure and next prompts route through the same checkout', () => {
@@ -92,8 +97,10 @@ test('stage closure and next prompts route through the same checkout', () => {
   assert.match(prompt, /POSIX-safe single-quote escaping/i);
   const routeCommands = [
     'set -euo pipefail',
+    'mkdir "$writer_lease_dir"',
     'test -z "$(git status --porcelain)"',
-    'git fetch origin',
+    'git fetch --prune origin',
+    "git show-ref --verify --quiet 'refs/remotes/origin/feat/thing'",
     "git switch 'feat/thing'",
     "git merge --ff-only 'origin/feat/thing'",
     "test \"$(git rev-parse 'feat/thing')\" = \"$(git rev-parse 'origin/feat/thing')\"",
@@ -103,8 +110,8 @@ test('stage closure and next prompts route through the same checkout', () => {
   const positions = routeCommands.map((command) => prompt.indexOf(command));
   assert.ok(positions.every((position) => position >= 0));
   assert.ok(positions.every((position, index) => index === 0 || positions[index - 1] < position));
-  assert.match(prompt, /^git fetch origin$/m);
-  assert.doesNotMatch(prompt, /^git fetch origin 'feat\/thing'$/m);
+  assert.match(prompt, /^git fetch --prune origin$/m);
+  assert.doesNotMatch(prompt, /^git fetch origin$/m);
   assert.match(resolve, /inspect.*status.*active tasks/i);
   assert.match(resolve, /serialize writers/i);
   assert.match(resolve, /index changes/i);
