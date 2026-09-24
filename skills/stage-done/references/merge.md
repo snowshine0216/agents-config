@@ -1,4 +1,4 @@
-# Steps 4–5 — Merge the stage, keep the worktree
+# Steps 4–5 — Merge the stage in the same checkout
 
 ## Step 4 — Protected-base guardrail (runs FIRST)
 
@@ -92,27 +92,24 @@ If the merge fails on conflict, do **not** open a new PR:
 
 If the conflicts aren't mechanical, stop and hand back with the conflicting paths listed.
 
-## Step 5 — Keep the worktree
+## Step 5 — Reuse the same checkout
 
-**Nothing is cleaned up here beyond the merged stage sub-branch.**
+Switch the same persistent project checkout to the integration branch. No separate integration
+or stage worktree is required or created. A legacy `kept worktree` field may be read when
+present, but never makes creating one a requirement.
 
-Explicitly do NOT:
+Delete only the merged stage sub-branch. Do not remove an existing worktree or delete the
+integration branch as part of stage closure.
 
-- `git worktree remove` anything
-- delete the integration branch
-- `git branch -d <integration>`
-- run `/git-clean` or any equivalent housekeeping
-
-The worktree and integration branch must survive every stage, including the last one. The user
-has asked for this on every single stage transition; it is the default now and needs no
-instruction. Cleanup happens only when they explicitly ask, after the final PR lands.
+If a temporary verification worktree was used by an existing verified runner, record its path,
+owner, and lifetime; capture `git worktree list` before and after cleanup on both success and
+failure; report leftovers.
 
 Confirm the state before moving on:
 
 ```bash
-git worktree list
 git branch --show-current      # expect: <integration>
 ```
 
-The integration worktree must still be listed and you must be standing on the integration
-branch with the stage's work merged in.
+You must be standing on the integration branch in the same checkout with the stage's work
+merged in.

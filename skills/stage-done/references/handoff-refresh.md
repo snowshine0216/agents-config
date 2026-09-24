@@ -26,7 +26,7 @@ Beyond the standard sections, a stage-mode handoff carries two things
 - Next: **Stage 3 — filtering**
   - Milestone: "Job list filters by status and owner, combinable, URL-persisted"
 - Remaining after that: Stage 4 — export
-- Integration branch: `feat/thing` (worktree kept at /Users/x/Documents/Repository/thing)
+- Integration branch: `feat/thing` (same checkout: /Users/x/Documents/Repository/thing)
 ```
 
 The next stage's **Milestone must be copied verbatim** from the plan. This is the line the next

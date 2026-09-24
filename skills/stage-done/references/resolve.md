@@ -1,8 +1,8 @@
 # Step 0 — Resolve context
 
-Work out five things before touching anything: the checkout root, the integration branch, the
-stage sub-branch, the plan doc, and the current stage number. Resolve them with commands, never
-by pattern-matching a path.
+Work out five things before touching anything: the persistent checkout root, the integration
+branch, the stage sub-branch, the plan doc, and the current stage number. Resolve them with
+commands, never by pattern-matching a path.
 
 ## Checkout root
 
@@ -10,9 +10,12 @@ by pattern-matching a path.
 git rev-parse --show-toplevel
 ```
 
-Inside a worktree this returns the **worktree's own root**. That is the root for everything
-below — handoffs, evidence artifacts, plan lookup. Worktrees can live anywhere; do not infer
-"am I in a worktree" from the directory name.
+This is the root for everything below — handoffs, evidence artifacts, and plan lookup. Reuse
+this same persistent project checkout for stage and integration branch switches; do not require
+or create a separate worktree.
+
+Before branch or index operations, inspect repository status and active tasks. Serialize writers,
+index changes, and branch changes that overlap; branch and worktree names do not imply ownership.
 
 ## Branches
 
@@ -81,7 +84,7 @@ wrong guess early:
 
 ```
 Root:        /Users/x/Documents/Repository/thing
-Integration: feat/thing          (worktree kept)
+Integration: feat/thing          (same checkout)
 Stage:       feat/thing-s2  →  PR #47  →  feat/thing
 Plan:        docs/plans/2026-07-31-thing.md  §Stage 2
 Milestone:   "Job list paginates at 50/page with working next/prev"

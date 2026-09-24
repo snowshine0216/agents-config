@@ -60,9 +60,13 @@
 
 ## Stages (required for multi-stage work)
 
-**Integration branch:** `<branch>` — the long-lived branch; its worktree survives every stage.
-Stage sub-branches are `<branch>-s1`, `<branch>-s2`, … Each is PR'd into the integration branch
-and closed with `/stage-done`. The integration branch PRs to the base branch once, at the end.
+**Integration branch:** `<branch>` — the long-lived ref. Use the same persistent project checkout
+for planning, implementation, reviews, stages, and subagents. Sequentially switch stage and integration branches, creating
+non-protected stage sub-branches `<branch>-s1`, `<branch>-s2`, … . Each is PR'd into the integration branch and closed with
+`/stage-done`; the integration branch PRs to the base branch once, at the end. An additional
+persistent worktree requires explicit owner instruction. A temporary verification worktree is
+only for an existing verified runner and records its path, owner, lifetime, and pre/post
+`git worktree list` inventory on both success and failure, reporting leftovers.
 
 ### Stage <N> — <name>
 

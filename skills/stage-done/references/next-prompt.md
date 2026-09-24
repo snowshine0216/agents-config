@@ -16,7 +16,7 @@ Format it as a fenced block so it copies cleanly:
 
 ````markdown
 Stage 2 — pagination — closed. PR #47 squashed into `feat/thing` as `a1b2c3d`.
-Handoff: `docs/handoffs/2026-07-31-thing.md`. Worktree kept.
+Handoff: `docs/handoffs/2026-07-31-thing.md`. Reuse the same checkout.
 
 Paste this to start stage 3:
 
@@ -26,8 +26,8 @@ continue from docs/handoffs/2026-07-31-thing.md
 Stage 3 — filtering. Milestone: "Job list filters by status and owner,
 combinable, URL-persisted."
 
-Worktree: /Users/x/Documents/Repository/thing (branch feat/thing, already
-current). Plan: docs/plans/2026-07-31-thing.md §Stage 3 — read its
+Checkout: /Users/x/Documents/Repository/thing (branch feat/thing, already
+current). Reuse this same checkout. Plan: docs/plans/2026-07-31-thing.md §Stage 3 — read its
 verification tables before implementing.
 
 Branch off as feat/thing-s3. First command: npm run dev
@@ -77,12 +77,12 @@ Then report:
 
 ```
 All 4 stages closed. Final PR: <url> (open, targeting main — not merged)
-Worktree kept at /Users/x/Documents/Repository/thing on feat/thing.
+Same checkout: /Users/x/Documents/Repository/thing on feat/thing.
 Handoffs: docs/handoffs/2026-07-31-thing.md
 Still unconfirmed: E2 toast contrast (staging was down)
 ```
 
 The merge into the base branch is the user's call, always — regardless of what the base is named
 and regardless of the protected list. Landing a whole workstream is a decision, not a step.
-Cleanup of the worktree and integration branch is also theirs to ask for; do not offer to do it
-in the same breath as reporting the PR, and never do it unprompted.
+Cleanup of any existing worktree and the integration branch is also theirs to ask for; do not
+offer to do it in the same breath as reporting the PR, and never do it unprompted.
