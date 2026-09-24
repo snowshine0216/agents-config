@@ -41,7 +41,7 @@ Required contents:
 | Handoff path | The cold session's entry point |
 | Stage number + name | Unambiguous target |
 | Milestone **verbatim** from the plan | The definition of done, unparaphrased |
-| Absolute worktree path + branch | The next session may start anywhere |
+| Persistent checkout path + branch | The next session may start anywhere |
 | Plan path + stage anchor | Sends them to the verification tables |
 | Stage sub-branch to create | Keeps the topology intact |
 | Literal first command | Removes the "how do I run this" round-trip |

@@ -71,6 +71,13 @@ Gates passed and the user confirmed at step 3:
 ```bash
 gh pr merge <PR#> --squash --delete-branch
 git switch <integration>
+```
+
+Immediately recheck repository status and active tasks after switching, before `git pull` or any
+further branch/index operation. Stop if foreign or unowned changes appear. When ownership is
+unknown, stop and resolve it before continuing.
+
+```bash
 git pull
 ```
 
@@ -102,8 +109,8 @@ Delete only the merged stage sub-branch. Do not remove an existing worktree or d
 integration branch as part of stage closure.
 
 If a temporary verification worktree was used by an existing verified runner, record its path,
-owner, and lifetime; capture `git worktree list` before and after cleanup on both success and
-failure; report leftovers.
+owner, and lifetime; capture `git worktree list` inventories before and after cleanup on success
+and failure; report leftovers.
 
 Confirm the state before moving on:
 

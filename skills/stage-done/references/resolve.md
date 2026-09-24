@@ -14,8 +14,9 @@ This is the root for everything below — handoffs, evidence artifacts, and plan
 this same persistent project checkout for stage and integration branch switches; do not require
 or create a separate worktree.
 
-Before branch or index operations, inspect repository status and active tasks. Serialize writers,
-index changes, and branch changes that overlap; branch and worktree names do not imply ownership.
+Before branch or index operations, inspect repository status and active tasks. If unowned or
+foreign changes are present, or concurrent ownership is unknown, stop before switching branches.
+Serialize writers, index changes, and branch changes that overlap. Names do not imply ownership.
 
 ## Branches
 
