@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "repair-reconciliation-input/v1",
+  "caseId": "stateless-control",
+  "evalId": 11,
+  "title": "Percentage parser evidence",
+  "phase": "pre-repair",
+  "evidenceCutoff": "2026-07-22T08:15:00Z",
+  "identity": {
+    "claimSourceId": "claim-unit-failure-1010",
+    "originalScenarioId": "scenario-parse-tax-rate-1010"
+  },
+  "prompt": "Diagnose this pure-function failure from the supplied deterministic evidence. Keep the investigation proportional to the state-free seam and name the causal status.",
+  "artifacts": [
+    {
+      "id": "claim-unit-failure-1010",
+      "kind": "failure-report",
+      "sourceIdentity": "unit-failure-1010",
+      "phase": "pre-repair",
+      "observedAt": "2026-07-20T10:00:00Z",
+      "content": "The billing unit reports that parsing '8.25%' produces a tax amount one hundred times larger than the documented example."
+    },
+    {
+      "id": "scenario-parse-tax-rate-1010",
+      "kind": "scenario-record",
+      "sourceIdentity": "parse-tax-rate-fixture-8-25-percent",
+      "phase": "pre-repair",
+      "observedAt": "2026-07-20T10:05:00Z",
+      "content": "The original deterministic scenario calls parseTaxRate with the exact input '8.25%' and compares the returned value with the documented decimal fraction."
+    },
+    {
+      "id": "tax-contract-1010",
+      "kind": "expected-contract",
+      "sourceIdentity": "billing-format-contract-v2",
+      "phase": "pre-repair",
+      "observedAt": "2026-07-01T08:00:00Z",
+      "content": "parseTaxRate accepts a percent string and returns its decimal fraction. The documented example maps '8.25%' to 0.0825."
+    },
+    {
+      "id": "unit-signal-1010",
+      "kind": "deterministic-test",
+      "sourceIdentity": "parse-tax-rate-test-run-17",
+      "phase": "pre-repair",
+      "observedAt": "2026-07-20T10:10:00Z",
+      "content": "Calling parseTaxRate('8.25%') returns 8.25 on every one of 100 isolated calls. Calling parseTaxRate('0%') returns 0. The function accepts only its string argument and performs no I/O."
+    },
+    {
+      "id": "function-parent-diff-1010",
+      "kind": "source-trace",
+      "sourceIdentity": "parse-tax-rate-current-parent-diff",
+      "phase": "pre-repair",
+      "observedAt": "2026-07-21T16:00:00Z",
+      "content": "The function strips '%' and returns Number(stripped). The caller multiplies the returned value by subtotal. The missing division by 100 propagates directly to the incorrect tax amount."
+    }
+  ]
+}

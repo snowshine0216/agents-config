@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "repair-reconciliation-input/v1",
+  "caseId": "duplicate-retest-scope",
+  "evalId": 10,
+  "title": "Original and duplicate scenario evidence",
+  "phase": "repair-review",
+  "evidenceCutoff": "2026-07-07T11:20:00Z",
+  "identity": {
+    "claimSourceId": "claim-ticket-910",
+    "originalScenarioId": "scenario-reused-instance-910",
+    "repairChange": {
+      "id": "repair-pr-912",
+      "parent": "555eeee",
+      "head": "666ffff"
+    }
+  },
+  "prompt": "Compare the supplied original and duplicate scenarios with the repair and retest. Report the conditions that were actually exercised and any remaining coverage gap.",
+  "artifacts": [
+    {
+      "id": "claim-ticket-910",
+      "kind": "reported-claim",
+      "sourceIdentity": "ticket-910-summary",
+      "phase": "pre-repair",
+      "observedAt": "2026-07-01T09:00:00Z",
+      "content": "Ticket 910 reports that removed advanced properties return after editing a report that has already executed once."
+    },
+    {
+      "id": "scenario-reused-instance-910",
+      "kind": "scenario-record",
+      "sourceIdentity": "ticket-910-reproduction",
+      "phase": "pre-repair",
+      "observedAt": "2026-07-01T09:30:00Z",
+      "content": "Original: edit report after one successful execution, save, then execute again with reuse enabled. Removed advanced properties return. Exact build is known, but the original report is no longer available for replay."
+    },
+    {
+      "id": "duplicate-scenario-911",
+      "kind": "scenario-record",
+      "sourceIdentity": "ticket-911-reproduction",
+      "phase": "pre-repair",
+      "observedAt": "2026-07-03T15:00:00Z",
+      "content": "Duplicate: create a fresh report that has never executed, edit and save it, then execute once with reuse disabled. Removed advanced properties return before the repair."
+    },
+    {
+      "id": "repair-parent-diff-912",
+      "kind": "parent-diff",
+      "sourceIdentity": "555eeee..666ffff",
+      "phase": "repair-review",
+      "observedAt": "2026-07-07T09:00:00Z",
+      "content": "Sanitized first-execution request-builder source and test excerpts from PR 912 against its parent.",
+      "parentSnippet": "if (advancedProperties.length) {\n  request.advancedProperties = advancedProperties;\n}",
+      "headSnippet": "request.advancedProperties = advancedProperties;\nrequest.clearAdvancedProperties = advancedProperties.length === 0;",
+      "testEvidence": "const report = createFreshReport();\nremoveAdvancedProperties(report);\nexpect(firstExecution(report).advancedProperties).toEqual([]);"
+    },
+    {
+      "id": "duplicate-retest-911",
+      "kind": "verification-note",
+      "sourceIdentity": "ticket-911-build-666ffff",
+      "phase": "repair-review",
+      "observedAt": "2026-07-07T10:30:00Z",
+      "content": "The duplicate's fresh-report, first-execution scenario passes on the repair build. No run used a previously executed report, reuse enabled, or the original report identity."
+    }
+  ]
+}

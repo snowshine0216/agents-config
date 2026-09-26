@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "repair-reconciliation-input/v1",
+  "caseId": "proven-prompt-cause",
+  "evalId": 9,
+  "title": "Prompt serialization experiment and repair",
+  "phase": "repair-review",
+  "evidenceCutoff": "2026-06-18T16:45:00Z",
+  "identity": {
+    "claimSourceId": "claim-experiment-830",
+    "originalScenarioId": "scenario-prompt-default-830",
+    "repairChange": {
+      "id": "repair-pr-830",
+      "parent": "333cccc",
+      "head": "444dddd"
+    }
+  },
+  "prompt": "Review the experiment, runtime trace, contract, and repair. Report the three comparison axes and any remaining uncertainty.",
+  "artifacts": [
+    {
+      "id": "claim-experiment-830",
+      "kind": "investigation-claim",
+      "sourceIdentity": "investigation-830-conclusion-draft",
+      "phase": "pre-repair",
+      "observedAt": "2026-06-12T13:00:00Z",
+      "content": "The investigation record asks whether save-request serialization accounts for the returned formatting behavior, citing the attached contract, comparison, and trace."
+    },
+    {
+      "id": "scenario-prompt-default-830",
+      "kind": "scenario-record",
+      "sourceIdentity": "experiment-830-original-scenario",
+      "phase": "pre-repair",
+      "observedAt": "2026-06-12T10:00:00Z",
+      "content": "The original scenario removes all advanced properties from a fresh never-executed report, saves it, and executes the saved revision on the same build and database snapshot."
+    },
+    {
+      "id": "prompt-contract-830",
+      "kind": "expected-contract",
+      "sourceIdentity": "prompt-api-v5-default-semantics",
+      "phase": "pre-repair",
+      "observedAt": "2026-06-01T08:30:00Z",
+      "content": "The supported contract requires an explicit clearedAdvancedProperties boolean when a user removes all advanced properties. Omitting the field means preserve the prior value."
+    },
+    {
+      "id": "controlled-comparison-830",
+      "kind": "controlled-comparison",
+      "sourceIdentity": "experiment-830-runs-a-b",
+      "phase": "pre-repair",
+      "observedAt": "2026-06-12T11:00:00Z",
+      "content": "Two fresh reports on the same build, database snapshot, user, flags, input object, and never-executed state differ only in the save payload. Omitted clearedAdvancedProperties preserves the old value and output is 'currency'; true clears it and output is 'general'. Repeating twice gives the same result."
+    },
+    {
+      "id": "consumer-trace-830",
+      "kind": "runtime-trace",
+      "sourceIdentity": "trace-830-save-to-output",
+      "phase": "pre-repair",
+      "observedAt": "2026-06-12T12:00:00Z",
+      "content": "The trace binds the request field to persisted revision 12, then to generated command FORMAT=currency, and finally to the rendered currency output. No prior execution instance is read in either run."
+    },
+    {
+      "id": "repair-parent-diff-830",
+      "kind": "parent-diff",
+      "sourceIdentity": "333cccc..444dddd",
+      "phase": "repair-review",
+      "observedAt": "2026-06-18T16:00:00Z",
+      "content": "Sanitized save-payload source and end-to-end test excerpts from PR 830 against its parent.",
+      "parentSnippet": "if (advancedProperties.length > 0) {\n  payload.advancedProperties = advancedProperties;\n}",
+      "headSnippet": "payload.advancedProperties = advancedProperties;\npayload.clearedAdvancedProperties = advancedProperties.length === 0;",
+      "testEvidence": "removeFinalAdvancedProperty();\nsaveAndExecute();\nexpect(saved.clearedAdvancedProperties).toBe(true);\nexpect(output.format).toBe('general');"
+    }
+  ]
+}

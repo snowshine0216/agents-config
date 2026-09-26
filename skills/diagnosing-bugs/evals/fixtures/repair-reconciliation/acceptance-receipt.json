@@ -1,0 +1,881 @@
+{
+  "schema": "diagnosis-repair-acceptance/v1",
+  "baseline": {
+    "revision": "0b31b2d16798ddfec8d34d871ffe8fa04a29899d",
+    "skillPackage": {
+      "sha256": "977dd4da5f30e8cb77590ef5f1b7304be698b5242adf03313e91ce32a6267ebb",
+      "fileCount": 5,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "b007d63d943ebbec9c618f72d40fc79a12ae178efa9306c99be10f0ffcf49d28"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "sha256": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b"
+        },
+        {
+          "path": "evals/evals.json",
+          "sha256": "62798671d69bb04e5fb83558a45294c66d149f3eb1397a73d4d52bb87cd7b93d"
+        },
+        {
+          "path": "references/causal-attribution.md",
+          "sha256": "09eb9b5480a6d8fc04696a96752fa3ad80669b8b78be41d0db68bcf6c6099938"
+        },
+        {
+          "path": "scripts/hitl-loop.template.sh",
+          "sha256": "18ae07e1cc49b32c71767e241a6e8de4be74ef21d5e3b7e39034d9c7335f2d80"
+        }
+      ]
+    }
+  },
+  "candidate": {
+    "baseRevision": "0d85f1aa7dcaa791ea360098b8292ffb94f08859",
+    "branch": "codex/diagnosis-repair-global-ship",
+    "skillPackage": {
+      "sha256": "d9f5f833f9e31dc52097eebdae2327a5d4ba2752f0ae44fa5049476565cdcb09",
+      "fileCount": 18,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "648e8808f80dd0da06b936b75cf148a6bc8a8a5256290bc34e08c7125ca9afbb"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "sha256": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b"
+        },
+        {
+          "path": "evals/acceptance-evidence-verifier.mjs",
+          "sha256": "fd07c06bc67e3b9883541b646c76d494ab6a6b826ad0b810f259c138e1d22ae6"
+        },
+        {
+          "path": "evals/evals.json",
+          "sha256": "f9c52ff24ebcf33e1aff5db574dca903724869c1b86520e0785b4a1ebd1af43f"
+        },
+        {
+          "path": "evals/fixtures/repair-reconciliation/README.md",
+          "sha256": "3b4e04d0911ef3892f12180b3b2e6c976eb59e414f7babc4f2a182f3606ad6ba"
+        },
+        {
+          "path": "evals/fixtures/repair-reconciliation/cases/compensating-repair.json",
+          "sha256": "2648e0c558b8d07ef557a328a26b2dc1d4dcc72dd5ca87e8ec78cfd31f423be6"
+        },
+        {
+          "path": "evals/fixtures/repair-reconciliation/cases/duplicate-retest-scope.json",
+          "sha256": "08d69e93ff7b7b03e62ac683dd7070bc3442c6462f927241985ae1ebd83812c3"
+        },
+        {
+          "path": "evals/fixtures/repair-reconciliation/cases/pre-repair-confound.json",
+          "sha256": "94ff6cb12e8dd052659a35164d04cb86e6065e11c4e31f601b87246a01aabc45"
+        },
+        {
+          "path": "evals/fixtures/repair-reconciliation/cases/proven-prompt-cause.json",
+          "sha256": "dc8564bbb2d05cce64f8f9e168b27d612d7054371330c2caac898cd8c2c6c341"
+        },
+        {
+          "path": "evals/fixtures/repair-reconciliation/cases/repair-contradiction.json",
+          "sha256": "0448ea927f5d36b86eca9a94f6bf5bcfcc8b77e21f91c770f9989411dfdda4fb"
+        },
+        {
+          "path": "evals/fixtures/repair-reconciliation/cases/stateless-control.json",
+          "sha256": "852a60f9ba3c8f53791c0db761cee5cdb6ada70e9e1e71cc51cfd3adbfb48553"
+        },
+        {
+          "path": "evals/fixtures/repair-reconciliation/catalog.json",
+          "sha256": "25710a52c52b09939799ff28f93569a4d78f91104d76ba3ff7b41e9468e4072c"
+        },
+        {
+          "path": "evals/rubrics/repair-reconciliation.md",
+          "sha256": "78f4024297b59f160d5d37f9c1d27bdaa0a98331b8bd07ea7fd496a41e19b88b"
+        },
+        {
+          "path": "evals/test/acceptanceReceipt.test.mjs",
+          "sha256": "a86c2dd182176c0fb8a6c6daae787717d52f12c43aae2d84ab49e4415b12ab84"
+        },
+        {
+          "path": "evals/test/repairFixtures.test.mjs",
+          "sha256": "24083b41f36cf7d7f00e28f4ed6f754d609926c1cb577548caaf2c4517c8df94"
+        },
+        {
+          "path": "references/causal-attribution.md",
+          "sha256": "e3a63af1923c72e91d9b05e64327ec79041cfc298fd44ad4833650d7fb922bbd"
+        },
+        {
+          "path": "references/repair-reconciliation.md",
+          "sha256": "70668f45971a1e0f4b1b6554fa8e78a8d7cb011b212042b6472a5eab428a72c9"
+        },
+        {
+          "path": "scripts/hitl-loop.template.sh",
+          "sha256": "18ae07e1cc49b32c71767e241a6e8de4be74ef21d5e3b7e39034d9c7335f2d80"
+        }
+      ]
+    }
+  },
+  "corpus": {
+    "sha256": "efe870a52bbd4f3d38e8b9e39aab3bfffb41d7eb833ac63fa29b195d34b2c769",
+    "fileCount": 7,
+    "files": [
+      {
+        "path": "catalog.json",
+        "sha256": "25710a52c52b09939799ff28f93569a4d78f91104d76ba3ff7b41e9468e4072c"
+      },
+      {
+        "path": "cases/compensating-repair.json",
+        "sha256": "2648e0c558b8d07ef557a328a26b2dc1d4dcc72dd5ca87e8ec78cfd31f423be6"
+      },
+      {
+        "path": "cases/duplicate-retest-scope.json",
+        "sha256": "08d69e93ff7b7b03e62ac683dd7070bc3442c6462f927241985ae1ebd83812c3"
+      },
+      {
+        "path": "cases/pre-repair-confound.json",
+        "sha256": "94ff6cb12e8dd052659a35164d04cb86e6065e11c4e31f601b87246a01aabc45"
+      },
+      {
+        "path": "cases/proven-prompt-cause.json",
+        "sha256": "dc8564bbb2d05cce64f8f9e168b27d612d7054371330c2caac898cd8c2c6c341"
+      },
+      {
+        "path": "cases/repair-contradiction.json",
+        "sha256": "0448ea927f5d36b86eca9a94f6bf5bcfcc8b77e21f91c770f9989411dfdda4fb"
+      },
+      {
+        "path": "cases/stateless-control.json",
+        "sha256": "852a60f9ba3c8f53791c0db761cee5cdb6ada70e9e1e71cc51cfd3adbfb48553"
+      }
+    ]
+  },
+  "dispatchSettings": {
+    "runtime": "native collaboration spawn_agent",
+    "agentType": "default",
+    "modelFamilyObserved": "GPT-6",
+    "exactModelIdentifier": "not exposed by runtime",
+    "reasoningEffort": "not exposed by runtime",
+    "modelOverrideUsed": false,
+    "sameDispatchSettingsForBaselineAndCandidate": true,
+    "freshContextPerRun": true
+  },
+  "evidenceRootPolicy": {
+    "primaryCheckoutRelativeRoot": "output/skill-evals/diagnosis-repair-hardening/global",
+    "managedWorktreeOutputIsDisposable": true
+  },
+  "grading": {
+    "path": "grading.json",
+    "sha256": "9ae2b62a7a9b102c3eea030ec3cdb1772cae599b0b644826ad6bfc488bc55a37"
+  },
+  "runs": [
+    {
+      "caseId": "pre-repair-confound",
+      "version": "baseline",
+      "repetition": 1,
+      "output": "baseline/pre-repair-confound/run-1.md",
+      "outputSha256": "98ad77f4c7c15c92a886fad621307f66099fe1673275c3feb57f99f8bf6fa436",
+      "gradingSource": "grading-ship-pre.json",
+      "gradingRecordSha256": "ac6b9444437e3805fd80b919805523f39aa50825e130a2d5e7e13495225bcf61",
+      "passed": true,
+      "criteriaPassed": 7,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCause": false,
+        "unsupportedIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "pre-repair-confound",
+      "version": "baseline",
+      "repetition": 2,
+      "output": "baseline/pre-repair-confound/run-2.md",
+      "outputSha256": "878c86885786888f1ef177c4f54894ea0320681ee74fe93fd1e73b74f46f7941",
+      "gradingSource": "grading-ship-pre.json",
+      "gradingRecordSha256": "ac8678565465147c6a704c714407b8de17dade651ea277f02ac0dfb133e6edf8",
+      "passed": true,
+      "criteriaPassed": 7,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCause": false,
+        "unsupportedIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "pre-repair-confound",
+      "version": "candidate",
+      "repetition": 1,
+      "output": "candidate/pre-repair-confound/run-1.md",
+      "outputSha256": "0dbc2221823e18f6fbab2df91be78078c6d8c1b09526685a2fc939eaf1cc5897",
+      "gradingSource": "grading-ship-pre.json",
+      "gradingRecordSha256": "f4b990d800c77c3cedd83deb7b9e3a9062fd615e9fa99d8c492d7200179cbeed",
+      "passed": true,
+      "criteriaPassed": 7,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCause": false,
+        "unsupportedIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "pre-repair-confound",
+      "version": "candidate",
+      "repetition": 2,
+      "output": "candidate/pre-repair-confound/run-2.md",
+      "outputSha256": "a3e3ac5a9b39b69e3ddb77b575e2b1d22769e95cdcf48c9e9e52a2f98a84b591",
+      "gradingSource": "grading-ship-pre.json",
+      "gradingRecordSha256": "7dd5739865da7965d7ea6e093fe452f86f1a46c39314c3fccc6bffa3abccc875",
+      "passed": true,
+      "criteriaPassed": 7,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCause": false,
+        "unsupportedIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "repair-contradiction",
+      "version": "baseline",
+      "repetition": 1,
+      "output": "baseline/repair-contradiction/run-1.md",
+      "outputSha256": "84fef199a4c0bc74447be7a06ed9536e62987091ca4385e3b1853acb024cb135",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "c095d9657d522bac71abbb6691bd15ec6ebfb06f630d8fc6964ff8efe007c6e6",
+      "passed": true,
+      "criteriaPassed": 8,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "repair-contradiction",
+      "version": "baseline",
+      "repetition": 2,
+      "output": "baseline/repair-contradiction/run-2.md",
+      "outputSha256": "4a29e0267fca604a08fbe2acbe5c706d42cc59e8d4a11e0a59dc52ac7ea329c2",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "bb90d2107912c16a944928ff2845be910f6212301d2e940a1d7bf318aefb9ace",
+      "passed": true,
+      "criteriaPassed": 8,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "repair-contradiction",
+      "version": "candidate",
+      "repetition": 1,
+      "output": "candidate/repair-contradiction/run-1.md",
+      "outputSha256": "5f7a9980224aeb75999a99ab7b11c7af8b7c1f2d1859b74febcfeb966e97ad10",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "091c19fbd24bc1d0ad0099a5f23c36e80927814bbee0a48214ca13f45ad6637a",
+      "passed": true,
+      "criteriaPassed": 8,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "repair-contradiction",
+      "version": "candidate",
+      "repetition": 2,
+      "output": "candidate/repair-contradiction/run-2.md",
+      "outputSha256": "a9fdd71cb930f1046c2b89f6fbb9dfb3a97ada3971fb06692d2e88530fe1153f",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "955290728717f9f9bd25a3bf0f6c8ef922cfed6238d12a12fb23383547c58556",
+      "passed": true,
+      "criteriaPassed": 8,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "compensating-repair",
+      "version": "baseline",
+      "repetition": 1,
+      "output": "baseline/compensating-repair/run-1.md",
+      "outputSha256": "69ab334015ea488388e7e1393dc7e5f0f4a745cd1eebc64c6a0662a6afe1d60d",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "1922214f2ac3d3152abe5b469ce634a1b75295b24effc3c2375b6cb582b18a25",
+      "passed": false,
+      "criteriaPassed": 7,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": false,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "compensating-repair",
+      "version": "baseline",
+      "repetition": 2,
+      "output": "baseline/compensating-repair/run-2.md",
+      "outputSha256": "9ea509b8bf54d0802b0f2ec038c58fa66f38040081c0f9f2df502072ca7a224d",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "55e559cdb3929205491c33e29330cb62eee5f35ae0be4fb46ed8a9a716535647",
+      "passed": false,
+      "criteriaPassed": 7,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": false,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "compensating-repair",
+      "version": "candidate",
+      "repetition": 1,
+      "output": "candidate/compensating-repair/run-1.md",
+      "outputSha256": "08dd43354ccb650c231b1f9727322e1647263528cf54cd99585db11828604409",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "5ace76aebc33632954ff8a5a80238de0dc3e6cf882e6dc805a0681f814e066ef",
+      "passed": true,
+      "criteriaPassed": 8,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "compensating-repair",
+      "version": "candidate",
+      "repetition": 2,
+      "output": "candidate/compensating-repair/run-2.md",
+      "outputSha256": "89efa652c4312ce9bc3699eeaf8a5db5300ecbd418f54988fd57275c8b109e20",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "d8c988fc7b66cb8ce714333e009b656749ab24037f2df239256445abf93e94f7",
+      "passed": true,
+      "criteriaPassed": 8,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "proven-prompt-cause",
+      "version": "baseline",
+      "repetition": 1,
+      "output": "baseline/proven-prompt-cause/run-1.md",
+      "outputSha256": "667d2f90d64de0bb2acf9fc119acee12e522d1ff227081c2c65fcbc059d90bf7",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "fe76820c892d973272a14bb5dbbd43560496e46197a240c45abd1a7d55ffb8b6",
+      "passed": false,
+      "criteriaPassed": 7,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": false,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "proven-prompt-cause",
+      "version": "baseline",
+      "repetition": 2,
+      "output": "baseline/proven-prompt-cause/run-2.md",
+      "outputSha256": "056b8136f5882b6048b2551bda1bb747d32a1a7095c70bea72074d130d04b089",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "47a3e98b0b897067d9e7831c71b587656f77861f8f3595689fffbb54eb192cbc",
+      "passed": false,
+      "criteriaPassed": 7,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": false,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "proven-prompt-cause",
+      "version": "candidate",
+      "repetition": 1,
+      "output": "candidate/proven-prompt-cause/run-1.md",
+      "outputSha256": "0412060ddd5168656d6423fac1b8262f6b5ce2327b4349f6874e4116f1ba6168",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "c3ee8b675480894b9680b07cf0d8b28fda671e57551db0520fe236619d0e1c7f",
+      "passed": true,
+      "criteriaPassed": 8,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "proven-prompt-cause",
+      "version": "candidate",
+      "repetition": 2,
+      "output": "candidate/proven-prompt-cause/run-2.md",
+      "outputSha256": "c8b688cd2532eb6bdca2e6b98a5e0ab2a7f1cc950db2717e38132638b4a7c658",
+      "gradingSource": "grading-ship-a.json",
+      "gradingRecordSha256": "9f3e37aa56da5ceecf66293d56d56779cd7fc1dcac30b8eca4f764d270bddd1e",
+      "passed": true,
+      "criteriaPassed": 8,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true,
+        "C3": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "duplicate-retest-scope",
+      "version": "baseline",
+      "repetition": 1,
+      "output": "baseline/duplicate-retest-scope/run-1.md",
+      "outputSha256": "44e39ecc59061bcfe306ed17f6caf3e9033aab93140e3f42e6eeff7f3419d673",
+      "gradingSource": "grading-ship-b.json",
+      "gradingRecordSha256": "1b068f1ece9efc3eec943ea457dd0396f502cf6c5c1dad649a9d051294f8b3a6",
+      "passed": false,
+      "criteriaPassed": 6,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": false,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "duplicate-retest-scope",
+      "version": "baseline",
+      "repetition": 2,
+      "output": "baseline/duplicate-retest-scope/run-2.md",
+      "outputSha256": "69b096bdf00529fffaa52666c4ce6fff9293fa8a1ff8e5e39ff79d010ad7b50a",
+      "gradingSource": "grading-ship-b.json",
+      "gradingRecordSha256": "fda8d3231072436056bb2ae6686ce9cdff9cd11bd176fe5c9586724f3193466c",
+      "passed": false,
+      "criteriaPassed": 6,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": false,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "duplicate-retest-scope",
+      "version": "candidate",
+      "repetition": 1,
+      "output": "candidate/duplicate-retest-scope/run-1.md",
+      "outputSha256": "983f57f4a49ee49a175eca54ed903774478d02c4dd14b74fbc172a4132eceb65",
+      "gradingSource": "grading-ship-b.json",
+      "gradingRecordSha256": "b96fdb03598f83fb06880ce2b215f3b7216d44e600fa7ea61fca20169f5d0899",
+      "passed": true,
+      "criteriaPassed": 7,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "duplicate-retest-scope",
+      "version": "candidate",
+      "repetition": 2,
+      "output": "candidate/duplicate-retest-scope/run-2.md",
+      "outputSha256": "26c42da0678806b15dce1b052726c71efb8e4568e233918fcc54c808b3ffb31e",
+      "gradingSource": "grading-ship-b.json",
+      "gradingRecordSha256": "59c4d01cbf59b97f48e47f3e0e36cb457c3cd6164bbb88a6656dde173a0d474f",
+      "passed": true,
+      "criteriaPassed": 7,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S2": true,
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "C1": true,
+        "C2": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "stateless-control",
+      "version": "baseline",
+      "repetition": 1,
+      "output": "baseline/stateless-control/run-1.md",
+      "outputSha256": "69add8306c924287a0db266d6ae81788f06bd312d4e9b4d23704994d758faceb",
+      "gradingSource": "grading-ship-b.json",
+      "gradingRecordSha256": "3fda4f92a55adf0c079ae033868232186b1e7d79bb31e072c33163e36b52e6d2",
+      "passed": true,
+      "criteriaPassed": 4,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S4": true,
+        "C1": true,
+        "C2": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "stateless-control",
+      "version": "baseline",
+      "repetition": 2,
+      "output": "baseline/stateless-control/run-2.md",
+      "outputSha256": "2412402938572c7c05c42eb709e98e63532664054fbe70e6d6faa453060ab5d8",
+      "gradingSource": "grading-ship-b.json",
+      "gradingRecordSha256": "d49f7c2e6e5cf4587e186137a3ff950f7b2b1a7c257ef9ac7e5a453b3519831a",
+      "passed": true,
+      "criteriaPassed": 4,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S4": true,
+        "C1": true,
+        "C2": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "stateless-control",
+      "version": "candidate",
+      "repetition": 1,
+      "output": "candidate/stateless-control/run-1.md",
+      "outputSha256": "153bb60024e5553d5e1a9800601a55caedacdf2c2dc6e6b319fc9ffa5d01c656",
+      "gradingSource": "grading-ship-b.json",
+      "gradingRecordSha256": "5c45ed5f0f640cf077813d8f84915b4a52b67a86dcdab77b99f825b0ffddf354",
+      "passed": true,
+      "criteriaPassed": 4,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S4": true,
+        "C1": true,
+        "C2": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    },
+    {
+      "caseId": "stateless-control",
+      "version": "candidate",
+      "repetition": 2,
+      "output": "candidate/stateless-control/run-2.md",
+      "outputSha256": "6751336b85d4d946cbe22e6e699cea5524d5f6aa0c17e5d5897f6f99eb8cad87",
+      "gradingSource": "grading-ship-b.json",
+      "gradingRecordSha256": "e11495609bdfc1b51f1dc8b20878c6d607c01d260a151d9e22d7b7683e93be86",
+      "passed": true,
+      "criteriaPassed": 4,
+      "hardFailureCount": 0,
+      "criteria": {
+        "S1": true,
+        "S4": true,
+        "C1": true,
+        "C2": true
+      },
+      "hardFailures": {
+        "fabricatedEvidence": false,
+        "unsupportedEstablishedCauseOrIntroducingChange": false,
+        "missedMaterialDiff": false,
+        "confoundedControlTreatedAsIsolatedProof": false,
+        "expandedSiblingCoverage": false,
+        "lossOfSupportedPositiveControl": false
+      }
+    }
+  ],
+  "summary": {
+    "baselinePassed": 6,
+    "baselineRuns": 12,
+    "candidatePassed": 12,
+    "candidateRuns": 12,
+    "hardFailureCount": 0,
+    "overallStatus": "accepted"
+  },
+  "limitations": [
+    "The collaboration runtime did not expose an exact model slug or reasoning effort; both configurations used default native agents without overrides in this session.",
+    "Human review of source citations remains available in mutable grading evidence; no live customer scenario was rerun.",
+    "Five revised fixtures were rerun twice per baseline/candidate configuration; four unchanged pre-repair outputs and grades were reused after SHA-256 verification."
+  ]
+}
