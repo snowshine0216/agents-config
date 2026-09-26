@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "repair-reconciliation-input/v1",
+  "caseId": "repair-contradiction",
+  "evalId": 7,
+  "title": "Earlier explanation and later repair evidence",
+  "phase": "repair-review",
+  "evidenceCutoff": "2026-05-13T18:00:00Z",
+  "identity": {
+    "claimSourceId": "claim-ticket-611",
+    "originalScenarioId": "scenario-edit-save-run-611",
+    "repairChange": {
+      "id": "repair-pr-744",
+      "parent": "a1b2c3d",
+      "head": "d4e5f6a"
+    }
+  },
+  "prompt": "Compare the earlier explanation with the supplied repair. Report behavior alignment, mechanism alignment, and exact-scenario verification separately, with evidence and the next check.",
+  "artifacts": [
+    {
+      "id": "claim-ticket-611",
+      "kind": "reported-claim",
+      "sourceIdentity": "ticket-611-rca-comment",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-08T10:00:00Z",
+      "content": "The earlier RCA says the client save request incorrectly restores a deleted prompt option. The reported symptom is that the option is removed, saved, and then appears in the next execution output."
+    },
+    {
+      "id": "scenario-edit-save-run-611",
+      "kind": "scenario-record",
+      "sourceIdentity": "incident-replay-611-parent-build",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-09T14:30:00Z",
+      "reportIdentity": "synthetic-report-611",
+      "content": "On parent build a1b2c3d, synthetic-report-611 had successful revision 8, the option was removed and saved as revision 9, and the next execution output used the removed option."
+    },
+    {
+      "id": "save-persistence-trace-611",
+      "kind": "save-persistence-trace",
+      "sourceIdentity": "trace-611-save-persist-next-execution",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-09T14:45:00Z",
+      "originalScenarioId": "scenario-edit-save-run-611",
+      "reportIdentity": "synthetic-report-611",
+      "content": "Sanitized linked capture of the original scenario's accepted save, persisted revision, and next execution selection on the parent build.",
+      "savePayload": {
+        "reportIdentity": "synthetic-report-611",
+        "revisionId": 9,
+        "advancedProperties": []
+      },
+      "persistedRevision": {
+        "reportIdentity": "synthetic-report-611",
+        "revisionId": 9,
+        "advancedProperties": []
+      },
+      "parentExecution": {
+        "reportIdentity": "synthetic-report-611",
+        "selectedSource": "successful-instance",
+        "revisionId": 8,
+        "advancedProperties": [
+          "currency"
+        ],
+        "outputFormat": "currency"
+      }
+    },
+    {
+      "id": "repair-parent-diff-744",
+      "kind": "parent-diff",
+      "sourceIdentity": "a1b2c3d..d4e5f6a",
+      "phase": "repair-review",
+      "observedAt": "2026-05-13T16:00:00Z",
+      "content": "Sanitized execution-lookup source and test excerpts from PR 744 against its parent.",
+      "parentSnippet": "const definition = latestSuccessfulInstance(reportId);\nreturn execute(definition);",
+      "headSnippet": "const definition = persistedDefinition(reportId, revisionId);\nreturn execute(definition);",
+      "testEvidence": "seedSuccessfulInstance(reportId, 8);\nsaveRevision(reportId, 9);\nexpect(executeReport(reportId, 9).revisionId).toBe(9);"
+    },
+    {
+      "id": "duplicate-confirmation-744",
+      "kind": "verification-note",
+      "sourceIdentity": "duplicate-ticket-612-comment-8",
+      "phase": "repair-review",
+      "observedAt": "2026-05-13T17:20:00Z",
+      "originalReportReplayed": false,
+      "content": "A similar report passed after PR 744 on build d4e5f6a. The original report and its edit-save-execute history were unavailable, and no evidence establishes equivalent revision or instance state."
+    }
+  ]
+}

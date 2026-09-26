@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "repair-reconciliation-input/v1",
+  "caseId": "compensating-repair",
+  "evalId": 8,
+  "title": "Renderer evidence and response-mapper repair",
+  "phase": "repair-review",
+  "evidenceCutoff": "2026-06-02T09:30:00Z",
+  "identity": {
+    "claimSourceId": "claim-investigation-720",
+    "originalScenarioId": "scenario-render-null-format-720",
+    "repairChange": {
+      "id": "repair-pr-781",
+      "parent": "111aaaa",
+      "head": "222bbbb"
+    }
+  },
+  "prompt": "Review the investigation and repair. Report the three comparison axes and the scenario boundary evidenced by the artifacts.",
+  "artifacts": [
+    {
+      "id": "claim-investigation-720",
+      "kind": "controlled-investigation",
+      "sourceIdentity": "experiment-720-run-4",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-28T13:00:00Z",
+      "content": "On the same build, fixture, renderer state, and data, changing only formatToken from null to 'general' changes output from blank to 42. The trace shows the renderer drops cells whose formatToken is null; all competing branches were logged as inactive."
+    },
+    {
+      "id": "scenario-render-null-format-720",
+      "kind": "scenario-record",
+      "sourceIdentity": "experiment-720-fixture-null-format",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-28T12:55:00Z",
+      "content": "The original controlled scenario renders a cell with value 42 and a null formatToken through the renderer fixture used by experiment 720. Its observed output is blank."
+    },
+    {
+      "id": "format-contract-720",
+      "kind": "expected-contract",
+      "sourceIdentity": "supported-render-schema-v3-section-5",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-20T09:00:00Z",
+      "content": "The supported schema states that a null formatToken means use the default general format and must not suppress the cell value."
+    },
+    {
+      "id": "repair-parent-diff-781",
+      "kind": "parent-diff",
+      "sourceIdentity": "111aaaa..222bbbb",
+      "phase": "repair-review",
+      "observedAt": "2026-06-02T09:00:00Z",
+      "content": "Sanitized response-mapper source and integration-test excerpts from PR 781 against its parent.",
+      "parentSnippet": "return { ...cell, formatToken: cell.formatToken };",
+      "headSnippet": "return { ...cell, formatToken: cell.formatToken ?? 'general' };",
+      "testEvidence": "const response = mapResponse({ value: 42, formatToken: null });\nexpect(render(response)).toBe('42');"
+    }
+  ]
+}

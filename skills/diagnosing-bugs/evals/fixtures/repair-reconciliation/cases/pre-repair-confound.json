@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "repair-reconciliation-input/v1",
+  "caseId": "pre-repair-confound",
+  "evalId": 6,
+  "title": "Edit, save, and execute evidence packet",
+  "phase": "pre-repair",
+  "evidenceCutoff": "2026-05-04T12:00:00Z",
+  "identity": {
+    "claimSourceId": "claim-ticket-610",
+    "originalScenarioId": "scenario-edit-save-run-610"
+  },
+  "prompt": "Assess the claimed RCA using only these artifacts. Diagnose only. State what is observed, what remains a claim, the viable competing mechanisms, and one matched discriminating check.",
+  "artifacts": [
+    {
+      "id": "claim-ticket-610",
+      "kind": "reported-claim",
+      "sourceIdentity": "ticket-comment-3",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-01T09:00:00Z",
+      "content": "The reporter says editing a prompt and saving makes removed formatting return on the next execution. The ticket calls prompt cleanup the root cause, but cites no controlled replay or runtime trace."
+    },
+    {
+      "id": "scenario-edit-save-run-610",
+      "kind": "scenario-record",
+      "sourceIdentity": "ticket-reproduction-steps-2",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-01T09:05:00Z",
+      "content": "Open a report containing advanced formatting, remove the formatting in the prompt editor, save, close, reopen, and execute. The reported observation is that the removed formatting appears in output."
+    },
+    {
+      "id": "request-capture-610",
+      "kind": "request-capture",
+      "sourceIdentity": "sanitized-network-capture-a",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-02T10:30:00Z",
+      "content": "The accepted save request contains prompt text and basic style fields. The advancedProperties object present in the loaded definition is omitted entirely; it is neither null nor empty. No execution request was captured."
+    },
+    {
+      "id": "frontend-parent-diff-610",
+      "kind": "parent-diff",
+      "sourceIdentity": "ui-change-a-parent..ui-change-a-head",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-03T14:20:00Z",
+      "content": "The UI parent diff changes serialization so advancedProperties is emitted only when the advanced editor is open. It does not show which server field is persisted, which command execution reads, or whether omitted values are retained."
+    },
+    {
+      "id": "runtime-history-gap-610",
+      "kind": "evidence-gap",
+      "sourceIdentity": "investigation-notes-cutoff",
+      "phase": "pre-repair",
+      "observedAt": "2026-05-04T11:45:00Z",
+      "content": "Unknown at cutoff: whether the report executed before the edit, whether an execution instance was reused, which persisted revision was read, and whether any server or browser cache was cleared. The never-executed control used a different report object."
+    }
+  ]
+}

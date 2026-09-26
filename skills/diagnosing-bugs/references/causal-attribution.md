@@ -82,6 +82,8 @@ Label every relevant PR or commit by its demonstrated role:
 
 Linked, blamed, or frequently mentioned changes begin as `unproven` candidates.
 
+When the task compares an existing diagnosis with a later repair, retain these role labels and apply the separate [repair-reconciliation procedure](repair-reconciliation.md). Whether a patch removes the symptom, supports the proposed mechanism, and verifies the original scenario are independent findings.
+
 ## Introducing-change gate
 
 Call a change `introducing` only when all of these are supported:
@@ -107,5 +109,7 @@ End diagnosis with this compact structure:
 - **Falsified alternatives:** hypothesis, discriminating observation, and why it lost.
 - **Evidence gaps:** every open proof gate that limits the conclusion.
 - **Next discriminating check:** one concrete check and how each possible result changes the conclusion.
+
+For a repair review, append the three repair-reconciliation results and their source identities. Do not replace the causal status or candidate-change role with a ticket's fixed state.
 
 Use “root cause” only for `established`, “introducing PR” only for a change that passes the introducing-change gate, and “regression” without qualification only for `proven-regression`.
