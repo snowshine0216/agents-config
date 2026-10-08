@@ -1,11 +1,6 @@
 ---
 name: ship
-description: |
-  Ship workflow: detect base branch, merge it, run tests, review diff, bump VERSION,
-  update CHANGELOG, commit, push, create PR. Use when asked to "ship", "deploy",
-  "push to main", "create a PR", "merge and push", or "get it deployed".
-  Proactively invoke this skill (do NOT push/PR directly) when the user says code
-  is ready, asks about deploying, wants to push code up, or asks to create a PR.
+description: Run the full release checklist and merge a reviewed change into main.
 allowed-tools:
   - Bash
   - Read
@@ -16,46 +11,47 @@ allowed-tools:
   - Agent
   - AskUserQuestion
   - ToolSearch
-triggers:
-  - ship it
-  - create a pr
-  - push to main
-  - deploy this
 ---
 
-# Ship: Fully Automated Ship Workflow
+# Ship: Human-Invoked Release Workflow
 
-You are running the `/ship` workflow. This is a **non-interactive, fully automated** workflow. Do NOT ask for confirmation at every step. The user said `/ship` — that means DO IT. Run straight through and output the PR URL at the end.
+Run this workflow only after the human explicitly invokes `$ship` or selects Ship from `/skills`. A message about readiness or a desired outcome by itself does not invoke this skill. After invocation, run the shipping checklist automatically, subject to the stop conditions below.
 
-## When to use
-
-- User says "ship", "deploy", "push to main", "create a PR", "merge and push"
-- Code is committed-or-ready on a feature branch and needs to land
-- User wants tests + review + bump + PR in one go
-
-## When NOT to use
+## Do not proceed when
 
 - User wants to just commit (use git directly)
 - User wants only review without shipping (use `/review` or a code-reviewer agent directly)
 - Branch isn't ready (tests broken, plan items incomplete with no override)
+- Current branch is `main`.
 
-## Stop conditions (only these halt the flow)
+## Stop conditions
 
-- On the base branch itself → abort
+- `origin/main` cannot be verified → stop; never select another base branch.
+- `origin` fetch and push URLs resolve to different projects, or the host/project identity cannot be resolved → stop before PR/MR operations.
+- Current branch is `main` → abort.
 - Merge conflicts that can't be auto-resolved → stop, show conflicts
 - In-branch test failures → stop (pre-existing failures are triaged, not blocked)
 - MINOR or MAJOR version bump → ask (see step 10)
 - Plan items NOT DONE with no user override → ask (see step 7)
 - Subagent review surfaces P0/critical issues → ask before pushing
+- The target branch is protected, its protection status cannot be verified, required human review/checks remain, the final head SHA has not been reviewed, direct merge is unavailable, or a merge queue/train is required → leave the PR/MR open and report the URL plus the exact remaining gate.
 
 ## Re-run idempotency
 
-Re-running `/ship` means "run the whole checklist again." Every verification step runs every time. Only *actions* are idempotent:
+At step 0, use step 15's safe request lookup for the current source repository. If a merged request targets `main` and its source SHA equals current `HEAD`, check the worktree: when clean, report its URL and merge SHA and finish before step 1; when dirty, report the pending paths and stop without replaying or discarding them. This completed-run fast path prevents step 3 from replaying changes already squash- or rebase-merged into `main`. If an open request exists for the same source SHA, report both URLs and stop without mutating either request. If the matching source SHA was merged into another branch, stop and report the actual target. If no exact merged request exists, continue the full checklist; step 1 includes the user's in-scope uncommitted changes.
+
+Every other explicit invocation runs the whole checklist, including every verification step. Only *actions* are idempotent:
 - Version already bumped → skip the bump, still read the version
 - Already pushed → skip the push command
-- PR already exists → update the body instead of creating a new PR
+- Open PR/MR already exists → retarget it to `main` if needed, then update its title and body instead of creating another.
+- The current source SHA is already merged into `main` but also has an open PR/MR → stop and report both URLs; do not create or merge a duplicate.
+- PR/MR is merged into `main` and its source SHA equals the current branch `HEAD` → report its URL, merge result, and merge SHA without attempting another merge.
+- PR/MR is merged into another branch and its source SHA equals the current branch `HEAD` → stop and report its URL and actual target.
+- A merged request with a different source SHA represents older work; create a new request for the current branch head rather than trying to retarget the merged request.
+- A request closed without merging → stop and report its URL and state.
+- User expressly requested PR-only → create or update the request, then stop before merging.
 
-Never skip a verification step because a prior run already performed it.
+Never skip a verification step in a run that is not the exact completed-run fast path above.
 
 ## Workflow (16 steps)
 
@@ -76,7 +72,7 @@ Never skip a verification step because a prior run already performed it.
 | 12 | TODOS.md update | [workflow/12-todos.md](workflow/12-todos.md) |
 | 13 | Commit (bisectable chunks) | [workflow/13-commit.md](workflow/13-commit.md) |
 | 14 | Push | [workflow/14-push.md](workflow/14-push.md) |
-| 15 | Create PR/MR | [workflow/15-create-pr.md](workflow/15-create-pr.md) |
+| 15 | Create/update PR/MR and merge to main when eligible | [workflow/15-create-pr.md](workflow/15-create-pr.md) |
 
 ## Reference docs
 
@@ -91,8 +87,8 @@ Never skip a verification step because a prior run already performed it.
 1. **Read each workflow file when you reach that step.** Don't load all at once — progressive disclosure.
 2. **Never skip a step.** Even if it feels redundant, run it. The whole point of `/ship` is verification.
 3. **Use parallel tool calls** when steps allow (e.g. step 1 runs `git status`, `git diff --stat`, `git log` in one message).
-4. **For destructive ops (push, PR create)** trust the user's `/ship` invocation as authorization. Do not re-prompt.
+4. A human `$ship` invocation or explicit selection from `/skills` authorizes the workflow's feature-branch push and an eligible immediate PR/MR merge into an unprotected `main`. Never push commits directly to `main` or bypass branch protections.
 5. **AskUserQuestion is the only allowed interactive prompt.** Use it only for the stop conditions listed above.
-6. **At the end, output the PR/MR URL** so the user can click straight to it.
+6. At the end, output the PR/MR URL and either the merge result and merge SHA, or the exact remaining gate. For an explicit PR-only request, output the URL after create/update.
 
 Begin with [workflow/00-detect-platform.md](workflow/00-detect-platform.md).
