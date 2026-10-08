@@ -1,0 +1,5 @@
+interface:
+  display_name: Ship
+  short_description: Reviewed release workflow targeting main
+policy:
+  allow_implicit_invocation: false
