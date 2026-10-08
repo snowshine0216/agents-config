@@ -223,7 +223,17 @@ Run the required-check query, final request query, and merge call in one sequent
 set -euo pipefail
 LOCAL_HEAD_SHA=$(git rev-parse HEAD)
 test "$REVIEWED_SHA" = "$LOCAL_HEAD_SHA"
-gh pr checks <number> --repo "$SOURCE_GH_REPO" --required
+CHECK_STATUS=0
+CHECK_OUTPUT=$(gh pr checks <number> --repo "$SOURCE_GH_REPO" --required 2>&1) || CHECK_STATUS=$?
+if [ "$CHECK_STATUS" -ne 0 ]; then
+  if [ "$CHECK_OUTPUT" = "no checks reported on the '$BRANCH' branch" ]; then
+    CHECK_PR_JSON=$(gh pr view <number> --repo "$SOURCE_GH_REPO" --json statusCheckRollup)
+    printf '%s\n' "$CHECK_PR_JSON" | jq -e '.statusCheckRollup | type == "array" and length == 0' >/dev/null
+  else
+    printf '%s\n' "$CHECK_OUTPUT" >&2
+    exit "$CHECK_STATUS"
+  fi
+fi
 PR_JSON=$(gh pr view <number> --repo "$SOURCE_GH_REPO" --json url,baseRefName,headRefOid,headRepository,headRepositoryOwner,reviewDecision,statusCheckRollup,updatedAt)
 printf '%s\n' "$PR_JSON" | jq -e --arg sourceRepo "$SOURCE_REPO_LOWER" --arg reviewedSha "$REVIEWED_SHA" --arg localHeadSha "$LOCAL_HEAD_SHA" 'type == "object" and .baseRefName == "main" and .headRefOid == $reviewedSha and .headRefOid == $localHeadSha and (.headRepositoryOwner.login | type) == "string" and (.headRepositoryOwner.login | length) > 0 and (.headRepository.name | type) == "string" and (.headRepository.name | length) > 0 and ((.headRepositoryOwner.login + "/" + .headRepository.name) | ascii_downcase) == $sourceRepo and (.reviewDecision == null or .reviewDecision == "" or .reviewDecision == "APPROVED")'
 test "$LOCAL_HEAD_SHA" = "$(git rev-parse HEAD)"
