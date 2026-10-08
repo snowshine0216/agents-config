@@ -225,7 +225,7 @@ LOCAL_HEAD_SHA=$(git rev-parse HEAD)
 test "$REVIEWED_SHA" = "$LOCAL_HEAD_SHA"
 gh pr checks <number> --repo "$SOURCE_GH_REPO" --required
 PR_JSON=$(gh pr view <number> --repo "$SOURCE_GH_REPO" --json url,baseRefName,headRefOid,headRepository,headRepositoryOwner,reviewDecision,statusCheckRollup,updatedAt)
-printf '%s\n' "$PR_JSON" | jq -e --arg sourceRepo "$SOURCE_REPO_LOWER" --arg reviewedSha "$REVIEWED_SHA" --arg localHeadSha "$LOCAL_HEAD_SHA" 'type == "object" and .baseRefName == "main" and .headRefOid == $reviewedSha and .headRefOid == $localHeadSha and (.headRepositoryOwner.login | type) == "string" and (.headRepositoryOwner.login | length) > 0 and (.headRepository.name | type) == "string" and (.headRepository.name | length) > 0 and ((.headRepositoryOwner.login + "/" + .headRepository.name) | ascii_downcase) == $sourceRepo and (.reviewDecision == null or .reviewDecision == "APPROVED")'
+printf '%s\n' "$PR_JSON" | jq -e --arg sourceRepo "$SOURCE_REPO_LOWER" --arg reviewedSha "$REVIEWED_SHA" --arg localHeadSha "$LOCAL_HEAD_SHA" 'type == "object" and .baseRefName == "main" and .headRefOid == $reviewedSha and .headRefOid == $localHeadSha and (.headRepositoryOwner.login | type) == "string" and (.headRepositoryOwner.login | length) > 0 and (.headRepository.name | type) == "string" and (.headRepository.name | length) > 0 and ((.headRepositoryOwner.login + "/" + .headRepository.name) | ascii_downcase) == $sourceRepo and (.reviewDecision == null or .reviewDecision == "" or .reviewDecision == "APPROVED")'
 test "$LOCAL_HEAD_SHA" = "$(git rev-parse HEAD)"
 gh api --hostname "$SOURCE_HOST" --method PUT "repos/$SOURCE_REPO/pulls/<number>/merge" -F sha="$REVIEWED_SHA" -F merge_method="$MERGE_METHOD"
 ```
