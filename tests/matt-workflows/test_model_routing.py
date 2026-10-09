@@ -139,6 +139,24 @@ class AuditTests(unittest.TestCase):
         record["coordinator"] = observation("gpt-6-luna")
         self.assertEqual(audit_run(self.policy, record), [])
 
+    def test_inline_direct_work_is_not_counted_as_an_unfinished_child(self):
+        record = run_record("implement")
+        record["coordinator"] = observation("gpt-6-luna", thread="root")
+        record["tasks"].append({"id": "T1", "kind": "implementation", "agent": "matt_implementer",
+                               "reason": "direct inline work", "status": "complete", "checkout": "/owned",
+                               "commit": SHA, "runtime": observation("gpt-6-luna", thread="root"),
+                               "checks": [{"command": "tests", "result": "passed"}],
+                               "acceptance_evidence": ["known expected output"], "started_at": 0, "finished_at": None})
+        self.assertEqual(audit_run(self.policy, record), [])
+
+    def test_source_proven_nonexecuted_attempt_allows_successful_fallback(self):
+        record = run_record("implement-spec")
+        record["tasks"].append({"id": "failed", "kind": "implementation", "agent": "matt_implementer",
+                               "reason": "unavailable cheap model", "status": "superseded", "checkout": "/owned",
+                               "runtime": {"thread_id": "failed", "turns": [], "failure": {"event_type": "task_complete"}},
+                               "failure_evidence": ["native terminal error"], "started_at": 0, "finished_at": 1})
+        self.assertEqual(audit_run(self.policy, record), [])
+
     def test_review_base_and_serialized_integration_are_required(self):
         record = run_record("implement-spec")
         record["tasks"][0]["base_revision"] = SHA

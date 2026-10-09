@@ -27,14 +27,16 @@ def task_issues(policy, task, record):
     role = policy["roles"].get(task.get("agent"))
     if not role or task.get("kind") not in role["kinds"]:
         return [f"{label}: INVALID_ROLE"]
-    issues = runtime_issues(label, task.get("runtime"), {role["model"]},
+    superseded = task.get("kind") == "implementation" and task.get("status") == "superseded"
+    observed = task.get("runtime") or {}
+    proven_nonexecuted_failure = superseded and observed.get("failure") and not observed.get("turns")
+    issues = [] if proven_nonexecuted_failure else runtime_issues(label, task.get("runtime"), {role["model"]},
                             {role["model_reasoning_effort"]}, task.get("checkout"))
     actual_role = (task.get("runtime") or {}).get("agent_role")
     if actual_role and actual_role != task.get("agent"):
         issues.append(f"{label}: ROLE_MISMATCH")
     if not task.get("reason"):
         issues.append(f"{label}: MISSING_REASON")
-    superseded = task.get("kind") == "implementation" and task.get("status") == "superseded"
     if task.get("status") != "complete" and not superseded:
         issues.append(f"{label}: INCOMPLETE_TASK")
     if task["kind"] == "review" and task.get("revision") != candidate:
@@ -117,4 +119,7 @@ def audit_run(policy, record):
             for ticket in expected:
                 if ticket not in completed:
                     issues.append(f"MISSING_TICKET: {ticket}")
-    return issues + concurrency_issues(tasks, policy)
+    root_id = (record.get("coordinator") or {}).get("thread_id")
+    children = [t for t in tasks if not (workflow == "implement" and t.get("kind") == "implementation"
+                and (t.get("runtime") or {}).get("thread_id") == root_id and t.get("commit") == candidate)]
+    return issues + concurrency_issues(children, policy)

@@ -65,7 +65,7 @@ def own_history(events, thread_id):
     return meta, own, inherited
 
 
-def observe_rollout(path, runtime_root, thread_id, turn_ids=None, assignment=None):
+def observe_rollout(path, runtime_root, thread_id, turn_ids=None, assignment=None, allow_failure=False):
     path = Path(path).resolve(strict=True)
     root = Path(runtime_root).resolve(strict=True)
     if not path.is_relative_to(root) or not path.is_file():
@@ -80,24 +80,40 @@ def observe_rollout(path, runtime_root, thread_id, turn_ids=None, assignment=Non
             raise ValueError("missing native timestamps for owned coordinator boundary")
         historical = [e for e in contexts if epoch(e["timestamp"]) < assignment["since"]]
         contexts = [e for e in contexts if epoch(e["timestamp"]) >= assignment["since"]]
+        if historical:
+            carry = historical[-1]
+            ended = any(e.get("type") == "event_msg" and e.get("payload", {}).get("type") in {"task_complete", "turn_aborted"}
+                        and e.get("payload", {}).get("turn_id") == carry["payload"].get("turn_id")
+                        and (epoch(carry.get("timestamp")) or 0) < (epoch(e.get("timestamp")) or 0) < assignment["since"] for e in own)
+            if not ended:
+                contexts = [carry, *contexts]
     turns = [e["payload"] for e in contexts]
     if assignment and any(not t.get("cwd") or not Path(t["cwd"]).resolve().is_relative_to(
             Path(assignment["checkout"]).resolve()) for t in turns):
         raise ValueError("owned coordinator boundary does not match native checkout")
     selected = [t for t in turns if turn_ids is None or t.get("turn_id") in turn_ids]
-    if not selected or (turn_ids is not None and set(turn_ids) != {t.get("turn_id") for t in selected}):
+    terminals = [e for e in own if e.get("type") == "event_msg"
+                 and e.get("payload", {}).get("type") in {"turn_aborted", "task_complete"}]
+    last_terminal = terminals[-1] if terminals else None
+    failure = last_terminal if last_terminal and (last_terminal["payload"]["type"] == "turn_aborted"
+                                                  or last_terminal["payload"].get("error")) else None
+    if (not selected and not (allow_failure and failure)) or (turn_ids is not None and set(turn_ids) != {t.get("turn_id") for t in selected}):
         raise ValueError("missing requested runtime turns")
     spawn = spawn_metadata(meta)
     completed = [e.get("timestamp") for e in own if e.get("type") == "event_msg"
                  and e.get("payload", {}).get("type") == "task_complete"]
     latest_context = max((epoch(e.get("timestamp")) or 0 for e in contexts), default=0)
     finished = epoch(completed[-1]) if completed else None
+    if finished is None and allow_failure and failure:
+        finished = epoch(failure.get("timestamp"))
     if finished is not None and finished < latest_context:
         finished = None
     return {"thread_id": thread_id, "agent_role": meta.get("agent_role"),
             "agent_path": meta.get("agent_path"), "parent_thread_id": spawn.get("parent_thread_id"),
             "started_at": epoch(meta.get("timestamp")),
             "finished_at": finished,
+            "failure": {"event_type": failure["payload"]["type"], "turn_id": failure["payload"].get("turn_id"),
+                        "timestamp": failure.get("timestamp")} if failure else None,
             "turns": [{k: t.get(k) for k in ("turn_id", "model", "effort", "cwd")} for t in selected],
             "source": {"kind": "codex-rollout", "path": str(path),
                        "sha256": hashlib.sha256(data).hexdigest(),
@@ -136,7 +152,9 @@ def resolve_runtime(record, runtime_root):
         if not pointer or not pointer.get("rollout"):
             return {**task, "runtime": None}
         assignment = coordinator_assignment(pointer["owned_run"]) if coordinator and pointer.get("owned_run") else None
-        observed = observe_rollout(pointer["rollout"], runtime_root, pointer["thread_id"], assignment=assignment)
+        failed = task.get("kind") == "implementation" and task.get("status") == "superseded"
+        observed = observe_rollout(pointer["rollout"], runtime_root, pointer["thread_id"],
+                                   assignment=assignment, allow_failure=failed)
         return {**task, "runtime": observed, "started_at": observed["started_at"],
                 "finished_at": observed["finished_at"]}
 

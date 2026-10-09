@@ -73,5 +73,6 @@
     }
   ],
   "review_base": "replace-with-fixed-merge-base-full-sha",
-  "integration_checkout": "/absolute/integration/checkout"
+  "integration_checkout": "/absolute/integration/checkout",
+  "_runtime_notes": "See /Users/snow/.agents/docs/agents/model-routing-runtime.md for existing-owned coordinator boundaries, checkout forks, failed attempts, and inline work."
 }

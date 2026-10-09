@@ -18,7 +18,7 @@ def patch_id(checkout, commit):
     patch = git(checkout, "show", "--format=", "--no-ext-diff", "--no-textconv", "--binary", commit)
     if patch.returncode:
         return None
-    identity = git(checkout, "patch-id", "--stable", input_data=patch.stdout)
+    identity = git(checkout, "patch-id", "--verbatim", input_data=patch.stdout)
     values = identity.stdout.split()
     return values[0] if not identity.returncode and values else None
 

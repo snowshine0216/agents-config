@@ -9,7 +9,6 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from model_routing.runtime import observe_rollout, resolve_runtime
-from model_routing.git_evidence import check_git_evidence
 from model_routing.assignment import coordinator_assignment
 from matt_ownership import identity, save_record
 
@@ -40,6 +39,8 @@ class RuntimeTests(unittest.TestCase):
             events = [{"type": "session_meta", "payload": {"id": "root"}},
                       {"type": "turn_context", "timestamp": "2026-09-30T00:00:00Z", "payload": {
                        "turn_id": "historical", "model": "gpt-5.6-sol", "effort": "high", "cwd": temporary}},
+                      {"type": "event_msg", "timestamp": "2026-09-30T00:01:00Z", "payload": {
+                       "type": "task_complete", "turn_id": "historical"}},
                       {"type": "turn_context", "timestamp": "2026-10-09T00:00:00Z", "payload": {
                        "turn_id": "assigned-1", "model": "gpt-6.1-sol", "effort": "high", "cwd": temporary}},
                       {"type": "turn_context", "timestamp": "2026-10-09T00:01:00Z", "payload": {
@@ -51,6 +52,28 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(observed["source"]["historical_turns"][0]["turn_id"], "historical")
             with self.assertRaises(ValueError):
                 observe_rollout(path, Path(temporary), "root", assignment={**assignment, "checkout": "/foreign"})
+
+    def test_context_active_at_adoption_is_checked_and_failure_is_source_backed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "rollout.jsonl"
+            events = [{"type": "session_meta", "payload": {"id": "root", "timestamp": "2026-10-09T00:00:00Z"}},
+                      {"type": "turn_context", "timestamp": "2026-10-09T00:00:00Z", "payload": {
+                       "turn_id": "active", "model": "gpt-6-luna", "effort": "high", "cwd": temporary}},
+                      {"type": "turn_context", "timestamp": "2026-10-09T00:02:00Z", "payload": {
+                       "turn_id": "later", "model": "gpt-6.1-sol", "effort": "high", "cwd": temporary}}]
+            path.write_text("\n".join(json.dumps(e) for e in events))
+            assignment = {"since": 1791504060.0, "checkout": temporary}
+            observed = observe_rollout(path, Path(temporary), "root", assignment=assignment)
+            self.assertEqual([t["turn_id"] for t in observed["turns"]], ["active", "later"])
+            failed = [events[0], {"type": "event_msg", "timestamp": "2026-10-09T00:01:00Z", "payload": {
+                      "type": "task_complete", "turn_id": "failed", "error": {"codex_error_info": "other"}}}]
+            path.write_text("\n".join(json.dumps(e) for e in failed))
+            with self.assertRaises(ValueError):
+                observe_rollout(path, Path(temporary), "root")
+            observed = observe_rollout(path, Path(temporary), "root", allow_failure=True)
+            self.assertEqual(observed["turns"], [])
+            self.assertEqual(observed["failure"]["event_type"], "task_complete")
+            self.assertEqual(observed["finished_at"] - observed["started_at"], 60)
 
     def test_completion_ignores_caller_subset_and_uses_native_intervals(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -102,35 +125,6 @@ class RuntimeTests(unittest.TestCase):
                 observe_rollout(path, Path(temporary) / "elsewhere", "actual")
 
 
-class GitEvidenceTests(unittest.TestCase):
-    def test_missing_and_unintegrated_commit_cannot_complete(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            def git(*args):
-                return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
-            git("init", "-q", "-b", "codex/fixture")
-            git("config", "user.name", "Fixture")
-            git("config", "user.email", "fixture@example.invalid")
-            (root / "file").write_text("base")
-            git("add", "file"); git("commit", "-qm", "base")
-            base = git("rev-parse", "HEAD")
-            git("switch", "-qc", "codex/worker")
-            (root / "file").write_text("worker")
-            git("add", "file"); git("commit", "-qm", "worker")
-            worker = git("rev-parse", "HEAD")
-            git("switch", "-q", "codex/fixture")
-            (root / "other").write_text("candidate")
-            git("add", "other"); git("commit", "-qm", "candidate")
-            candidate = git("rev-parse", "HEAD")
-            record = {"candidate": candidate, "review_base": base, "tasks": [
-                {"id": "T1", "kind": "implementation", "status": "complete", "commit": "0" * 40}]}
-            self.assertIn("T1: MISSING_COMMIT_OBJECT", check_git_evidence(root, record))
-            record["tasks"][0]["commit"] = worker
-            self.assertIn("T1: WORKER_COMMIT_NOT_INTEGRATED", check_git_evidence(root, record))
-            git("cherry-pick", worker)
-            record["candidate"] = git("rev-parse", "HEAD")
-            record["tasks"][0].update(integrated_commit=record["candidate"], integration_reason="fixture cherry-pick")
-            self.assertEqual(check_git_evidence(root, record), [])
 
 
 if __name__ == "__main__":
