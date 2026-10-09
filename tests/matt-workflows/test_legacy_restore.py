@@ -22,6 +22,16 @@ class LegacyRestoreTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
 
+    def test_checker_uses_owned_sibling_helper(self):
+        checker_path = self.root / "verify-legacy-restore.py"
+        shutil.copyfile(SCRIPT, checker_path)
+        (self.root / "snapshot_archive.py").write_text("CHECKOUT_MARKER = 'owned fixture'\n")
+        fixture_spec = importlib.util.spec_from_file_location("owned_checker", checker_path)
+        checker = importlib.util.module_from_spec(fixture_spec)
+        fixture_spec.loader.exec_module(checker)
+        helper = checker.load_snapshot_module()
+        self.assertEqual(helper.CHECKOUT_MARKER, "owned fixture")
+
     def test_inventory_rejects_tampered_source(self):
         source = self.root / "source"
         source.mkdir()

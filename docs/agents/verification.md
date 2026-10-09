@@ -4,7 +4,7 @@ Executed on 2026-10-09 against the active feature branch.
 
 - Personal main and origin/main both resolve to0ef7223; active branch includes it. Local original state checkpoint7a1f459 is retained.
 - Codex and Claude each have one active Matt1.3.1 plugin with27promoted skills, byte-identical to b0618bc. Requested implement-spec/pr/retro present;31legacy bindings archived and disabled outside discovery.
-- Fresh Codex session selected implement-spec/retro/Ship and offered pr from actual runtime catalog; brainstorming, implementation-plan and stage-done absent. One combined acceptance and owned worktree policy read in real session.
+- Historical Codex 0.161 session selected implement-spec/retro/Ship and offered pr from actual runtime catalog; brainstorming, implementation-plan and stage-done absent. One combined acceptance and owned worktree policy read in real session.
 - Snapshot checker19tests passed;338files and41deletion records restored/compared, modes/refs/metadata verified.
 - Full legacy restoration checker7tests passed, including sanitized truncated-archive and missing-path failures. Exact-original recovery and actual ephemeral Codex legacy discovery verified; temporary fixtures removed.
 - Git ownership helper13actualGitfixtures passed, including concurrent commit serialization, nested default protection, dirty/foreign/symlink denial and cleanup repair.
@@ -21,3 +21,7 @@ The retired workflow's original115/120passing tests (5failures) are preserved as
 Concurrent adoption/commit-recovery additions to the shared Git helper are excluded from this migration review. The staged helper baseline, rather than those additions, is the verified implementation.
 
 Final exact-index verification copied only the reviewed scripts and three test modules into a temporary tree: 39/39 Python tests passed. Foreign adoption/recovery modules and tests were excluded. The temporary tree was removed; the actual output is in `exact-staged-tests.log` in the private archive.
+
+Release-time Codex 0.162 verification: the native plugin read endpoint reports 27 enabled namespaced skills, including `mattpocock-skills:retro`, `mattpocock-skills:pr` and `mattpocock-skills:implement-spec`. Bare `$retro` returned unavailable; a separate actual `$mattpocock-skills:retro` invocation selected the installed cache source successfully. This supersedes the old shorthand for current invocation guidance. Raw RPC/CLI events are private release evidence.
+
+Release review removed adoption-only documentation from the candidate because its implementation belongs to the other task and is uncommitted. Restoration now imports its own sibling snapshot helper, with a RED/GREEN regression proving it cannot borrow the live checkout helper.

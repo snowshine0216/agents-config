@@ -2,6 +2,10 @@
 
 Use this document when choosing a development route or deciding whether a previous approval covers the next action. The Matt plugin is the active feature workflow. The migration verified version 1.3.1 at `b0618bc436ad893b3c5e84e55fba86586d34a404`; check the current installed version in the runtime inventory or native CLI after updates. Keep the plugin pristine. This policy supplies the local authority, worktree, and completion boundaries around it.
 
+## Invocation names
+
+The short names in this policy identify workflows. In Codex 0.162, plugin entries are qualified: use `$mattpocock-skills:retro`, `$mattpocock-skills:to-spec`, `$mattpocock-skills:to-tickets`, `$mattpocock-skills:implement-spec`, and `$mattpocock-skills:implement`. Local Ship remains `$ship`. `/skills` is the Codex CLI selector; a standalone `/retro` slash command is not the verified Codex entry. The release check selected qualified Retro from its actual catalog; bare `$retro` was unavailable. Native plugin files remain pristine.
+
 ## Route
 
 | Situation | Route and output |

@@ -42,5 +42,16 @@
     "failed": 0,
     "log": "/Users/snow/.agents-archive/2026-10-09-matt-single-route/exact-staged-tests.log",
     "foreignAdoptionExcluded": true
+  },
+  "releaseVerification": {
+    "codexVersion": "0.162.0",
+    "pythonTests": 40,
+    "historicalNodeTests": 3,
+    "restorationProfile": "exactOriginal",
+    "qualifiedRetroInvocation": "mattpocock-skills:retro",
+    "qualifiedRetroSelected": true,
+    "bareRetroAvailable": false,
+    "nativePluginPromotedSkills": 27,
+    "foreignAdoptionExcluded": true
   }
 }

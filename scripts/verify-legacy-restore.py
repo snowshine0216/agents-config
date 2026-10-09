@@ -18,7 +18,7 @@ import zlib
 from urllib.parse import unquote
 
 
-SNAPSHOT_HELPER = Path("/Users/snow/.agents/scripts/snapshot_archive.py")
+SNAPSHOT_HELPER = Path(__file__).with_name("snapshot_archive.py")
 MARKDOWN_LINK = re.compile(r"(?<!!)\[[^]]*\]\(([^)]+)\)")
 MARKDOWN_REFERENCE = re.compile(r"(?m)^\s*\[[^]]+\]:\s*(\S+)")
 
