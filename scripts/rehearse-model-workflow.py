@@ -18,6 +18,12 @@ from model_routing.runtime import child_threads, find_rollout, find_child_rollou
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def audit_command(home, record, checkout, output):
+    return [sys.executable, "-B", str(ROOT / "scripts/matt_model_routing.py"),
+            "--codex-home", str(home), "audit", str(record),
+            "--checkout", str(checkout), "--output", str(output)]
+
+
 def run(home, output, workflow):
     output.mkdir(parents=True, exist_ok=True, mode=0o700)
     issues, children = [], []
@@ -64,9 +70,8 @@ def run(home, output, workflow):
         if not record.exists():
             issues.append("missing native workflow routing record")
         else:
-            audit = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/matt_model_routing.py"),
-                                    "audit", str(record), "--checkout", str(root),
-                                    "--output", str(output / "audit.json")], text=True, capture_output=True)
+            audit = subprocess.run(audit_command(home, record, root, output / "audit.json"),
+                                   text=True, capture_output=True)
             if audit.returncode:
                 issues.append("native workflow routing audit failed")
         if sum(c["role"].startswith("matt_reviewer") for c in children) < 2:
