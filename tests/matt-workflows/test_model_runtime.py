@@ -1,0 +1,137 @@
+"""Native runtime provenance and Git completion evidence boundaries."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from model_routing.runtime import observe_rollout, resolve_runtime
+from model_routing.git_evidence import check_git_evidence
+from model_routing.assignment import coordinator_assignment
+from matt_ownership import identity, save_record
+
+class RuntimeTests(unittest.TestCase):
+    def test_coordinator_assignment_reads_registered_identity_and_rejects_foreign_owner(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            subprocess.run(["git", "init", "-q", "-b", "codex/fixture", temporary], check=True)
+            _, common = identity(root)
+            record = {"schema": 1, "run_id": "fixture", "owner": "owner", "checkout": str(root.resolve()),
+                      "common": str(common), "integration": "codex/fixture", "state": "active", "workers": {},
+                      "mode": "adopted-coordinator", "adoption": {"created_at": "2026-10-09T00:00:00+00:00",
+                                                                 "approval_ref": "fixture-approval"}}
+            save_record(common, "fixture", record)
+            pointer = {"checkout": temporary, "owner": "owner", "run_id": "fixture"}
+            value = coordinator_assignment(pointer)
+            self.assertEqual(value["source"]["kind"], "matt-owned-adoption")
+            with self.assertRaises(ValueError):
+                coordinator_assignment({**pointer, "owner": "foreign"})
+            record["state"] = "closed"
+            save_record(common, "fixture", record)
+            with self.assertRaises(ValueError):
+                coordinator_assignment(pointer)
+
+    def test_owned_coordinator_boundary_retains_all_later_turns(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "rollout.jsonl"
+            events = [{"type": "session_meta", "payload": {"id": "root"}},
+                      {"type": "turn_context", "timestamp": "2026-09-30T00:00:00Z", "payload": {
+                       "turn_id": "historical", "model": "gpt-5.6-sol", "effort": "high", "cwd": temporary}},
+                      {"type": "turn_context", "timestamp": "2026-10-09T00:00:00Z", "payload": {
+                       "turn_id": "assigned-1", "model": "gpt-6.1-sol", "effort": "high", "cwd": temporary}},
+                      {"type": "turn_context", "timestamp": "2026-10-09T00:01:00Z", "payload": {
+                       "turn_id": "assigned-2", "model": "gpt-6-luna", "effort": "high", "cwd": temporary}}]
+            path.write_text("\n".join(json.dumps(e) for e in events))
+            assignment = {"since": 1791504000.0, "checkout": temporary}
+            observed = observe_rollout(path, Path(temporary), "root", assignment=assignment)
+            self.assertEqual([t["turn_id"] for t in observed["turns"]], ["assigned-1", "assigned-2"])
+            self.assertEqual(observed["source"]["historical_turns"][0]["turn_id"], "historical")
+            with self.assertRaises(ValueError):
+                observe_rollout(path, Path(temporary), "root", assignment={**assignment, "checkout": "/foreign"})
+
+    def test_completion_ignores_caller_subset_and_uses_native_intervals(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "rollout.jsonl"
+            events = [{"type": "session_meta", "payload": {"id": "child", "timestamp": "2026-10-09T00:00:00Z"}},
+                      {"type": "turn_context", "payload": {"turn_id": "bad", "model": "gpt-6-luna", "effort": "high"}},
+                      {"type": "turn_context", "payload": {"turn_id": "good", "model": "gpt-6.1-sol", "effort": "high"}},
+                      {"type": "event_msg", "timestamp": "2026-10-09T00:01:00Z", "payload": {"type": "task_complete"}}]
+            path.write_text("\n".join(json.dumps(e) for e in events))
+            task = {"runtime": {"rollout": str(path), "thread_id": "child", "turn_ids": ["good"]},
+                    "started_at": 0, "finished_at": 1}
+            result = resolve_runtime({"tasks": [task]}, Path(temporary))["tasks"][0]
+            self.assertEqual(len(result["runtime"]["turns"]), 2)
+            self.assertEqual(result["finished_at"] - result["started_at"], 60)
+
+    def test_bounded_fork_preserves_parent_provenance_and_reads_only_child_turns(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "fork.jsonl"
+            events = [{"type": "session_meta", "payload": {"id": "child",
+                       "subagent_history_start_ordinal": 3, "source": {"subagent": {"thread_spawn": {
+                       "parent_thread_id": "parent", "depth": 1}}}}},
+                      {"type": "session_meta", "payload": {"id": "parent"}},
+                      {"type": "turn_context", "payload": {"turn_id": "inherited", "model": "gpt-6-luna", "effort": "low"}},
+                      {"type": "turn_context", "payload": {"turn_id": "own", "model": "gpt-6.1-sol", "effort": "high"}}]
+            path.write_text("\n".join(json.dumps(e) for e in events))
+            observed = observe_rollout(path, Path(temporary), "child")
+            self.assertEqual([t["turn_id"] for t in observed["turns"]], ["own"])
+            self.assertEqual(observed["source"]["inherited_session_ids"], ["parent"])
+            with self.assertRaises(ValueError):
+                observe_rollout(path, Path(temporary), "child", ["inherited"])
+            events[0]["payload"]["subagent_history_start_ordinal"] = 1
+            path.write_text("\n".join(json.dumps(e) for e in events))
+            with self.assertRaises(ValueError):
+                observe_rollout(path, Path(temporary), "child")
+
+    def test_reads_runtime_metadata_without_trusting_worker_report(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "rollout.jsonl"
+            events = [{"type": "session_meta", "payload": {"id": "actual"}},
+                      {"type": "turn_context", "payload": {"turn_id": "t1", "model": "gpt-6-luna",
+                       "effort": "high", "cwd": "/owned"}}]
+            path.write_text("\n".join(json.dumps(e) for e in events))
+            observed = observe_rollout(path, Path(temporary), "actual")
+            self.assertEqual(observed["turns"][0]["model"], "gpt-6-luna")
+            with self.assertRaises(ValueError):
+                observe_rollout(path, Path(temporary), "claimed")
+            (Path(temporary) / "elsewhere").mkdir()
+            with self.assertRaises(ValueError):
+                observe_rollout(path, Path(temporary) / "elsewhere", "actual")
+
+
+class GitEvidenceTests(unittest.TestCase):
+    def test_missing_and_unintegrated_commit_cannot_complete(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+            git("init", "-q", "-b", "codex/fixture")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            (root / "file").write_text("base")
+            git("add", "file"); git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD")
+            git("switch", "-qc", "codex/worker")
+            (root / "file").write_text("worker")
+            git("add", "file"); git("commit", "-qm", "worker")
+            worker = git("rev-parse", "HEAD")
+            git("switch", "-q", "codex/fixture")
+            (root / "other").write_text("candidate")
+            git("add", "other"); git("commit", "-qm", "candidate")
+            candidate = git("rev-parse", "HEAD")
+            record = {"candidate": candidate, "review_base": base, "tasks": [
+                {"id": "T1", "kind": "implementation", "status": "complete", "commit": "0" * 40}]}
+            self.assertIn("T1: MISSING_COMMIT_OBJECT", check_git_evidence(root, record))
+            record["tasks"][0]["commit"] = worker
+            self.assertIn("T1: WORKER_COMMIT_NOT_INTEGRATED", check_git_evidence(root, record))
+            git("cherry-pick", worker)
+            record["candidate"] = git("rev-parse", "HEAD")
+            record["tasks"][0].update(integrated_commit=record["candidate"], integration_reason="fixture cherry-pick")
+            self.assertEqual(check_git_evidence(root, record), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -51,7 +51,8 @@
       },
       "started_at": null,
       "finished_at": null,
-      "review_result": "pending"
+      "review_result": "pending",
+      "base_revision": "replace-with-fixed-merge-base-full-sha"
     },
     {
       "id": "spec",
@@ -67,7 +68,10 @@
       },
       "started_at": null,
       "finished_at": null,
-      "review_result": "pending"
+      "review_result": "pending",
+      "base_revision": "replace-with-fixed-merge-base-full-sha"
     }
-  ]
+  ],
+  "review_base": "replace-with-fixed-merge-base-full-sha",
+  "integration_checkout": "/absolute/integration/checkout"
 }

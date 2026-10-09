@@ -70,6 +70,10 @@ def rehearse(home, output, roles):
                                                               if k not in {"message", "prompt"}}, "runtime": runtime})
         missing = set(roles) - {item["role"] for item in observed}
         issues += [f"missing role: {role}" for role in sorted(missing)]
+        if "matt_reviewer" in roles and not any(item["role"] == "matt_reviewer"
+                and item["requested_spawn"].get("model") == "gpt-6-luna"
+                and item["requested_spawn"].get("reasoning_effort") == "low" for item in observed):
+            issues.append("missing deliberate precedence conflict")
     receipt = {"status": "failed" if issues or result.returncode else "verified",
                "issues": issues, "codex_exit_code": result.returncode,
                "parent_thread": thread_id, "children": observed,

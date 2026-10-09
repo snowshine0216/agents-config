@@ -12,6 +12,7 @@ from model_routing.audit import audit_run
 from model_routing.install import AGENT_DEFAULTS, ROOT_DEFAULTS, install
 from model_routing.policy import check_agents, load_policy, select_agent
 from model_routing.runtime import observe_rollout, resolve_runtime
+from model_routing.git_evidence import check_git_evidence
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,9 +75,7 @@ def execute(args):
     record = json.loads(args.record.read_text())
     resolved = resolve_runtime(record, args.codex_home / "sessions")
     issues = audit_run(policy, resolved)
-    head = subprocess.check_output(["git", "-C", str(args.checkout), "rev-parse", "HEAD"], text=True).strip()
-    if head != record.get("candidate"):
-        issues.append("CANDIDATE_HEAD_MISMATCH")
+    issues += check_git_evidence(args.checkout, record)
     receipt = {"status": "failed" if issues else "verified", "issues": issues,
                "run_id": record.get("run_id"), "candidate": record.get("candidate"),
                "observed": resolved, "meaning": "local compliance check, not a security boundary"}

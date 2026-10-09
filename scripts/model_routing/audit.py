@@ -21,7 +21,8 @@ def runtime_issues(label, observed, models, efforts, checkout=None):
     return sorted(set(issues))
 
 
-def task_issues(policy, task, candidate):
+def task_issues(policy, task, record):
+    candidate = record.get("candidate")
     label = task.get("id", "unnamed")
     role = policy["roles"].get(task.get("agent"))
     if not role or task.get("kind") not in role["kinds"]:
@@ -40,6 +41,10 @@ def task_issues(policy, task, candidate):
         issues.append(f"{label}: STALE_REVIEW")
     if task["kind"] == "review" and task.get("review_result") != "passed":
         issues.append(f"{label}: UNRESOLVED_REVIEW")
+    if task["kind"] == "review" and task.get("base_revision") != record.get("review_base"):
+        issues.append(f"{label}: REVIEW_BASE_MISMATCH")
+    if task["kind"] == "integration" and (not task.get("checkout") or task.get("checkout") != record.get("integration_checkout")):
+        issues.append(f"{label}: MISSING_INTEGRATION_CHECKOUT")
     if task["kind"] == "implementation":
         if not task.get("checkout") or (not superseded and not SHA.fullmatch(task.get("commit", ""))):
             issues.append(f"{label}: MISSING_CHECKOUT_OR_COMMIT")
@@ -66,10 +71,13 @@ def concurrency_issues(tasks, policy):
                 or not math.isfinite(start) or not math.isfinite(end) or end <= start):
             return ["INVALID_TASK_INTERVAL"]
         intervals.extend([(start, 1, task["kind"]), (end, -1, task["kind"])])
-    active = workers = 0
+    active = workers = mergers = 0
     for _, delta, kind in sorted(intervals):
         active += delta
         workers += delta if kind == "implementation" else 0
+        mergers += delta if kind == "integration" else 0
+        if mergers > 1:
+            return ["CONCURRENT_INTEGRATION"]
         if active > policy["max_children"] or workers > policy["max_workers"]:
             return ["CONCURRENCY_EXCEEDED"]
     return []
@@ -81,6 +89,8 @@ def audit_run(policy, record):
         return ["INVALID_RUN"]
     candidate = record.get("candidate", "")
     issues = [] if SHA.fullmatch(candidate) else ["INVALID_CANDIDATE"]
+    if not SHA.fullmatch(record.get("review_base", "")) or record.get("review_base") == candidate:
+        issues.append("MISSING_FIXED_REVIEW_BASE")
     models = {"gpt-6.1-sol", "gpt-6-luna"} if workflow == "implement" else {"gpt-6.1-sol"}
     issues += runtime_issues("coordinator", record.get("coordinator"), models, {"medium", "high", "xhigh"})
     if record.get("tested_revision") != candidate or not passed_checks(record.get("integration_checks")):
@@ -97,7 +107,7 @@ def audit_run(policy, record):
     if len(set(threads)) != len(threads) or (record.get("coordinator") or {}).get("thread_id") in threads:
         issues.append("REVIEW_THREADS_NOT_INDEPENDENT")
     for task in tasks:
-        issues += task_issues(policy, task, candidate)
+        issues += task_issues(policy, task, record)
     if workflow == "implement-spec":
         expected = record.get("expected_tickets")
         if not isinstance(expected, list) or not expected or len(set(expected)) != len(expected):

@@ -11,11 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from model_routing.policy import load_policy, select_agent
 from model_routing.install import merge_defaults, install
 from model_routing.audit import audit_run
-from model_routing.runtime import observe_rollout
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / "codex" / "model-routing.json"
 SHA = "a" * 40
+BASE = "b" * 40
 
 
 def observation(model="gpt-6.1-sol", effort="high", cwd="/owned", thread="thread"):
@@ -25,7 +25,7 @@ def observation(model="gpt-6.1-sol", effort="high", cwd="/owned", thread="thread
 
 def review(axis):
     return {"id": axis, "kind": "review", "axis": axis, "agent": "matt_reviewer",
-            "reason": "required independent review", "revision": SHA,
+            "reason": "required independent review", "revision": SHA, "base_revision": BASE,
             "review_result": "passed",
             "runtime": observation(thread=axis), "status": "complete", "started_at": 10, "finished_at": 20}
 
@@ -33,6 +33,7 @@ def review(axis):
 def run_record(workflow="ship"):
     axes = ["standards", "spec", "adversarial"] if workflow == "ship" else ["standards", "spec"]
     record = {"schema": 1, "run_id": "fixture", "workflow": workflow, "candidate": SHA,
+            "review_base": BASE, "integration_checkout": "/owned",
             "coordinator": observation(), "tested_revision": SHA,
             "integration_checks": [{"command": "tests", "result": "passed"}],
             "tasks": [review(axis) for axis in axes]}
@@ -138,6 +139,18 @@ class AuditTests(unittest.TestCase):
         record["coordinator"] = observation("gpt-6-luna")
         self.assertEqual(audit_run(self.policy, record), [])
 
+    def test_review_base_and_serialized_integration_are_required(self):
+        record = run_record("implement-spec")
+        record["tasks"][0]["base_revision"] = SHA
+        self.assertIn("standards: REVIEW_BASE_MISMATCH", audit_run(self.policy, record))
+        merger = {"id": "merge-1", "kind": "integration", "agent": "matt_merger",
+                  "reason": "integrate", "status": "complete", "runtime": observation(effort="medium"),
+                  "started_at": 3, "finished_at": 4}
+        record["tasks"] += [merger, {**merger, "id": "merge-2"}]
+        issues = audit_run(self.policy, record)
+        self.assertIn("merge-1: MISSING_INTEGRATION_CHECKOUT", issues)
+        self.assertIn("CONCURRENT_INTEGRATION", issues)
+
     def test_escalation_preserves_failed_attempt_without_claiming_it_complete(self):
         record = run_record("implement-spec")
         completed = record["tasks"][-1]
@@ -148,41 +161,6 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(audit_run(self.policy, record), [])
 
 
-class RuntimeTests(unittest.TestCase):
-    def test_bounded_fork_preserves_parent_provenance_and_reads_only_child_turns(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "fork.jsonl"
-            events = [{"type": "session_meta", "payload": {"id": "child",
-                       "subagent_history_start_ordinal": 3, "source": {"subagent": {"thread_spawn": {
-                       "parent_thread_id": "parent", "depth": 1}}}}},
-                      {"type": "session_meta", "payload": {"id": "parent"}},
-                      {"type": "turn_context", "payload": {"turn_id": "inherited", "model": "gpt-6-luna", "effort": "low"}},
-                      {"type": "turn_context", "payload": {"turn_id": "own", "model": "gpt-6.1-sol", "effort": "high"}}]
-            path.write_text("\n".join(json.dumps(e) for e in events))
-            observed = observe_rollout(path, Path(temporary), "child")
-            self.assertEqual([t["turn_id"] for t in observed["turns"]], ["own"])
-            self.assertEqual(observed["source"]["inherited_session_ids"], ["parent"])
-            with self.assertRaises(ValueError):
-                observe_rollout(path, Path(temporary), "child", ["inherited"])
-            events[0]["payload"]["subagent_history_start_ordinal"] = 1
-            path.write_text("\n".join(json.dumps(e) for e in events))
-            with self.assertRaises(ValueError):
-                observe_rollout(path, Path(temporary), "child")
-
-    def test_reads_runtime_metadata_without_trusting_worker_report(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "rollout.jsonl"
-            events = [{"type": "session_meta", "payload": {"id": "actual"}},
-                      {"type": "turn_context", "payload": {"turn_id": "t1", "model": "gpt-6-luna",
-                       "effort": "high", "cwd": "/owned"}}]
-            path.write_text("\n".join(json.dumps(e) for e in events))
-            observed = observe_rollout(path, Path(temporary), "actual")
-            self.assertEqual(observed["turns"][0]["model"], "gpt-6-luna")
-            with self.assertRaises(ValueError):
-                observe_rollout(path, Path(temporary), "claimed")
-            (Path(temporary) / "elsewhere").mkdir()
-            with self.assertRaises(ValueError):
-                observe_rollout(path, Path(temporary) / "elsewhere", "actual")
 
 
 if __name__ == "__main__":

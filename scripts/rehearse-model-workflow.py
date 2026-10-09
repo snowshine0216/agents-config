@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -29,7 +30,8 @@ def run(home, output, workflow):
                    "-c", "sandbox_workspace_write.writable_roots=" + json.dumps([str(output)]), "-"]
         with (output / "events.jsonl").open("w") as events, (output / "stderr.log").open("w") as stderr:
             result = subprocess.run(command, input=workflow_prompt(root, output, workflow), text=True,
-                                    stdout=events, stderr=stderr, timeout=900)
+                                    stdout=events, stderr=stderr, timeout=900,
+                                    env={**os.environ, "CODEX_HOME": str(home), "PYTHONDONTWRITEBYTECODE": "1"})
         events = [json.loads(line) for line in (output / "events.jsonl").read_text().splitlines()]
         parent_id = next(e["thread_id"] for e in events if e.get("type") == "thread.started")
         parent = find_rollout(home, parent_id)
