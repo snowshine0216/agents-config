@@ -147,14 +147,25 @@ def epoch(value):
 
 
 def resolve_runtime(record, runtime_root):
+    coordinator_pointer = record.get("coordinator") or {}
+    assignment = coordinator_assignment(coordinator_pointer["owned_run"]) if coordinator_pointer.get("owned_run") else None
+
     def resolve(task, coordinator=False):
         pointer = task.get("runtime")
         if not pointer or not pointer.get("rollout"):
             return {**task, "runtime": None}
-        assignment = coordinator_assignment(pointer["owned_run"]) if coordinator and pointer.get("owned_run") else None
+        inline = (record.get("workflow") == "implement" and task.get("kind") == "implementation"
+                  and task.get("commit") == record.get("candidate")
+                  and pointer.get("thread_id") == coordinator_pointer.get("thread_id")
+                  and pointer.get("rollout") and coordinator_pointer.get("rollout")
+                  and Path(pointer["rollout"]).resolve() == Path(coordinator_pointer["rollout"]).resolve()
+                  and assignment and task.get("checkout")
+                  and Path(task["checkout"]).resolve() == Path(assignment["checkout"]).resolve())
+        if not coordinator and pointer.get("owned_run"):
+            raise ValueError("task assignment must come from the authenticated coordinator")
         failed = task.get("kind") == "implementation" and task.get("status") == "superseded"
         observed = observe_rollout(pointer["rollout"], runtime_root, pointer["thread_id"],
-                                   assignment=assignment, allow_failure=failed)
+                                   assignment=assignment if coordinator or inline else None, allow_failure=failed)
         return {**task, "runtime": observed, "started_at": observed["started_at"],
                 "finished_at": observed["finished_at"]}
 

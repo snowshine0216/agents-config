@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from model_routing.runtime import observe_rollout, resolve_runtime
@@ -13,6 +14,31 @@ from model_routing.assignment import coordinator_assignment
 from matt_ownership import identity, save_record
 
 class RuntimeTests(unittest.TestCase):
+    def test_same_thread_inline_work_inherits_only_authenticated_coordinator_scope(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "rollout.jsonl"
+            events = [{"type": "session_meta", "payload": {"id": "root"}},
+                      {"type": "turn_context", "timestamp": "2026-09-30T00:00:00Z", "payload": {
+                       "turn_id": "old", "model": "gpt-5.6-sol", "effort": "high", "cwd": temporary}},
+                      {"type": "event_msg", "timestamp": "2026-09-30T00:01:00Z", "payload": {"type": "task_complete", "turn_id": "old"}},
+                      {"type": "turn_context", "timestamp": "2026-10-09T00:00:00Z", "payload": {
+                       "turn_id": "assigned", "model": "gpt-6.1-sol", "effort": "high", "cwd": temporary}}]
+            path.write_text("\n".join(json.dumps(e) for e in events))
+            pointer = {"thread_id": "root", "rollout": str(path)}
+            assignment = {"since": 1791504000.0, "checkout": temporary}
+            task = {"kind": "implementation", "commit": "a" * 40, "checkout": temporary, "runtime": pointer}
+            record = {"workflow": "implement", "candidate": "a" * 40,
+                      "coordinator": {**pointer, "owned_run": {"run_id": "authenticated"}}, "tasks": [task]}
+            with patch("model_routing.runtime.coordinator_assignment", return_value=assignment):
+                result = resolve_runtime(record, Path(temporary))
+                self.assertEqual([t["model"] for t in result["tasks"][0]["runtime"]["turns"]], ["gpt-6.1-sol"])
+                record["tasks"][0] = {**task, "checkout": "/foreign"}
+                result = resolve_runtime(record, Path(temporary))
+                self.assertEqual(len(result["tasks"][0]["runtime"]["turns"]), 2)
+                record["tasks"][0] = {**task, "runtime": {**pointer, "owned_run": {"run_id": "alternate"}}}
+                with self.assertRaises(ValueError):
+                    resolve_runtime(record, Path(temporary))
+
     def test_coordinator_assignment_reads_registered_identity_and_rejects_foreign_owner(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
