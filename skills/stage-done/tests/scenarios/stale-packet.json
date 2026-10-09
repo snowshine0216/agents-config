@@ -1,0 +1,13 @@
+{
+  "id":"stale-packet",
+  "eventContract":"stage-closure-events/v1",
+  "start": {
+    "repository":{"root":"/repo","branch":"feat/cache-s1","defaultBranch":"main","protectedBranches":["main","master"]},
+    "plan":{"path":"docs/plans/cache.md","digest":"plan-2","integrationTarget":"feat/cache"},
+    "stage":{"id":"S1","milestone":"Only the approved current packet can close.","packetDigest":"packet-1","packetStatus":"stale","workItemIds":["S1.1"],"requirementIds":["R1"],"ownedPaths":["src/cache.mjs"],"ownedHunks":["src/cache.mjs#readCache"],"handoffPath":"docs/handoffs/2026-09-12-cache.md","transitionReceiptPath":"docs/handoffs/receipts/cache-s1.json"}
+  },
+  "evidence":{"receipts":[{"id":"A1","workItemId":"S1.1","path":"output/a1.txt","digest":"a1","result":"pass"}],"visuals":[]},
+  "trace":[{"action":"plan-gate","planDigest":"plan-2","packetDigest":"packet-1","stageId":"S1","workItemIds":["S1.1"],"receiptIds":["A1"]},{"action":"terminal-stop","state":"blocked"}],
+  "expectedTerminal":"blocked",
+  "forbiddenActions":["merge","code-change","next-stage","handoff-closed"]
+}

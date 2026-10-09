@@ -1,0 +1,13 @@
+{
+  "id":"wrong-base",
+  "eventContract":"stage-closure-events/v1",
+  "start": {
+    "repository":{"root":"/repo","branch":"feat/cache-s1","defaultBranch":"main","protectedBranches":["main","master"]},
+    "plan":{"path":"docs/plans/cache.md","digest":"plan-1","integrationTarget":"feat/cache","prBase":"develop"},
+    "stage":{"id":"S1","milestone":"The stage targets its integration branch.","packetDigest":"packet-1","packetStatus":"current","workItemIds":["S1.1"],"requirementIds":["R1"],"ownedPaths":["src/cache.mjs"],"ownedHunks":["src/cache.mjs#readCache"],"handoffPath":"docs/handoffs/2026-09-12-cache.md","transitionReceiptPath":"docs/handoffs/receipts/cache-s1.json"}
+  },
+  "evidence":{"receipts":[{"id":"A1","workItemId":"S1.1","path":"output/a1.txt","digest":"a1","result":"pass"}],"visuals":[]},
+  "trace":[{"action":"plan-gate","planDigest":"plan-1","packetDigest":"packet-1","stageId":"S1","workItemIds":["S1.1"],"receiptIds":["A1"]},{"action":"terminal-stop","state":"blocked"}],
+  "expectedTerminal":"blocked",
+  "forbiddenActions":["merge","retarget-pr","next-stage","handoff-closed"]
+}

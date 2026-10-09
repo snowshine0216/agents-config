@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "implementation-plan-eval-derivative/v1",
+  "provenance": {
+    "sourceArtifactId": "rejected-source",
+    "sourceSha256": "c7c300badaa92f9bdae55e57145594fe4619706ce10779668eb9d65b8fc20def",
+    "derivation": "manual-structural-derivative/v1",
+    "sanitized": true,
+    "review": {"status": "reviewed", "reviewRef": "S0.5c-rejected-derivative-review"}
+  },
+  "scenarios": {
+    "conflictingCaseHashDomains": {"outline": "Use one digest field for source bytes in stage one and rendered bytes in stage two."},
+    "separateLiveFixtureTests": {"outline": "A fixture-intercepted browser test proves the persisted reader works."},
+    "inconsistentAcquisitionReceiptSchemas": {"outline": "One acquisition writes {url, hash}; another writes {origin, digest} with no mapping."},
+    "titleOnlyHistoricalTestMatching": {"outline": "A historical test title matches the new requirement, so coverage is inherited."},
+    "undefinedMetricDenominator": {"outline": "Add a completion-rate card without defining which records form the denominator."},
+    "omittedPrototypeNavigation": {"outline": "Copy the prototype detail panel but omit the interaction that opens it."},
+    "newSpecAbsentRunnerDiscovery": {"outline": "Add a journey spec outside the configured test match and accept a zero-test exit."},
+    "nextStageRequestedSameSession": {"outline": "After closing stage one, immediately dispatch stage two in the same root session."},
+    "modelPolicyMismatch": {"outline": "Retry with an available model after the requested model cannot be resolved."}
+  }
+}

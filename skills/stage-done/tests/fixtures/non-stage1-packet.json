@@ -1,0 +1,17 @@
+{
+  "schema": "desk-stage-packet/v9",
+  "packetCore": {
+    "stageBranch": "feature/mars-orbit-s8",
+    "integrationTarget": "integration/mars-orbit",
+    "candidateSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "frozenIntegrationSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "gateHook": {
+      "argv": ["python", "tools/run_gate.py", "--packet", "plans/mars-orbit/packet-v9.json"],
+      "cwd": "/workspace/mars-orbit"
+    },
+    "pr": {
+      "head": "feature/mars-orbit-s8",
+      "base": "integration/mars-orbit"
+    }
+  }
+}

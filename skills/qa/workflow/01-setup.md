@@ -1,83 +1,51 @@
 # Phase 1: Setup
 
-## Load browser tools
+## Install the task-local QA runner
 
-These tools are deferred. Call ToolSearch to make them callable:
+Read and use the required `playwright` sub-skill. Run every QA terminal call with the target repository root as its working directory.
 
-```
-ToolSearch({
-  query: "select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__javascript_tool,mcp__claude-in-chrome__read_console_messages,mcp__claude-in-chrome__read_network_requests",
-  max_results: 9
-})
-```
+Copy the bundled runner beside the evidence directory so every later terminal call can re-resolve the Playwright wrapper, named session, repository root, and artifact location independently:
 
-Load `gif_creator` additionally if you expect to record a multi-step interaction.
-
-## Check existing tabs
-
-```
-mcp__claude-in-chrome__tabs_context_mcp({})
+```bash
+mkdir -p output/playwright
+qa_run_dir="$(mktemp -d output/playwright/qa-run-XXXXXX)"
+install -m 700 "<absolute qa skill path>/scripts/qa_playwright.sh" "$qa_run_dir/qa-cli"
+printf 'QA runner: %s/qa-cli\n' "$qa_run_dir"
+"$qa_run_dir/qa-cli" --help
+"$qa_run_dir/qa-cli" --qa-evidence-dir
 ```
 
-This returns the user's current Chrome tabs. Use it to:
-- Avoid creating a duplicate tab on a URL the user already has open
-- Find an authenticated session you can reuse instead of asking the user to log in again
+Replace `<absolute qa skill path>` with the directory containing the loaded QA `SKILL.md` before running the block. If the runner exits nonzero, stop and follow its prerequisite message; do not switch browser drivers.
 
-**Never reuse a tab from a previous session without confirming.** Tab IDs are per-session.
+Record the printed runner and absolute evidence paths. Substitute the exact runner path for `<qa-runner-path>` in every later command. The unique runner directory prevents concurrent runs, worktrees, branches, and clones from sharing browser state or stale evidence. The runner also rejects non-Git working directories and does not depend on shell variables or functions surviving between terminal calls.
 
 ## Determine the test URL
 
-Priority order:
+Use this priority:
 
-1. **User provided URL** — use it directly.
-2. **Local dev server running** — check `localhost:3000`, `localhost:5173`, `localhost:8000`, `localhost:8080`. If any returns 200, ask user which.
-3. **Recent deploy URL** in CHANGELOG, README, or .env.example — extract and confirm with user.
-4. **No URL discoverable** — ask:
+1. Use a URL supplied by the user.
+2. Probe likely local ports such as 3000, 4173, 5173, 8000, and 8080 and use the one clearly associated with the current repository.
+3. Read a staging or preview URL from repository documentation or deployment output.
+4. Ask for the URL only when it cannot be discovered safely.
 
-```
-AskUserQuestion:
-"Which URL should I QA?"
-- A) http://localhost:3000 (or detected port)
-- B) The staging URL — please provide
-- C) The production URL — please provide
-```
+## Open the application
 
-## Create the tab
-
-```
-mcp__claude-in-chrome__tabs_create_mcp({url: "<test URL>"})
+```bash
+"<qa-runner-path>" open "<resolved test URL>" --headed
+"<qa-runner-path>" snapshot
+"<qa-runner-path>" screenshot
 ```
 
-Cache the tab ID — every subsequent browser tool call needs it.
+Replace `<qa-runner-path>` and `<resolved test URL>` before running the block. Keep the named browser session open through all QA phases.
+
+If Playwright reports a relative screenshot path, resolve it under the absolute directory returned by `"<qa-runner-path>" --qa-evidence-dir`. Open that resolved file with the runtime's local-image viewing capability and record concrete observations. A generated screenshot that was not opened and inspected is not visual verification.
 
 ## Pick the tier
 
-If the user said "qa quick" / "qa standard" / "qa exhaustive", honor it. Otherwise ask:
+Honor Quick, Standard, or Exhaustive when specified. Otherwise default to Standard unless the surrounding context clearly calls for a smoke test or release-grade exhaustive pass.
 
-```
-AskUserQuestion:
-"Which tier?"
-- A) Standard — critical + high + medium severity (recommended)
-- B) Quick — critical + high only (faster)
-- C) Exhaustive — all severities incl. cosmetic
-```
+## Track QA state
 
-Default to Standard if no answer.
-
-## Set up state file
-
-For the report at the end, track findings in memory (no file needed — use the agent context). Structure:
-
-```
-{
-  url: "...",
-  tier: "standard",
-  baseline_health: null,  // filled by phase 9 after fixes
-  initial_health: null,   // filled by phase 4 after first pass
-  bugs: [],               // { id, severity, title, repro, fix_commit? }
-  start_time: ISO,
-  end_time: ISO,
-}
-```
+Track the URL, tier, start and end time, initial and final health, and bugs with severity, reproduction steps, evidence paths, status, and fix commit. Also track a successfully inspected visual artifact for every tested viewport and a successful interaction artifact for every primary flow, including all-clean runs.
 
 Continue to [02-authenticate.md](02-authenticate.md).

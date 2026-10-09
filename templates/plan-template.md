@@ -33,15 +33,55 @@
 <!-- Same two-table shape as a stage's verification, below. Automated checks are blocking;
      eyeball checks are the ones only a human can settle. No "should work". -->
 
+### Automated checks (blocking)
+<!-- Runs unattended. Every row must pass or the stage cannot close. The command must be
+     literally runnable — no placeholders, no "run the tests". The pass criterion must be
+     checkable without judgement: an exit code, a count, a status code, a string present. -->
+
+| # | Check | Command | Pass criterion |
+|---|---|---|---|
+| A1 | <what it proves> | `<exact command>` | <exit 0 / 0 failures / HTTP 200 / matches X> |
+
+### Eyeball checks (human, evidence pre-captured)
+<!-- The things a command cannot settle: does it *look* right, read right, feel right.
+     `/stage-done` captures each Evidence artifact before asking you, so you confirm from
+     the artifact rather than going and driving the app yourself.
+     "How to get there" must be reproducible by someone with no context — a URL, a CLI
+     invocation, a file path. "What good looks like" must be specific enough to fail:
+     "no overlap, labels legible at 1280px" not "looks fine". -->
+
+| # | What to look at | How to get there | What "good" looks like | Evidence artifact |
+|---|---|---|---|---|
+| E1 | <the thing> | <URL / command / file> | <specific, falsifiable> | <path the skill writes> |
+
 ---
 
 <!-- ======================= MULTI-STAGE WORK ======================= -->
 
 ## Stages (required for multi-stage work)
 
-**Integration branch:** `<branch>` — the long-lived branch; its worktree survives every stage.
-Stage sub-branches are `<branch>-s1`, `<branch>-s2`, … Each is PR'd into the integration branch
-and closed with `/stage-done`. The integration branch PRs to the base branch once, at the end.
+**Integration branch:** `<branch>` — the long-lived ref. Use one persistent project checkout;
+reuse this one checkout
+for planning, implementation, reviews, stages, and subagents. Switch stage and integration branches
+sequentially in the same checkout, creating
+non-protected stage sub-branches `<branch>-s1`, `<branch>-s2`, … . Each is PR'd into the integration branch and closed with
+`/stage-done`; the integration branch PRs to the base branch once, at the end. Additional persistent worktree
+creation requires explicit owner instruction. A temporary verification worktree is
+only for an existing verified runner and records its path, owner, lifetime, and pre/post
+`git worktree list` inventory on both success and failure, reporting leftovers.
+
+**Packet gate hook:** Record the executable read-only hook as a literal argv array plus its
+cwd, contract path, receipt path, and evidence root. Record the expected result schema, status,
+plan digest, packet digest, and contract digest. Execute the array directly; never infer a command
+or reconstruct a shell string from prose.
+
+Only one repo-wide writer lease may exist. Use the shared
+[writer-lease protocol](../skills/ship/references/writer-lease.md) before writes, index work, or
+branch operations. It atomically acquires the Git common-directory lease and binds a unique token,
+owner, task, checkout, and active-task identity. Immediately before every commit, push, PR, merge,
+branch switch, and first post-switch operation, guard those identities plus the reviewed repository
+status SHA-256. Existing, incomplete, unknown, or mismatched ownership stops mutation. Release only
+the exact matching lease. Parallel agents and verification worktrees remain read-only.
 
 ### Stage <N> — <name>
 

@@ -1,5 +1,9 @@
 # Step 11: CHANGELOG (auto-generate)
 
+## Staged workflow
+
+Run this step in the staged pre-evidence route. Create or edit a changelog only when the active packet requires it and the changelog is an approved owned path. An unowned ordinary-release changelog mutation is skipped. If the milestone requires it but ownership is absent, stop for an approved ownership amendment. Ordinary non-stage shipping continues with the behavior below.
+
 ## Locate the CHANGELOG
 
 ```bash
@@ -18,7 +22,7 @@ If `NEW_VERSION` is empty (user opted out in step 10), skip this step.
 
 ## Read the diff for content
 
-Use `git log <base>..HEAD --pretty='%s%n%b'` to read commit messages. Use `git diff <base>...HEAD --stat` for the file summary.
+Use `git log "origin/$INTEGRATION_TARGET"..HEAD --pretty='%s%n%b'` to read commit messages. Use `git diff "origin/$INTEGRATION_TARGET"...HEAD --stat` for the file summary.
 
 ## Categorize into sections
 

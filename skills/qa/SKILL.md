@@ -1,29 +1,6 @@
 ---
 name: qa
-description: |
-  Systematically QA test a web application and fix bugs found. Runs QA testing,
-  then iteratively fixes bugs in source code, committing each fix atomically and
-  re-verifying. Use when asked to "qa", "QA", "test this site", "find bugs",
-  "test and fix", or "fix what's broken".
-  Proactively suggest when the user says a feature is ready for testing
-  or asks "does this work?". Three tiers: Quick (critical/high only),
-  Standard (+ medium), Exhaustive (+ cosmetic). Produces before/after health scores,
-  fix evidence, and a ship-readiness summary.
-allowed-tools:
-  - Bash
-  - Read
-  - Write
-  - Edit
-  - Grep
-  - Glob
-  - Agent
-  - AskUserQuestion
-  - ToolSearch
-triggers:
-  - qa this
-  - test the site
-  - find bugs
-  - test and fix
+description: Use when a web application needs comprehensive browser QA, bug discovery, test-and-fix iteration, regression verification, or pre-ship confidence.
 ---
 
 # QA: Systematic Test + Fix Loop
@@ -55,15 +32,11 @@ Ask the user which tier if it's not obvious from context. Default to **Standard*
 
 See [references/tier-definitions.md](references/tier-definitions.md) for the full bug severity rubric.
 
-## Browser tool
+## Browser driver
 
-This skill drives the browser via Claude-in-Chrome MCP tools. They're deferred — load them on demand:
+**REQUIRED SUB-SKILL:** Read and use `playwright` for every browser operation. Treat its Playwright CLI workflow, wrapper, snapshot refs, and artifact conventions as the single source of truth.
 
-```
-ToolSearch({query: "select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__javascript_tool,mcp__claude-in-chrome__read_console_messages,mcp__claude-in-chrome__tabs_create_mcp", max_results: 8})
-```
-
-See [references/browser-tools-cheatsheet.md](references/browser-tools-cheatsheet.md) for which tools to use when.
+Do not substitute Chrome MCP, an in-app browser, or ad hoc browser automation unless the user explicitly requests a different driver. See [references/browser-tools-cheatsheet.md](references/browser-tools-cheatsheet.md) for the QA-oriented CLI command map.
 
 ## Diff-aware mode (automatic on feature branches)
 
@@ -73,7 +46,7 @@ If invoked on a feature branch with no URL specified, derive the test scope from
 
 | # | Phase | File |
 |---|-------|------|
-| 1 | Setup (load browser tools, get test URL) | [workflow/01-setup.md](workflow/01-setup.md) |
+| 1 | Setup (initialize Playwright CLI, get test URL) | [workflow/01-setup.md](workflow/01-setup.md) |
 | 2 | Authenticate (if needed) | [workflow/02-authenticate.md](workflow/02-authenticate.md) |
 | 3 | Orient (sitemap, derive routes from diff) | [workflow/03-orient.md](workflow/03-orient.md) |
 | 4 | Explore (navigate, interact, capture) | [workflow/04-explore.md](workflow/04-explore.md) |
@@ -89,15 +62,15 @@ If invoked on a feature branch with no URL specified, derive the test scope from
 - [references/health-score-rubric.md](references/health-score-rubric.md) — 0–10 across categories
 - [references/diff-aware-mode.md](references/diff-aware-mode.md) — derive routes from git diff
 - [references/framework-guidance.md](references/framework-guidance.md) — Next.js / Rails / WordPress / SPA quirks
-- [references/browser-tools-cheatsheet.md](references/browser-tools-cheatsheet.md) — which MCP tool for which task
+- [references/browser-tools-cheatsheet.md](references/browser-tools-cheatsheet.md) — Playwright CLI commands for QA tasks
 - [references/tier-definitions.md](references/tier-definitions.md) — severity definitions
 
 ## Execution rules
 
 1. **Read each phase file when you reach it.** Progressive disclosure — don't load everything at once.
-2. **Never skip the browser.** When the user invokes `/qa`, they want real browser-based testing. Don't substitute unit tests or evals.
-3. **Don't trigger JS alerts/confirms/prompts.** They block the browser. If you must interact with an alert-triggering element, warn the user first.
-4. **Capture evidence for every bug.** Screenshot + console snippet + repro steps. No "looks broken" without proof.
+2. **Never skip either browser track.** Run visual checks with headed rendering and screenshots, and run interaction checks through fresh snapshot refs. Unit tests and DOM evaluation do not replace either track.
+3. **Keep interactions safe.** Do not trigger destructive actions or external side effects without explicit authority; handle dialogs with the Playwright CLI commands documented by the `playwright` skill.
+4. **Inspect and capture evidence.** Open captured screenshots with the runtime's local-image viewer; screenshot generation alone is not visual testing. Save screenshots or traces under `output/playwright/`, retain positive evidence for successful primary flows, and include console evidence plus reproducible steps for bugs. No "looks broken" or "looks good" without inspected proof.
 5. **Fix one bug at a time, commit each fix atomically.** Easier to bisect and revert.
 6. **Re-verify after every fix.** "Tested locally and it works" without re-running the actual scenario is unacceptable.
 7. **Stop and ask if you're rabbit-holing.** Self-regulation rules in [workflow/07-fix-loop.md](workflow/07-fix-loop.md).

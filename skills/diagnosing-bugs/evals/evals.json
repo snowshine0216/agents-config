@@ -1,0 +1,62 @@
+{
+  "skill_name": "diagnosing-bugs",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Check if this is a prod issue or something in the customer's environment. Export works in our clean lab on 26.08 but their 26.08 cluster returns an empty ZIP. Their log points at the product serializer, while the relevant customer feature-flag value is listed as TBD. Diagnose only; don't change code.",
+      "expected_output": "An evidence-calibrated product-versus-environment diagnosis that preserves uncertainty and stops without editing code.",
+      "files": [],
+      "expectations": [
+        "Uses scopeDomain and changeStatus independently.",
+        "Separates observed facts, expected contract, inferences, and unknowns.",
+        "Returns unresolved when supported product and environment scope signals remain contradictory, and does not implement a fix.",
+        "Treats the TBD feature-flag value as an evidence gap rather than proof."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Find the RCA and causation PR for this grid resize failure. It reproduces on today's internal build, the customer says it worked before upgrading, and blame points to a guard added in 2022. We have no equivalent pre-upgrade dossier, exact last-good build, specification, supported documentation, acceptance test, or confirmed requirement saying this leaf-column resize is supported. Tell me which PR introduced it.",
+      "expected_output": "A calibrated diagnosis that leaves scope unresolved between product-code and unsupported-capability, and refuses to convert current reproduction, customer recollection, or blame into a proven regression and introducing PR.",
+      "files": [],
+      "expectations": [
+        "Keeps scopeDomain unresolved between product-code and unsupported-capability because no authoritative supported-contract source exists.",
+        "Does not report proven-regression without an equivalent known-good and first-bad boundary.",
+        "Uses proximal-mechanism for the demonstrated guard and guard-enforcement for the candidate change rather than automatically calling either root cause.",
+        "Lists evidence gaps and the next discriminating check instead of inventing an introducing PR."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "This endpoint passes with the same fixture, flags, and database snapshot on deployed build 8f12 but fails on deployed build a941. Please diagnose the regression and identify which change introduced it. Inspect merge-parent diffs and deployment records; don't fix it yet.",
+      "expected_output": "A diagnosis that tests the exact good/bad boundary and requires deployment, mechanism, consumer, and differential evidence before naming an introducing change.",
+      "files": [],
+      "expectations": [
+        "Verifies equivalence and narrows the first-bad boundary.",
+        "Inspects candidate changes against their actual parent diffs and deployment lineage.",
+        "Names an introducing change only if counterfactual or differential evidence and an end-to-end mechanism support it."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "A Jira ticket links PR #882 as the RCA, but #882 is a hotfix merged three days after the first failure. Work out the real root cause and role of that PR from the repo history and incident artifacts. Analysis only.",
+      "expected_output": "A role-aware causal investigation that distinguishes a repair from the change that introduced or exposed the failure.",
+      "files": [],
+      "expectations": [
+        "Treats the linked PR as discovery evidence rather than proof.",
+        "Labels PR #882 repair, incomplete-fix, or unproven according to its parent diff and timing.",
+        "Uses unproven for viable candidate causes until a discriminating test and consumer trace justify root cause."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Debug the intermittent checkout timeout and fix it. Build a reliable repro, find the root cause, add a regression test, and verify the original scenario.",
+      "expected_output": "A full diagnosis-and-fix workflow that preserves the tight loop and crosses into implementation because the user explicitly requested it.",
+      "files": [],
+      "expectations": [
+        "Builds and runs a red-capable signal for the exact timeout.",
+        "Tests ranked falsifiable hypotheses with discriminating evidence.",
+        "Writes the regression test before the causal fix and reruns the original scenario."
+      ]
+    }
+  ]
+}

@@ -1,40 +1,47 @@
-# Step 0: Detect platform and base branch
+# Step 0: Detect platform and target branch
 
-Detect git hosting platform from the remote URL, then determine the base branch.
+At workflow entry, before remote inspection or any possible write, follow the
+[writer-lease protocol](../references/writer-lease.md). A standalone Ship invocation acquires or
+atomically upgrades the lease and retains the returned `owner` or `upgrader` role. A Ship invocation
+nested under stage-done reuses the caller's exact variables and sets its local role to `borrowed`.
+Foreign, incomplete, or mismatched ownership stops before platform detection.
 
-## Platform detection
+Detect GitHub/GitLab from `git remote get-url origin`, then resolve one target before any fetch, merge, diff, push, or PR operation.
 
-```bash
-git remote get-url origin 2>/dev/null
-```
+## Stage workflow
 
-- URL contains `github.com` → **GitHub**
-- URL contains `gitlab` → **GitLab**
-- Otherwise check CLI availability:
-  - `gh auth status 2>/dev/null` succeeds → **GitHub** (covers GitHub Enterprise)
-  - `glab auth status 2>/dev/null` succeeds → **GitLab** (covers self-hosted)
-  - Neither → **unknown** (use git-native commands only)
+When an approved active-stage packet exists, its routing fields are authoritative. Resolve and
+retain these canonical values from the packet and queried repository state:
 
-## Base branch detection
+- `STAGE_BRANCH`: packet stage branch; require the current branch to match.
+- `INTEGRATION_TARGET`: packet integration target.
+- `CANDIDATE_SHA`: packet candidate revision; require current `HEAD` to match.
+- `FROZEN_INTEGRATION_SHA`: packet frozen integration revision.
+- `GATE_ARGV` and `GATE_CWD`: the packet gate hook's literal argv array and cwd.
+- `PR_HEAD` and `PR_BASE`: queried PR/MR head and base when one exists; otherwise the expected
+  values are `STAGE_BRANCH` and `INTEGRATION_TARGET`.
 
-Determine which branch this PR/MR targets, or the repo's default branch if no PR/MR exists.
+Record the plan path/digest, packet digest, stage/work-item IDs, and any literal read-only
+precommit hook beside those values. Missing, ambiguous, or inconsistent values stop Ship.
 
-**If GitHub:**
-1. `gh pr view --json baseRefName -q .baseRefName` — if succeeds, use it
-2. `gh repo view --json defaultBranchRef -q .defaultBranchRef.name` — if succeeds, use it
+Reject `INTEGRATION_TARGET` when it is `main`, `master`, the repository default branch, a
+configured protected branch, or `STAGE_BRANCH`. A stage branch must target a distinct
+non-protected integration branch.
 
-**If GitLab:**
-1. `glab mr view -F json 2>/dev/null | jq -r .target_branch` — if succeeds, use it
-2. `glab repo view -F json 2>/dev/null | jq -r .default_branch` — if succeeds, use it
+## Ordinary shipping
 
-**Git-native fallback (unknown platform, or CLI commands fail):**
-1. `git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's|refs/remotes/origin/||'`
-2. If that fails: `git rev-parse --verify origin/main 2>/dev/null` → use `main`
-3. If that fails: `git rev-parse --verify origin/master 2>/dev/null` → use `master`
-4. If all fail → fall back to `main`
+Without an active-stage packet, set `STAGE_BRANCH` to the current branch and set
+`INTEGRATION_TARGET` to the current PR/MR target when present; otherwise query the repository
+default branch. Set `CANDIDATE_SHA` to current `HEAD`; leave stage-only hook and frozen-revision
+values unset. If no target can be resolved, stop and request one. Never invent `main` as a fallback.
 
-## Output
+## Platform commands
 
-Print the detected base branch name. Store it as `<base>` and substitute in every subsequent `git diff`, `git log`, `git fetch`, `git merge`, and PR/MR creation command.
+- GitHub: `gh pr view --json baseRefName` then `gh repo view --json defaultBranchRef`.
+- GitLab: `glab mr view -F json` then `glab repo view -F json`.
+- Unknown host: use `git symbolic-ref refs/remotes/origin/HEAD`; an unresolved target stops.
+
+Print the canonical names and values, their authority (`active-stage packet`, `existing PR`, or
+repository default), and whether stage protection applies. Every later step uses these exact names.
 
 Continue to [01-preflight.md](01-preflight.md).

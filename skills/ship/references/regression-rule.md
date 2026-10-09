@@ -15,21 +15,12 @@ Failure of any of (1)-(4) means the test is not a regression test for B. It's a 
 
 ## How to verify (1) before claiming the fix is done
 
-```bash
-# Stash the fix
-git stash
-
-# Run the new test
-<test command for just that test>
-# Expected: FAILS
-
-# Restore the fix
-git stash pop
-
-# Run the test again
-<test command>
-# Expected: PASSES
-```
+Use the same recorded temporary baseline worktree as test-failure triage. Capture a fresh
+repository-state digest and require `guard --boundary switch` immediately before the verified
+runner adds and removes the temporary baseline worktree at the resolved `INTEGRATION_TARGET`.
+Record pre/post worktree inventories on success and failure. Run the new test against the baseline
+there and require failure, then run it in the unchanged primary checkout and require a pass. Never
+stash, checkout, or switch the primary checkout for regression verification.
 
 If the test passes on pre-fix code, the test is testing the wrong thing. Rewrite it.
 

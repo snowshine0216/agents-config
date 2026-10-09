@@ -1,5 +1,7 @@
 # Step 9: Adversarial review
 
+For staged work, supply the active packet and exact patch for packet-owned paths and hunks. Preserve foreign work and exclude it from findings; do not inspect an all-diff working-tree projection as if the stage owned it. The ordinary non-stage prompt below retains its full branch-diff scope.
+
 One subagent whose only job is to try to break the change.
 
 ## Dispatch
@@ -15,7 +17,7 @@ Agent({
 Prompt template:
 
 ```
-You are an adversarial reviewer. The diff between origin/<base> and HEAD must merge today. Your job: find the case that breaks it.
+You are an adversarial reviewer. The diff between `origin/$INTEGRATION_TARGET` and `HEAD` must merge today. Your job: find the case that breaks it.
 
 Spend your effort on:
 1. Race conditions — concurrent calls, async ordering, shared state, retry loops
@@ -46,9 +48,9 @@ Use git diff and Read tools. Output under 400 words. End with a one-line verdict
 If `codex` CLI is installed (`which codex` succeeds), additionally run:
 
 ```bash
-codex exec --skip-git-repo-check --quiet --search "Review the diff against origin/<base>. Find any bug that would cause production incident. Report under 200 words."
+codex exec --skip-git-repo-check --quiet --search "Review the diff against origin/$INTEGRATION_TARGET. Find any bug that would cause production incident. Report under 200 words."
 ```
 
 Include findings under "Adversarial Review (Codex)" in the PR body. Skip silently if `codex` not installed.
 
-Continue to [10-version-bump.md](10-version-bump.md).
+Staged shipping continues to [07-plan-completion.md](07-plan-completion.md). Ordinary non-stage shipping continues to [10-version-bump.md](10-version-bump.md).

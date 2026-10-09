@@ -5,8 +5,8 @@ Run these checks in parallel (single message, three Bash tool calls):
 ```bash
 git branch --show-current
 git status
-git diff <base>...HEAD --stat
-git log <base>..HEAD --oneline
+git diff "origin/$INTEGRATION_TARGET"...HEAD --stat
+git log "origin/$INTEGRATION_TARGET"..HEAD --oneline
 ```
 
 ## Rules
@@ -14,9 +14,9 @@ git log <base>..HEAD --oneline
 1. **If on the base branch itself**, abort:
    > "You're on the base branch. Ship from a feature branch."
 
-2. **Uncommitted changes are always included.** No need to ask — the user said `/ship`, so stage and commit them as part of step 13.
+2. **Ordinary non-stage only:** uncommitted changes follow the existing Ship inclusion rule.
 
-3. **Diff summary**: read `git diff <base>...HEAD --stat`. If 0 lines, abort:
+3. **Diff summary**: read `git diff "origin/$INTEGRATION_TARGET"...HEAD --stat`. If 0 lines, abort:
    > "No changes vs base branch. Nothing to ship."
 
 4. **Large diff warning**: if `--stat` shows >500 lines changed or >20 files, print:
@@ -25,10 +25,16 @@ git log <base>..HEAD --oneline
 
 ## Diff scope detection (for later steps)
 
+### Staged scope
+
+For staged work, derive scope from the active packet's packet-owned paths and hunks. Compare those exact entries with porcelain status, worktree diff, and index diff. Preserve every foreign path and hunk; never add, remove, stash, switch, or reinterpret it. An overlap blocks until ownership is amended or the foreign owner resolves it.
+
+The staged diff summary and every later test/review input use only that owned projection. The commands below remain the ordinary non-stage cache.
+
 Cache these signals — used by steps 6, 8, 10:
 
 ```bash
-git diff <base>...HEAD --name-only > /tmp/ship-diff-files.txt
+git diff "origin/$INTEGRATION_TARGET"...HEAD --name-only > /tmp/ship-diff-files.txt
 ```
 
 - `SCOPE_FRONTEND=true` if any file matches `\.(tsx?|jsx?|vue|svelte|css|scss|html)$` and not in `node_modules`

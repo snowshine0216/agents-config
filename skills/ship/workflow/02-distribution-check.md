@@ -24,9 +24,15 @@ Options:
 - C) Not needed — internal/web-only, existing deployment covers it
 
 Acting on the choice:
-- A → stop and write the workflow file (`.github/workflows/release.yml` or `.gitlab-ci.yml` section). Include build matrix for the relevant platforms.
-- B → append a TODO entry to `TODOS.md` and continue shipping.
+- A → ordinary non-stage only: capture a fresh reviewed repository-state digest, require
+  `guard --boundary commit`, then write the workflow file (`.github/workflows/release.yml` or
+  `.gitlab-ci.yml` section). Include a build matrix and return through tests/review before shipping.
+- B → ordinary non-stage only: capture a fresh reviewed repository-state digest, require
+  `guard --boundary commit`, then append one owned TODO entry and return through tests/review.
 - C → continue shipping silently.
+
+For staged work, A or B requires an approved ownership amendment and the staged mutation route;
+this step performs no ad hoc file write.
 
 **If release pipeline exists**: continue silently.
 
