@@ -1,66 +1,9 @@
-# Step 7: Plan completion audit
+# Step 7: Spec and ticket completion audit
 
-If a plan file exists for this branch, verify every item is done before shipping.
+Locate the originating spec and ticket set from the user's explicit reference, the current handoff/work context, or exact tracker and commit references. If several artifacts match, resolve their identity from those references; file modification time is not evidence of origin. If no durable artifact exists for a small known task, use the accepted request and its acceptance examples. If origin is ambiguous enough to change release scope, stop and request that material decision.
 
-## Locate the plan
+For each accepted requirement, inspect both the implementation at the exact candidate revision and executed verification evidence. A matching keyword in a diff, checked box, or passing unrelated test does not prove completion. Record a compact requirement → implementation → command/artifact → result map, including gaps. Confirm ticket dependency outcomes and any explicitly accepted deferrals.
 
-Check (in order):
+Repair missing in-scope work and rerun the affected checks without another approval. If the repair changes accepted behavior, test boundaries, or scope materially, obtain a human decision before that change. If any accepted requirement remains unproven or incomplete, stop release and report it; do not ask the user to waive it just to continue Ship.
 
-```bash
-# Most common locations
-ls plans/*.md 2>/dev/null
-ls docs/plans/*.md 2>/dev/null
-ls PLAN.md 2>/dev/null
-ls .claude/plans/*.md 2>/dev/null
-```
-
-If multiple plans exist, pick the most-recently-modified.
-
-If no plan file exists, skip this step silently. The user didn't write one — that's their choice.
-
-## Read the plan
-
-Look for actionable items. Common formats:
-
-- `- [ ]` / `- [x]` checkboxes
-- Numbered lists with verbs ("1. Add X", "2. Update Y")
-- "Tasks", "TODOs", "Implementation steps" sections
-
-Extract each item. For each, decide if it's:
-- **DONE** — clearly implemented in the diff
-- **NOT DONE** — referenced in plan but no matching diff change
-- **OUT OF SCOPE** — explicitly marked deferred / future / out of scope
-
-## Cross-reference against diff
-
-For each NOT DONE item, grep the diff:
-
-```bash
-git diff <base>...HEAD | grep -i "<keyword from item>"
-```
-
-If the keyword appears, mark DONE. If not, the item is genuinely missing.
-
-## Gate logic
-
-| State | Action |
-|-------|--------|
-| All items DONE | continue silently |
-| Some NOT DONE, but explicitly OUT OF SCOPE in plan | continue silently |
-| Some NOT DONE, no scope marker | ask user (see below) |
-
-## Ask user
-
-```
-AskUserQuestion:
-"Plan items not done yet: <list>. Ship anyway?"
-- A) Ship — these are deferred to a follow-up PR (recommended for green-light scope)
-- B) Stop — let me finish these items first
-- C) Mark as OUT OF SCOPE in the plan and continue
-```
-
-A → continue, note "Plan completion" section in PR body listing deferred items.
-B → stop the workflow.
-C → edit the plan file to mark items, then continue.
-
-Continue to [08-pre-landing-review.md](08-pre-landing-review.md).
+Continue to [08-pre-landing-review.md](08-pre-landing-review.md) only when the accepted requirements have implementation and executed evidence.

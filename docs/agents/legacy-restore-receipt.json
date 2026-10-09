@@ -1,0 +1,117 @@
+{
+  "archive": "/Users/snow/.agents-archive/2026-10-09-matt-single-route",
+  "defaultRecoveryProfile": "exactOriginal",
+  "knownHistoricalHealth": {
+    "failed": 5,
+    "passed": 115
+  },
+  "legacy": {
+    "fileCount": 149,
+    "metadataNameCount": 31,
+    "openaiMetadataCount": 24,
+    "packageCount": 31,
+    "packageNames": [
+      "ask-matt",
+      "brainstorming",
+      "code-review",
+      "codebase-design",
+      "diagnose",
+      "diagnosing-bugs",
+      "domain-modeling",
+      "grill-me",
+      "grill-with-docs",
+      "grilling",
+      "handoff",
+      "implement",
+      "implementation-plan",
+      "improve-codebase-architecture",
+      "prototype",
+      "requesting-code-review",
+      "research",
+      "setup-matt-pocock-skills",
+      "stage-done",
+      "tdd",
+      "teach",
+      "to-issues",
+      "to-prd",
+      "to-questionnaire",
+      "to-spec",
+      "to-tickets",
+      "triage",
+      "wait-what",
+      "wayfinder",
+      "wizard",
+      "writing-for-agents"
+    ],
+    "templateCount": 3
+  },
+  "profiles": {
+    "exactOriginal": {
+      "contents": "pre-sync snapshot plus runtime-before",
+      "status": "verified"
+    },
+    "reconciledLegacyBaseline": {
+      "contents": "pre-sync snapshot with 31 legacy packages and 3 templates overlaid",
+      "status": "archival-comparison-with-known-reference-gap"
+    }
+  },
+  "references": {
+    "exactOriginal": {
+      "checked": 205,
+      "missing": [
+        "skills/domain-modeling/CONTEXT-FORMAT.md -> ./src/billing/CONTEXT.md",
+        "skills/domain-modeling/CONTEXT-FORMAT.md -> ./src/fulfillment/CONTEXT.md",
+        "skills/domain-modeling/CONTEXT-FORMAT.md -> ./src/ordering/CONTEXT.md",
+        "skills/remotion-best-practices/SKILL.md -> ./rules/sound-effects.md",
+        "skills/remotion-best-practices/rules/voiceover.md -> ./calculate-metadata",
+        "skills/wayfinder/SKILL.md -> link",
+        "skills/write-a-skill/SKILL.md -> REFERENCE.md"
+      ]
+    },
+    "introducedByReconciliation": [
+      "skills/stage-done/references/merge.md -> ../../autodev/references/protected-branches.md"
+    ],
+    "reconciled": {
+      "checked": 205,
+      "missing": [
+        "skills/domain-modeling/CONTEXT-FORMAT.md -> ./src/billing/CONTEXT.md",
+        "skills/domain-modeling/CONTEXT-FORMAT.md -> ./src/fulfillment/CONTEXT.md",
+        "skills/domain-modeling/CONTEXT-FORMAT.md -> ./src/ordering/CONTEXT.md",
+        "skills/remotion-best-practices/SKILL.md -> ./rules/sound-effects.md",
+        "skills/remotion-best-practices/rules/voiceover.md -> ./calculate-metadata",
+        "skills/stage-done/references/merge.md -> ../../autodev/references/protected-branches.md",
+        "skills/wayfinder/SKILL.md -> link",
+        "skills/write-a-skill/SKILL.md -> REFERENCE.md"
+      ]
+    },
+    "runtimeSteeringPointers": {
+      "count": 3,
+      "exactOriginalMissing": [],
+      "reconciledMissing": []
+    }
+  },
+  "runtime": {
+    "fileCount": 8,
+    "paths": [
+      "/Users/snow/.codex/config.toml",
+      "/Users/snow/.codex/AGENTS.md",
+      "/Users/snow/.claude/settings.json",
+      "/Users/snow/.claude/AGENTS.md",
+      "/Users/snow/.claude/CLAUDE.md",
+      "/Users/snow/.claude/PLAYBOOK.md",
+      "/Users/snow/.claude/plugins/installed_plugins.json",
+      "/Users/snow/.claude/plugins/known_marketplaces.json"
+    ]
+  },
+  "schema": 1,
+  "snapshot": {
+    "archiveSha256": "1f106d1dfe3fb692f0b8d6bebd2e49b4597b66668eb0b1b465c6a8d8c43cbddc",
+    "counts": {
+      "deleted": 41,
+      "file": 338,
+      "symlink": 0
+    }
+  },
+  "status": "verified",
+  "temporaryCleanup": "verified"
+}

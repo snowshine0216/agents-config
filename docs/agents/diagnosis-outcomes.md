@@ -1,0 +1,7 @@
+# Bug diagnosis outcomes
+
+Read this before invoking the single public `diagnosing-bugs` skill. The requested outcome controls the authority boundary even when upstream instructions offer an automatic repair step.
+
+For an RCA, investigation, regression question, or product-versus-environment question, reproduce or inspect the strongest available evidence, test falsifiable hypotheses, and report the supported cause, scope, confidence, gaps, and next proof. Investigation alone does not authorize code repair. Historical logs and commits can support a conclusion when live reproduction is unavailable; label their provenance and the live-evidence gap. Do not invent a current reproduction.
+
+When the user explicitly asks to fix the failure, run the full diagnosis loop: obtain a tight signal, minimize the failure while preserving the original symptom, form and test hypotheses, capture a failing RED check, implement the narrow fix, observe GREEN, replay the original unminimized case, and review the change. Use [causal attribution](diagnosis/causal-attribution.md) to calibrate claims about which change introduced a regression and [repair reconciliation](diagnosis/repair-reconciliation.md) to compare proposed repairs with current code and evidence. Record what was actually run and what remains uncertain. Do not create a second public bug command or repeat the full loop in a competing wrapper.

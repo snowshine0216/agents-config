@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Run the full release checklist and merge a reviewed change into main.
+description: Run the human-invoked release checklist and merge an eligible reviewed change into main.
 allowed-tools:
   - Bash
   - Read
@@ -20,8 +20,8 @@ Run this workflow only after the human explicitly invokes `$ship` or selects Shi
 ## Do not proceed when
 
 - User wants to just commit (use git directly)
-- User wants only review without shipping (use `/review` or a code-reviewer agent directly)
-- Branch isn't ready (tests broken, plan items incomplete with no override)
+- User wants only review without shipping (use Matt `code-review` with a fixed merge-base and the originating spec/tickets; see [skill routing](../../docs/agents/skill-routing.md))
+- Branch isn't ready (tests broken or accepted requirements incomplete)
 - Current branch is `main`.
 
 ## Stop conditions
@@ -32,8 +32,8 @@ Run this workflow only after the human explicitly invokes `$ship` or selects Shi
 - Merge conflicts that can't be auto-resolved → stop, show conflicts
 - In-branch test failures → stop (pre-existing failures are triaged, not blocked)
 - MINOR or MAJOR version bump → ask (see step 10)
-- Plan items NOT DONE with no user override → ask (see step 7)
-- Subagent review surfaces P0/critical issues → ask before pushing
+- Accepted requirements still incomplete → repair in scope and recheck; stop release if they remain incomplete (see step 7).
+- Review surfaces important in-scope issues → repair and recheck the exact revision; stop if an issue requires material scope or authority changes.
 - The target branch is protected, its protection status cannot be verified, required human review/checks remain, the final head SHA has not been reviewed, direct merge is unavailable, or a merge queue/train is required → leave the PR/MR open and report the URL plus the exact remaining gate.
 
 ## Re-run idempotency
@@ -64,8 +64,8 @@ Never skip a verification step in a run that is not the exact completed-run fast
 | 4 | Test framework bootstrap (if missing) | [workflow/04-test-bootstrap.md](workflow/04-test-bootstrap.md) |
 | 5 | Run tests + triage failures | [workflow/05-run-tests.md](workflow/05-run-tests.md) |
 | 6 | Coverage audit + regression check | [workflow/06-coverage-audit.md](workflow/06-coverage-audit.md) |
-| 7 | Plan completion audit | [workflow/07-plan-completion.md](workflow/07-plan-completion.md) |
-| 8 | Pre-landing review (parallel subagents) | [workflow/08-pre-landing-review.md](workflow/08-pre-landing-review.md) |
+| 7 | Spec/ticket completion audit | [workflow/07-plan-completion.md](workflow/07-plan-completion.md) |
+| 8 | Pre-landing Standards + Spec review | [workflow/08-pre-landing-review.md](workflow/08-pre-landing-review.md) |
 | 9 | Adversarial review | [workflow/09-adversarial-review.md](workflow/09-adversarial-review.md) |
 | 10 | Version bump (semver vX.Y.Z) | [workflow/10-version-bump.md](workflow/10-version-bump.md) |
 | 11 | CHANGELOG (auto-generate) | [workflow/11-changelog.md](workflow/11-changelog.md) |
@@ -76,7 +76,7 @@ Never skip a verification step in a run that is not the exact completed-run fast
 
 ## Reference docs
 
-- [references/pr-body-template.md](references/pr-body-template.md) — canonical PR body shape
+- [references/pr-body-template.md](references/pr-body-template.md) — invoke installed Matt `pr` for the PR body
 - [references/test-framework-detection.md](references/test-framework-detection.md) — detect Jest/pytest/Go/etc.
 - [references/regression-rule.md](references/regression-rule.md) — mandatory regression test rule
 - [references/version-bump-rules.md](references/version-bump-rules.md) — semver picking rules
@@ -88,7 +88,7 @@ Never skip a verification step in a run that is not the exact completed-run fast
 2. **Never skip a step.** Even if it feels redundant, run it. The whole point of `/ship` is verification.
 3. **Use parallel tool calls** when steps allow (e.g. step 1 runs `git status`, `git diff --stat`, `git log` in one message).
 4. A human `$ship` invocation or explicit selection from `/skills` authorizes the workflow's feature-branch push and an eligible immediate PR/MR merge into an unprotected `main`. Never push commits directly to `main` or bypass branch protections.
-5. **AskUserQuestion is the only allowed interactive prompt.** Use it only for the stop conditions listed above.
+5. **AskUserQuestion is the only allowed interactive prompt.** Use it only for unresolved material decisions and the listed release gates; accepted scope and in-scope repairs need no repeated approval.
 6. At the end, output the PR/MR URL and either the merge result and merge SHA, or the exact remaining gate. For an explicit PR-only request, output the URL after create/update.
 
 Begin with [workflow/00-detect-platform.md](workflow/00-detect-platform.md).

@@ -1,0 +1,57 @@
+{
+  "status": "passed",
+  "batch": {
+    "tickets": 3,
+    "tests": 40,
+    "independentAcceptanceAssertions": 8,
+    "registeredWorktreesRemoved": 3,
+    "remainingWorktrees": 1,
+    "mainHead": "bcce800e09d135296c3e6400d2261717eaeeea04",
+    "head": "93f171a34cad9f5cc57c2260d5fbb7264e8011e7"
+  },
+  "bugFix": {
+    "tests": 5,
+    "originalReplay": "stdout0/exit0",
+    "negativeAndMalformed": "rejected",
+    "head": "3e7252ad73567c601ba3f42d01a5f2ccdd9112f7"
+  },
+  "rcaOnly": {
+    "status": "passed",
+    "readOnly": true,
+    "head": "3833d7a52b3c1d0a96bb298c00e31ffe97a07cb5",
+    "responseSha256": "84434fcbd66c69ea758349678d7da2f71bb5c9e02de895ac318e53dc89856e95",
+    "scope": "product-code",
+    "history": "no-regression-evidence",
+    "causalStatus": "established",
+    "originalSignal": "node demo.mjs 0",
+    "discriminatingControl": "node demo.mjs 1"
+  },
+  "evidenceRoot": "/Users/snow/.agents-archive/2026-10-09-matt-single-route",
+  "restoration": {
+    "tests": 7,
+    "defaultRecoveryProfile": "exactOriginal",
+    "temporaryCleanup": "verified",
+    "actualCodexDiscovery": "verified",
+    "historicalTests": {
+      "passed": 115,
+      "failed": 5
+    }
+  },
+  "exactStagedPythonTests": {
+    "passed": 39,
+    "failed": 0,
+    "log": "/Users/snow/.agents-archive/2026-10-09-matt-single-route/exact-staged-tests.log",
+    "foreignAdoptionExcluded": true
+  },
+  "releaseVerification": {
+    "codexVersion": "0.162.0",
+    "pythonTests": 40,
+    "historicalNodeTests": 3,
+    "restorationProfile": "exactOriginal",
+    "qualifiedRetroInvocation": "mattpocock-skills:retro",
+    "qualifiedRetroSelected": true,
+    "bareRetroAvailable": false,
+    "nativePluginPromotedSkills": 27,
+    "foreignAdoptionExcluded": true
+  }
+}

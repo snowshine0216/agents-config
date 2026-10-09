@@ -1,0 +1,244 @@
+{
+  "schema": 1,
+  "activeWorkflow": "mattpocock",
+  "sourceCommit": "b0618bc436ad893b3c5e84e55fba86586d34a404",
+  "verifiedVersion": "1.3.1",
+  "codexPlugin": "mattpocock-skills@mattpocock",
+  "claudePlugin": "mattpocock-skills@mattpocock",
+  "pristineSkills": [
+    {
+      "name": "ask-matt",
+      "sourcePath": "./skills/engineering/ask-matt",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/ask-matt",
+      "skillSha256": "1371f5ce005de0992a44b137748bfb960a56948aa9871b405fe9d90b24332e3c"
+    },
+    {
+      "name": "diagnosing-bugs",
+      "sourcePath": "./skills/engineering/diagnosing-bugs",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/diagnosing-bugs",
+      "skillSha256": "849198df88cdb65fd0d97236604c1fca7ff2f22d2f705f9724a800d0266b118d"
+    },
+    {
+      "name": "grill-with-docs",
+      "sourcePath": "./skills/engineering/grill-with-docs",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/grill-with-docs",
+      "skillSha256": "7de372c13488f1ee96cc11cd8907b56b6809cc93eef776eeddd37de6b6cbe3fe"
+    },
+    {
+      "name": "triage",
+      "sourcePath": "./skills/engineering/triage",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/triage",
+      "skillSha256": "917b0baf74be583e74f110857ed45df2766617f75c00baf61fd136d7af515edf"
+    },
+    {
+      "name": "improve-codebase-architecture",
+      "sourcePath": "./skills/engineering/improve-codebase-architecture",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/improve-codebase-architecture",
+      "skillSha256": "552240a5ab5cec6b67c15dd1ad6e9f6962b1bca6ce870059a8c2713760c20392"
+    },
+    {
+      "name": "setup-matt-pocock-skills",
+      "sourcePath": "./skills/engineering/setup-matt-pocock-skills",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/setup-matt-pocock-skills",
+      "skillSha256": "f148858ffb7f63c03c06fca06e6fdb1d91a35c6b293244b8fdfacd5f4cc028c4"
+    },
+    {
+      "name": "tdd",
+      "sourcePath": "./skills/engineering/tdd",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/tdd",
+      "skillSha256": "5505d25bbaa8fc14a79e4d20163936958992a2995b7f1dd1d6197edc9ed722e0"
+    },
+    {
+      "name": "to-spec",
+      "sourcePath": "./skills/engineering/to-spec",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/to-spec",
+      "skillSha256": "43ad9cf318e5e7d3d1fa360253a37021796dc87a0c2e595ad262661a10f85088"
+    },
+    {
+      "name": "to-tickets",
+      "sourcePath": "./skills/engineering/to-tickets",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/to-tickets",
+      "skillSha256": "56ec23c5b2782785d4e65bff9e315b6d3aeb4ef977c174a219e99489fada1995"
+    },
+    {
+      "name": "wayfinder",
+      "sourcePath": "./skills/engineering/wayfinder",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/wayfinder",
+      "skillSha256": "9be7b478c389605a24517d27752f278933588da97a1b5921b165f455edf4c5b7"
+    },
+    {
+      "name": "implement",
+      "sourcePath": "./skills/engineering/implement",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/implement",
+      "skillSha256": "483bdc4ccf4ac31d86ac7beeaa0d0db80313e71e120bb8c59b3196ae5decd53d"
+    },
+    {
+      "name": "implement-spec",
+      "sourcePath": "./skills/engineering/implement-spec",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/implement-spec",
+      "skillSha256": "7a22dd2e60b8fcece478ced9d2533582adf3520d695acd3ab715341535c9e56d"
+    },
+    {
+      "name": "prototype",
+      "sourcePath": "./skills/engineering/prototype",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/prototype",
+      "skillSha256": "714de632d116bb73f65cdb5a882db15b9369a6713b9a47c0fad827848f0bfbe3"
+    },
+    {
+      "name": "research",
+      "sourcePath": "./skills/engineering/research",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/research",
+      "skillSha256": "985569f15739c713d6784887c3d186d4ef9ac85bec5ad9c068d25bf0739928e4"
+    },
+    {
+      "name": "domain-modeling",
+      "sourcePath": "./skills/engineering/domain-modeling",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/domain-modeling",
+      "skillSha256": "7b925d7b1e341a2eeae33ad68a8a8c0ab889a38ddd22a7598e4c240e5a7556a3"
+    },
+    {
+      "name": "codebase-design",
+      "sourcePath": "./skills/engineering/codebase-design",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/codebase-design",
+      "skillSha256": "2c20617f87ec8af6a434859f381b2f061a69b530444e74eb39e78bb016a6d1e2"
+    },
+    {
+      "name": "code-review",
+      "sourcePath": "./skills/engineering/code-review",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/code-review",
+      "skillSha256": "09eb147f793e4647949edd32dbad278f0554dfb56e0d46b699cd4c2c55bf0357"
+    },
+    {
+      "name": "pr",
+      "sourcePath": "./skills/engineering/pr",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/pr",
+      "skillSha256": "ab63f1cf78647389edcd386c9427c5dfca27ed2836930c24773ffee834c19bcd"
+    },
+    {
+      "name": "retro",
+      "sourcePath": "./skills/engineering/retro",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/retro",
+      "skillSha256": "33fbc28568e3146f20fd908b12998bc0ab30aa4f4c87288199a40793efa94696"
+    },
+    {
+      "name": "wizard",
+      "sourcePath": "./skills/engineering/wizard",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/engineering/wizard",
+      "skillSha256": "bdf31d48211ea559878f95a4f344aeabf8d85897488ba564382bab0b000daac1"
+    },
+    {
+      "name": "grill-me",
+      "sourcePath": "./skills/productivity/grill-me",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/productivity/grill-me",
+      "skillSha256": "caaf8b8de1684f96e26b28f3c29189db5c89cce4b73e1c93d86164f66ef88637"
+    },
+    {
+      "name": "grilling",
+      "sourcePath": "./skills/productivity/grilling",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/productivity/grilling",
+      "skillSha256": "befdff1e27a1dfe2a294d5871169ac1afe16d983911daa4f32627514a48c1e15"
+    },
+    {
+      "name": "handoff",
+      "sourcePath": "./skills/productivity/handoff",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/productivity/handoff",
+      "skillSha256": "4cbb043950dad2ffd3662ff1a5a0b51ae676004b5cae10e3787e8ee7a4ee69d3"
+    },
+    {
+      "name": "teach",
+      "sourcePath": "./skills/productivity/teach",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/productivity/teach",
+      "skillSha256": "550482c2d674b085c9043b87bfdc14a8f2ec453c736119e7fcbb1e9332bffeba"
+    },
+    {
+      "name": "to-questionnaire",
+      "sourcePath": "./skills/productivity/to-questionnaire",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/productivity/to-questionnaire",
+      "skillSha256": "b5eb929842ee0e93d867c5e906d183d350f2f2d149eaeaa86967d94d8eda1d3b"
+    },
+    {
+      "name": "wait-what",
+      "sourcePath": "./skills/productivity/wait-what",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/productivity/wait-what",
+      "skillSha256": "d961bb37defd975c539427edb8f450cdbccdcdd552e213c1ece46676a7970905"
+    },
+    {
+      "name": "writing-for-agents",
+      "sourcePath": "./skills/productivity/writing-for-agents",
+      "installedPath": "/Users/snow/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1/skills/productivity/writing-for-agents",
+      "skillSha256": "551adca942227b44192edba88acd4e8db911f0121ce58ad16944ccf6a896a74a"
+    }
+  ],
+  "retiredPackages": [
+    "ask-matt",
+    "brainstorming",
+    "code-review",
+    "codebase-design",
+    "diagnose",
+    "diagnosing-bugs",
+    "domain-modeling",
+    "grill-me",
+    "grill-with-docs",
+    "grilling",
+    "handoff",
+    "implement",
+    "implementation-plan",
+    "improve-codebase-architecture",
+    "prototype",
+    "requesting-code-review",
+    "research",
+    "setup-matt-pocock-skills",
+    "stage-done",
+    "tdd",
+    "teach",
+    "to-issues",
+    "to-prd",
+    "to-questionnaire",
+    "to-spec",
+    "to-tickets",
+    "triage",
+    "wait-what",
+    "wayfinder",
+    "wizard",
+    "writing-for-agents"
+  ],
+  "legacyArchive": "/Users/snow/.agents-archive/2026-10-09-matt-single-route",
+  "legacyCheckpoint": "7a1f459",
+  "mainSynced": "0ef7223f8c5590d3a7f084a5f6eced6c47a54d80",
+  "shipSource": "/Users/snow/.agents/skills/ship",
+  "claudeShipWrapper": "/Users/snow/.claude/skills/ship/SKILL.md",
+  "inactiveClaudeOfficialVersion": "1.2.0",
+  "codexDisabledLegacyPaths": [
+    "/Users/snow/.agents/skills/ask-matt/SKILL.md",
+    "/Users/snow/.agents/skills/brainstorming/SKILL.md",
+    "/Users/snow/.agents/skills/code-review/SKILL.md",
+    "/Users/snow/.agents/skills/codebase-design/SKILL.md",
+    "/Users/snow/.agents/skills/diagnose/SKILL.md",
+    "/Users/snow/.agents/skills/diagnosing-bugs/SKILL.md",
+    "/Users/snow/.agents/skills/domain-modeling/SKILL.md",
+    "/Users/snow/.agents/skills/grill-me/SKILL.md",
+    "/Users/snow/.agents/skills/grill-with-docs/SKILL.md",
+    "/Users/snow/.agents/skills/grilling/SKILL.md",
+    "/Users/snow/.agents/skills/handoff/SKILL.md",
+    "/Users/snow/.agents/skills/implement/SKILL.md",
+    "/Users/snow/.agents/skills/implementation-plan/SKILL.md",
+    "/Users/snow/.agents/skills/improve-codebase-architecture/SKILL.md",
+    "/Users/snow/.agents/skills/prototype/SKILL.md",
+    "/Users/snow/.agents/skills/requesting-code-review/SKILL.md",
+    "/Users/snow/.agents/skills/research/SKILL.md",
+    "/Users/snow/.agents/skills/setup-matt-pocock-skills/SKILL.md",
+    "/Users/snow/.agents/skills/stage-done/SKILL.md",
+    "/Users/snow/.agents/skills/tdd/SKILL.md",
+    "/Users/snow/.agents/skills/teach/SKILL.md",
+    "/Users/snow/.agents/skills/to-issues/SKILL.md",
+    "/Users/snow/.agents/skills/to-prd/SKILL.md",
+    "/Users/snow/.agents/skills/to-questionnaire/SKILL.md",
+    "/Users/snow/.agents/skills/to-spec/SKILL.md",
+    "/Users/snow/.agents/skills/to-tickets/SKILL.md",
+    "/Users/snow/.agents/skills/triage/SKILL.md",
+    "/Users/snow/.agents/skills/wait-what/SKILL.md",
+    "/Users/snow/.agents/skills/wayfinder/SKILL.md",
+    "/Users/snow/.agents/skills/wizard/SKILL.md",
+    "/Users/snow/.agents/skills/writing-for-agents/SKILL.md"
+  ]
+}

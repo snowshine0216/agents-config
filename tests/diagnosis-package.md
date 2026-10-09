@@ -1,0 +1,1 @@
+Historical diagnosis package/evaluations preserved from origin/main0ef7223. Outside skill discovery: runtime uses pristine Matt plugin plus docs/agents/diagnosis-outcomes.md. These checks do not substitute for fresh routing evidence.
