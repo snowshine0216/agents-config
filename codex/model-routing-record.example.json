@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "run_id": "replace-with-run-id",
+  "workflow": "implement-spec",
+  "candidate": "replace-with-final-full-sha",
+  "tested_revision": "replace-with-tested-full-sha",
+  "expected_tickets": [
+    "T1"
+  ],
+  "coordinator": {
+    "thread_id": "replace",
+    "rollout": "/Users/snow/.codex/sessions/replace.jsonl"
+  },
+  "integration_checks": [
+    {
+      "command": "replace-with-executed-command",
+      "result": "pending"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1-attempt-1",
+      "ticket_id": "T1",
+      "kind": "implementation",
+      "agent": "matt_implementer",
+      "reason": "bounded accepted ticket",
+      "status": "pending",
+      "checkout": "/absolute/owned/checkout",
+      "base_revision": "replace-with-base-full-sha",
+      "commit": "replace-with-returned-full-sha",
+      "runtime": {
+        "thread_id": "replace",
+        "rollout": "/Users/snow/.codex/sessions/replace.jsonl"
+      },
+      "started_at": null,
+      "finished_at": null,
+      "acceptance_evidence": [],
+      "checks": []
+    },
+    {
+      "id": "standards",
+      "kind": "review",
+      "axis": "standards",
+      "agent": "matt_reviewer",
+      "reason": "required independent Standards review",
+      "status": "pending",
+      "revision": "replace",
+      "runtime": {
+        "thread_id": "replace",
+        "rollout": "/Users/snow/.codex/sessions/replace.jsonl"
+      },
+      "started_at": null,
+      "finished_at": null,
+      "review_result": "pending"
+    },
+    {
+      "id": "spec",
+      "kind": "review",
+      "axis": "spec",
+      "agent": "matt_reviewer",
+      "reason": "required independent Spec review",
+      "status": "pending",
+      "revision": "replace",
+      "runtime": {
+        "thread_id": "replace",
+        "rollout": "/Users/snow/.codex/sessions/replace.jsonl"
+      },
+      "started_at": null,
+      "finished_at": null,
+      "review_result": "pending"
+    }
+  ]
+}

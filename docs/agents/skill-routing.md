@@ -8,6 +8,8 @@ The short names in this policy identify workflows. The historical Codex 0.162 ca
 
 ## Route
 
+For Codex planning/review decisions, coordination, and every subagent dispatch, also read [model-routing.md](model-routing.md). That policy controls role selection, autonomous escalation, concurrency, and the runtime evidence required before completion or release. It adds no invocation, scope, Git ownership, or release authority.
+
 | Situation | Route and output |
 | --- | --- |
 | Unclear product or domain decisions | `grill-with-docs` for questions, glossary, and relevant ADRs; then `to-spec` for a durable spec. |
