@@ -100,6 +100,27 @@ class AuditTests(unittest.TestCase):
         record["tasks"][0]["runtime"] = observation("gpt-6-luna")
         self.assertIn("standards: MODEL_MISMATCH", audit_run(self.policy, record))
 
+    def test_rejects_source_backed_failure_for_completed_reviewer(self):
+        record = run_record()
+        record["tasks"][0]["runtime"]["failure"] = {"event_type": "task_complete"}
+        self.assertIn("standards: FAILED_RUNTIME_TASK", audit_run(self.policy, record))
+
+    def test_reviewer_cannot_reuse_a_worker_or_integration_thread(self):
+        for kind in ("implementation", "integration"):
+            with self.subTest(kind=kind):
+                record = run_record("implement-spec")
+                task = record["tasks"][-1]
+                if kind == "integration":
+                    task = {"id": "merger", "kind": kind, "agent": "matt_merger_high",
+                            "reason": "integrate", "status": "complete", "checkout": "/owned",
+                            "runtime": observation(thread="merger"), "started_at": 3, "finished_at": 4}
+                    record["tasks"].append(task)
+                else:
+                    task["agent"] = "matt_implementer_sol"
+                    task["runtime"] = observation(thread="worker")
+                record["tasks"][0]["runtime"] = task["runtime"]
+                self.assertIn("REVIEW_THREADS_NOT_INDEPENDENT", audit_run(self.policy, record))
+
     def test_rejects_missing_axis_and_stale_checks(self):
         record = run_record()
         record["tasks"].pop()

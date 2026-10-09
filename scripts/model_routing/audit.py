@@ -32,6 +32,8 @@ def task_issues(policy, task, record):
     proven_nonexecuted_failure = superseded and observed.get("failure") and not observed.get("turns")
     issues = [] if proven_nonexecuted_failure else runtime_issues(label, task.get("runtime"), {role["model"]},
                             {role["model_reasoning_effort"]}, task.get("checkout"))
+    if task.get("status") == "complete" and observed.get("failure"):
+        issues.append(f"{label}: FAILED_RUNTIME_TASK")
     actual_role = (task.get("runtime") or {}).get("agent_role")
     if actual_role and actual_role != task.get("agent"):
         issues.append(f"{label}: ROLE_MISMATCH")
@@ -106,7 +108,9 @@ def audit_run(policy, record):
         if not any(t.get("axis") == axis for t in reviews):
             issues.append(f"MISSING_REVIEW: {axis}")
     threads = [t["runtime"]["thread_id"] for t in reviews if t.get("runtime")]
-    if len(set(threads)) != len(threads) or (record.get("coordinator") or {}).get("thread_id") in threads:
+    authors = {(t.get("runtime") or {}).get("thread_id") for t in tasks if t.get("kind") != "review"}
+    authors.add((record.get("coordinator") or {}).get("thread_id"))
+    if len(set(threads)) != len(threads) or set(threads) & authors:
         issues.append("REVIEW_THREADS_NOT_INDEPENDENT")
     for task in tasks:
         issues += task_issues(policy, task, record)
