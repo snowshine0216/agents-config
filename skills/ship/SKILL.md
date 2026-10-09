@@ -17,6 +17,8 @@ allowed-tools:
 
 Run this workflow only after the human explicitly invokes `$ship` or selects Ship from `/skills`. A message about readiness or a desired outcome by itself does not invoke this skill. After invocation, run the shipping checklist automatically, subject to the stop conditions below.
 
+In Codex, read [model routing](../../docs/agents/model-routing.md) at entry. Verify Sol coordination, start the routing run record, and dispatch configured Sol review roles. The final candidate needs a verified native-runtime routing audit before push/PR/merge. This does not transfer writer leases or expand release authority. Other clients retain their existing model controls.
+
 ## Do not proceed when
 
 - User wants to just commit (use git directly)

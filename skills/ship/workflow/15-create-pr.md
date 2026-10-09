@@ -1,5 +1,7 @@
 # Step 15: Create/update PR/MR and merge to main when eligible
 
+For Codex, rerun the [model-routing audit](../../../docs/agents/model-routing.md) immediately before PR/MR mutation or merge, with the actual candidate `HEAD`. Stop on missing/mismatched native role evidence or stale review/check revisions. A verified routing receipt does not satisfy branch protection, human review, or merge-queue gates by itself.
+
 ## Find the current request safely
 
 Set `BRANCH` to the current feature branch and resolve the source repository/project from `origin`. Require that identity to match the push destination. Only requests whose head/source project is exactly that push destination may be retargeted, updated, or merged. If the host platform is unknown or its CLI is unavailable, stop before PR/MR operations and never push directly to `main`.

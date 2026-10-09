@@ -1,5 +1,9 @@
 # Step 14: Push
 
+## Codex routing gate
+
+For Codex, update the routing record to the actual final `HEAD`, including any version/changelog commit after review. Refresh affected checks and exact-revision reviews, then run the [model-routing audit](../../../docs/agents/model-routing.md) with the record path. Require a verified receipt whose candidate equals current `HEAD` before pushing. A worker's requested model or self-report is insufficient. This gate supplements the existing writer lease and release checks.
+
 ## Check tracking
 
 ```bash

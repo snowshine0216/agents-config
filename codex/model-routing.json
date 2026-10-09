@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "max_children": 3,
+  "max_workers": 2,
+  "roles": {
+    "matt_planner": {
+      "model": "gpt-6.1-sol",
+      "model_reasoning_effort": "high",
+      "kinds": [
+        "planning",
+        "coordination",
+        "exploration"
+      ]
+    },
+    "matt_coordinator": {
+      "model": "gpt-6.1-sol",
+      "model_reasoning_effort": "medium",
+      "kinds": [
+        "coordination"
+      ]
+    },
+    "matt_explorer": {
+      "model": "gpt-6-luna",
+      "model_reasoning_effort": "high",
+      "kinds": [
+        "exploration",
+        "formatting"
+      ]
+    },
+    "matt_formatter": {
+      "model": "gpt-6-luna",
+      "model_reasoning_effort": "medium",
+      "kinds": [
+        "formatting"
+      ]
+    },
+    "matt_implementer": {
+      "model": "gpt-6-luna",
+      "model_reasoning_effort": "high",
+      "kinds": [
+        "implementation"
+      ]
+    },
+    "matt_implementer_sol": {
+      "model": "gpt-6.1-sol",
+      "model_reasoning_effort": "high",
+      "kinds": [
+        "implementation"
+      ]
+    },
+    "matt_merger": {
+      "model": "gpt-6.1-sol",
+      "model_reasoning_effort": "medium",
+      "kinds": [
+        "integration"
+      ]
+    },
+    "matt_merger_high": {
+      "model": "gpt-6.1-sol",
+      "model_reasoning_effort": "high",
+      "kinds": [
+        "integration"
+      ]
+    },
+    "matt_reviewer": {
+      "model": "gpt-6.1-sol",
+      "model_reasoning_effort": "high",
+      "kinds": [
+        "review"
+      ]
+    },
+    "matt_reviewer_xhigh": {
+      "model": "gpt-6.1-sol",
+      "model_reasoning_effort": "xhigh",
+      "kinds": [
+        "review"
+      ]
+    }
+  },
+  "routes": {
+    "planning": {
+      "default": "matt_planner",
+      "escalated": "matt_planner"
+    },
+    "coordination": {
+      "default": "matt_coordinator",
+      "escalated": "matt_planner"
+    },
+    "implementation": {
+      "default": "matt_implementer",
+      "escalated": "matt_implementer_sol"
+    },
+    "exploration": {
+      "default": "matt_explorer",
+      "escalated": "matt_planner"
+    },
+    "formatting": {
+      "default": "matt_formatter",
+      "escalated": "matt_explorer"
+    },
+    "integration": {
+      "default": "matt_merger",
+      "escalated": "matt_merger_high"
+    },
+    "review": {
+      "default": "matt_reviewer",
+      "escalated": "matt_reviewer_xhigh"
+    }
+  },
+  "required_reviews": {
+    "implement": [
+      "standards",
+      "spec"
+    ],
+    "implement-spec": [
+      "standards",
+      "spec"
+    ],
+    "ship": [
+      "standards",
+      "spec",
+      "adversarial"
+    ]
+  }
+}
