@@ -5,6 +5,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 from .assignment import coordinator_assignment
+from .terminal_state import failure_metadata, failure_state
 
 
 def spawn_metadata(meta):
@@ -92,11 +93,7 @@ def observe_rollout(path, runtime_root, thread_id, turn_ids=None, assignment=Non
             Path(assignment["checkout"]).resolve()) for t in turns):
         raise ValueError("owned coordinator boundary does not match native checkout")
     selected = [t for t in turns if turn_ids is None or t.get("turn_id") in turn_ids]
-    terminals = [e for e in own if e.get("type") == "event_msg"
-                 and e.get("payload", {}).get("type") in {"turn_aborted", "task_complete"}]
-    last_terminal = terminals[-1] if terminals else None
-    failure = last_terminal if last_terminal and (last_terminal["payload"]["type"] == "turn_aborted"
-                                                  or last_terminal["payload"].get("error")) else None
+    failure, terminal_failures = failure_state(own, contexts, epoch)
     if (not selected and not (allow_failure and failure)) or (turn_ids is not None and set(turn_ids) != {t.get("turn_id") for t in selected}):
         raise ValueError("missing requested runtime turns")
     spawn = spawn_metadata(meta)
@@ -104,22 +101,24 @@ def observe_rollout(path, runtime_root, thread_id, turn_ids=None, assignment=Non
                  and e.get("payload", {}).get("type") == "task_complete"]
     latest_context = max((epoch(e.get("timestamp")) or 0 for e in contexts), default=0)
     finished = epoch(completed[-1]) if completed else None
-    if finished is None and allow_failure and failure:
-        finished = epoch(failure.get("timestamp"))
     if finished is not None and finished < latest_context:
         finished = None
+    if finished is None and allow_failure and failure:
+        failed_at = epoch(failure.get("timestamp"))
+        if failed_at is not None and failed_at >= latest_context:
+            finished = failed_at
     return {"thread_id": thread_id, "agent_role": meta.get("agent_role"),
             "agent_path": meta.get("agent_path"), "parent_thread_id": spawn.get("parent_thread_id"),
             "started_at": epoch(meta.get("timestamp")),
             "finished_at": finished,
-            "failure": {"event_type": failure["payload"]["type"], "turn_id": failure["payload"].get("turn_id"),
-                        "timestamp": failure.get("timestamp")} if failure else None,
+            "failure": failure_metadata(failure),
             "turns": [{k: t.get(k) for k in ("turn_id", "model", "effort", "cwd")} for t in selected],
             "source": {"kind": "codex-rollout", "path": str(path),
                        "sha256": hashlib.sha256(data).hexdigest(),
                        "history_start_ordinal": meta.get("subagent_history_start_ordinal"),
                        "inherited_session_ids": inherited,
                        "assigned_run": assignment,
+                       "terminal_failures": terminal_failures,
                        "historical_turns": [{k: e["payload"].get(k) for k in ("turn_id", "model", "effort", "cwd")} for e in historical],
                        "meaning": "resolved configuration, not execution/billing telemetry"}}
 
