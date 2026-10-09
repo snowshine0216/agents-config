@@ -38,7 +38,7 @@
       "skillFolderHash": "c817f6f36acd483294144694a935a76d3e3eb101",
       "pluginName": "mattpocock-skills",
       "installedAt": "2026-05-21T04:58:13.886Z",
-      "updatedAt": "2026-08-13T09:07:35.166Z"
+      "updatedAt": "2026-08-10T06:36:27.852Z"
     },
     "grill-with-docs": {
       "source": "mattpocock/skills",
@@ -48,17 +48,17 @@
       "skillFolderHash": "5fdcdeedf2d0c73b3ecb1da0a464dd885590f8d6",
       "pluginName": "mattpocock-skills",
       "installedAt": "2026-05-21T04:58:13.887Z",
-      "updatedAt": "2026-08-13T09:07:35.167Z"
+      "updatedAt": "2026-08-10T06:36:27.853Z"
     },
     "handoff": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/mattpocock/skills.git",
       "skillPath": "skills/productivity/handoff/SKILL.md",
-      "skillFolderHash": "184d485ae68a2132893a94239b2b85d253e6152b",
+      "skillFolderHash": "7bbb60d64c911617cee7f71b2ba9e24364faa14e",
       "pluginName": "mattpocock-skills",
       "installedAt": "2026-05-21T04:58:13.888Z",
-      "updatedAt": "2026-08-13T09:07:35.168Z"
+      "updatedAt": "2026-05-21T04:58:13.888Z"
     },
     "improve-codebase-architecture": {
       "source": "mattpocock/skills",
@@ -68,7 +68,7 @@
       "skillFolderHash": "6a971d1f5b109ac817e18c0f0419c2a32d60f26a",
       "pluginName": "mattpocock-skills",
       "installedAt": "2026-05-21T04:58:13.889Z",
-      "updatedAt": "2026-08-13T09:07:35.168Z"
+      "updatedAt": "2026-08-10T06:36:27.854Z"
     },
     "prototype": {
       "source": "mattpocock/skills",
@@ -78,7 +78,7 @@
       "skillFolderHash": "57569dda16077a016b8fb82494dbf9f6430d7cc4",
       "pluginName": "mattpocock-skills",
       "installedAt": "2026-05-21T04:58:13.889Z",
-      "updatedAt": "2026-08-13T09:07:35.169Z"
+      "updatedAt": "2026-08-10T06:36:27.854Z"
     },
     "setup-matt-pocock-skills": {
       "source": "mattpocock/skills",
@@ -88,7 +88,7 @@
       "skillFolderHash": "abf20c04a4aa8a37ff20aa7286f28857150f8b8d",
       "pluginName": "mattpocock-skills",
       "installedAt": "2026-05-21T04:58:13.890Z",
-      "updatedAt": "2026-08-13T09:07:35.170Z"
+      "updatedAt": "2026-08-10T06:36:27.854Z"
     },
     "tdd": {
       "source": "mattpocock/skills",
@@ -98,7 +98,7 @@
       "skillFolderHash": "423f3cc2bccf3b0ed426fb35eeb4b38d9188a343",
       "pluginName": "mattpocock-skills",
       "installedAt": "2026-05-21T04:58:13.890Z",
-      "updatedAt": "2026-08-13T09:07:35.170Z"
+      "updatedAt": "2026-08-10T06:36:27.855Z"
     },
     "to-issues": {
       "source": "mattpocock/skills",
@@ -128,7 +128,7 @@
       "skillFolderHash": "b20940845332f540e3f17b0cb32d45fd8c2298bf",
       "pluginName": "mattpocock-skills",
       "installedAt": "2026-05-21T04:58:13.892Z",
-      "updatedAt": "2026-08-13T09:07:35.171Z"
+      "updatedAt": "2026-08-10T06:36:27.856Z"
     },
     "write-a-skill": {
       "source": "mattpocock/skills",
@@ -158,27 +158,17 @@
       "skillFolderHash": "fd99bcbb818f7ef766b83656fb5fac0b58e223ad",
       "pluginName": "mattpocock-skills",
       "installedAt": "2026-07-14T07:40:48.145Z",
-      "updatedAt": "2026-08-13T09:07:35.167Z"
+      "updatedAt": "2026-08-10T06:36:27.853Z"
     },
     "domain-modeling": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/mattpocock/skills.git",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "skillFolderHash": "05c3244ec75b7548bbc2b635b0624bb9f70369c3",
+      "skillFolderHash": "959e63161ff78b4b1cd553b2c0e09e0c68418e5f",
       "pluginName": "mattpocock-skills",
       "installedAt": "2026-07-15T07:12:15.453Z",
-      "updatedAt": "2026-08-13T09:07:35.166Z"
-    },
-    "research": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/research/SKILL.md",
-      "skillFolderHash": "972a34cd8128b7952b7eb279b06715862db906a7",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-08T23:15:27.791Z",
-      "updatedAt": "2026-08-13T09:07:35.169Z"
+      "updatedAt": "2026-08-10T06:36:27.852Z"
     },
     "to-spec": {
       "source": "mattpocock/skills",
@@ -187,8 +177,8 @@
       "skillPath": "skills/engineering/to-spec/SKILL.md",
       "skillFolderHash": "dc32a36159f99c854cb470f371106cd38513a15f",
       "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-08T23:15:27.792Z",
-      "updatedAt": "2026-08-13T09:07:35.171Z"
+      "installedAt": "2026-08-08T03:56:59.030Z",
+      "updatedAt": "2026-08-10T06:36:27.855Z"
     },
     "to-tickets": {
       "source": "mattpocock/skills",
@@ -197,8 +187,8 @@
       "skillPath": "skills/engineering/to-tickets/SKILL.md",
       "skillFolderHash": "80c1bedbdaa72a4abd524055013accb4fe0ea8c4",
       "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-08T23:15:27.793Z",
-      "updatedAt": "2026-08-13T09:07:35.171Z"
+      "installedAt": "2026-08-08T03:56:59.032Z",
+      "updatedAt": "2026-08-10T06:36:27.856Z"
     },
     "wayfinder": {
       "source": "mattpocock/skills",
@@ -207,8 +197,8 @@
       "skillPath": "skills/engineering/wayfinder/SKILL.md",
       "skillFolderHash": "48c3a8b0a9705d6310d37f7f9b53bcb2c55955c7",
       "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-08T23:15:27.794Z",
-      "updatedAt": "2026-08-13T09:07:35.172Z"
+      "installedAt": "2026-08-08T03:56:59.033Z",
+      "updatedAt": "2026-08-10T06:36:27.856Z"
     },
     "teach": {
       "source": "mattpocock/skills",
@@ -217,78 +207,18 @@
       "skillPath": "skills/productivity/teach/SKILL.md",
       "skillFolderHash": "15f8c86d39ef834e643d092733ca899b59049067",
       "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-08T23:15:27.794Z",
-      "updatedAt": "2026-08-13T09:07:35.170Z"
+      "installedAt": "2026-08-08T03:56:59.034Z",
+      "updatedAt": "2026-08-10T06:36:27.855Z"
     },
-    "ask-matt": {
+    "research": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/ask-matt/SKILL.md",
-      "skillFolderHash": "c9c83b11b1a0c91c555ed6ade5ba67f6d6b103d4",
+      "skillPath": "skills/engineering/research/SKILL.md",
+      "skillFolderHash": "972a34cd8128b7952b7eb279b06715862db906a7",
       "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-13T09:07:35.162Z",
-      "updatedAt": "2026-08-13T09:07:35.162Z"
-    },
-    "code-review": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/code-review/SKILL.md",
-      "skillFolderHash": "7a2057dcc514dc024d4e6bf8ad78021b97f229ae",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-13T09:07:35.164Z",
-      "updatedAt": "2026-08-13T09:07:35.164Z"
-    },
-    "codebase-design": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/codebase-design/SKILL.md",
-      "skillFolderHash": "20b7cd1dd1fe5b0bd37ba72649f3a29375574b5b",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-13T09:07:35.165Z",
-      "updatedAt": "2026-08-13T09:07:35.165Z"
-    },
-    "diagnosing-bugs": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
-      "skillFolderHash": "463c81def888fefa77b894837d301d9ed70e0994",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-13T09:07:35.165Z",
-      "updatedAt": "2026-08-13T09:07:35.165Z"
-    },
-    "implement": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/implement/SKILL.md",
-      "skillFolderHash": "f07d230f645fc9ac390cf13a450bbff12ad791a3",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-13T09:07:35.168Z",
-      "updatedAt": "2026-08-13T09:07:35.168Z"
-    },
-    "resolving-merge-conflicts": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/resolving-merge-conflicts/SKILL.md",
-      "skillFolderHash": "6aa1ed0b40fac0ebea5c0cf6f2addf82c99b6323",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-13T09:07:35.169Z",
-      "updatedAt": "2026-08-13T09:07:35.169Z"
-    },
-    "to-questionnaire": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/productivity/to-questionnaire/SKILL.md",
-      "skillFolderHash": "7c4d04fb4d77824d7d98433ee7a8b17dde5efa13",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-13T09:07:35.170Z",
-      "updatedAt": "2026-08-13T09:07:35.170Z"
+      "installedAt": "2026-08-10T05:39:07.958Z",
+      "updatedAt": "2026-08-10T06:36:27.854Z"
     },
     "wait-what": {
       "source": "mattpocock/skills",
@@ -297,18 +227,8 @@
       "skillPath": "skills/productivity/wait-what/SKILL.md",
       "skillFolderHash": "6abe708f1bf253158a037ac49faea2944e2809dc",
       "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-13T09:07:35.172Z",
-      "updatedAt": "2026-08-13T09:07:35.172Z"
-    },
-    "wizard": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/wizard/SKILL.md",
-      "skillFolderHash": "359db2fb13dc168346632556185252cab9dbec77",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-13T09:07:35.172Z",
-      "updatedAt": "2026-08-13T09:07:35.172Z"
+      "installedAt": "2026-08-10T05:39:07.960Z",
+      "updatedAt": "2026-08-10T06:36:27.856Z"
     },
     "writing-for-agents": {
       "source": "mattpocock/skills",
@@ -317,8 +237,88 @@
       "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
       "skillFolderHash": "bd9c9c4762db0a9a094fd419316ebd4b0444d06e",
       "pluginName": "mattpocock-skills",
-      "installedAt": "2026-08-13T09:07:35.173Z",
-      "updatedAt": "2026-08-13T09:07:35.173Z"
+      "installedAt": "2026-08-10T05:39:07.961Z",
+      "updatedAt": "2026-08-10T06:36:27.857Z"
+    },
+    "ask-matt": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/engineering/ask-matt/SKILL.md",
+      "skillFolderHash": "c9c83b11b1a0c91c555ed6ade5ba67f6d6b103d4",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-08-10T06:36:27.848Z",
+      "updatedAt": "2026-08-10T06:36:27.848Z"
+    },
+    "code-review": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "skillFolderHash": "7a2057dcc514dc024d4e6bf8ad78021b97f229ae",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-08-10T06:36:27.850Z",
+      "updatedAt": "2026-08-10T06:36:27.850Z"
+    },
+    "codebase-design": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "skillFolderHash": "20b7cd1dd1fe5b0bd37ba72649f3a29375574b5b",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-08-10T06:36:27.851Z",
+      "updatedAt": "2026-08-10T06:36:27.851Z"
+    },
+    "diagnosing-bugs": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
+      "skillFolderHash": "463c81def888fefa77b894837d301d9ed70e0994",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-08-10T06:36:27.852Z",
+      "updatedAt": "2026-08-10T06:36:27.852Z"
+    },
+    "implement": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/engineering/implement/SKILL.md",
+      "skillFolderHash": "f07d230f645fc9ac390cf13a450bbff12ad791a3",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-08-10T06:36:27.853Z",
+      "updatedAt": "2026-08-10T06:36:27.853Z"
+    },
+    "resolving-merge-conflicts": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/engineering/resolving-merge-conflicts/SKILL.md",
+      "skillFolderHash": "6aa1ed0b40fac0ebea5c0cf6f2addf82c99b6323",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-08-10T06:36:27.854Z",
+      "updatedAt": "2026-08-10T06:36:27.854Z"
+    },
+    "to-questionnaire": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/productivity/to-questionnaire/SKILL.md",
+      "skillFolderHash": "7c4d04fb4d77824d7d98433ee7a8b17dde5efa13",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-08-10T06:36:27.855Z",
+      "updatedAt": "2026-08-10T06:36:27.855Z"
+    },
+    "wizard": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/engineering/wizard/SKILL.md",
+      "skillFolderHash": "359db2fb13dc168346632556185252cab9dbec77",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-08-10T06:36:27.857Z",
+      "updatedAt": "2026-08-10T06:36:27.857Z"
     }
   },
   "dismissed": {

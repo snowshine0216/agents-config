@@ -1,60 +1,75 @@
 ---
 name: "stage-done"
-description: "Close one approved stage: verify exact work-item receipts and human evidence, merge only to its integration target, commit its explicit handoff, and emit a fresh-session prompt without starting the next stage."
+description: "Close one stage of multi-stage work \u2014 run the plan's automated checks, capture eyeball evidence, confirm once, merge the stage PR into the integration branch, refresh the handoff, and print a paste-ready prompt for the next stage. Use when the user says \"/stage-done\", \"stage is done\", \"close this stage\", \"next stage\", or \"merge the stage pr\"."
 ---
 
-# Stage-done
+# Stage-done: close a milestone, open the next
 
-Close one approved active stage. The plan's verbatim milestone, work-item packet, evidence requirements, integration target, and explicit handoff path define the transition.
+You are closing **one stage** of multi-stage work. This replaces the manual incantation
+"update handoff, merge pr, give me prompt for next task" — do all three,
+in order, without asking permission for any of them.
 
-## Checkout topology
+The stage's plan defines what "done" means. You do not get to invent the criteria here; you
+read them from the plan's `### Stage <N>` block and run them. See
+`~/.agents/templates/plan-template.md` for that structure.
 
-Reuse one persistent project checkout for planning, implementation, reviews, stages, and subagents. Use
-non-protected branches in that checkout; integration branches remain refs and branch switches occur
-sequentially. Creating an additional persistent worktree requires explicit owner instruction. Worktree names
-do not imply ownership.
+## Topology this assumes
 
-A temporary verification worktree is allowed only when an existing verified runner requires it. Record its
-path, owner, and lifetime; compare worktree inventories before and after both success and failure, and report
-any cleanup leftovers.
+```
+<base>                       (m2608/main/… — this skill never merges into here)
+ └── <integration>           long-lived ref in the same persistent project checkout
+      ├── <integration>-s1   --PR--> <integration>    stage 1
+      ├── <integration>-s2   --PR--> <integration>    stage 2
+      └── <integration>-s3   --PR--> <integration>    stage 3
+                             --PR--> <base>           final, once, opened but NOT merged
+```
 
-## Sequence
+## Steps
 
-| # | Completion criterion | Reference |
-|---|---|---|
-| 0 | Repository, plan/packet, active stage, exact handoff path, and integration target resolved; v7 defers PR resolution | [resolve.md](references/resolve.md) |
-| 1 | Every current item/test receipt passes and matches code/source/plan identity | [verify.md](references/verify.md) |
-| 2 | Every required visual/data artifact is captured and accepted | [verify.md](references/verify.md) |
-| 3 | One informed user confirmation binds the displayed packet | [verify.md](references/verify.md) |
-| 4 | Exact read-only packet gate returns its matching typed result with no issues | [verify.md](references/verify.md) |
-| 4a | For v7, Ship creates or verifies the exact PR only after step 4, then PR identity is re-queried | [resolve.md](references/resolve.md) |
-| 5 | Durable pre-merge checkpoint is written, hashed, and read back under the evidence root | [handoff-refresh.md](references/handoff-refresh.md) |
-| 6 | Stage PR merges once into the verified integration target | [merge.md](references/merge.md) |
-| 7 | Same persistent checkout records the exact merge identity | [merge.md](references/merge.md) |
-| 8 | Post-merge handoff and receipt bind the merge SHA and reach `handoff-committed` | [handoff-refresh.md](references/handoff-refresh.md) |
-| 9 | Fresh-session prompt is printed, followed by terminal stop | [next-prompt.md](references/next-prompt.md) |
+| # | Step | Reference |
+|---|------|-----------|
+| 0 | Resolve context: checkout, branches, plan, current stage, PR | [references/resolve.md](references/resolve.md) |
+| 1 | Run the stage's automated checks (blocking) | [references/verify.md](references/verify.md) |
+| 2 | Capture eyeball evidence artifacts | [references/verify.md](references/verify.md) |
+| 3 | One confirmation from the user | [references/verify.md](references/verify.md) |
+| 4 | Merge the stage PR into the integration branch | [references/merge.md](references/merge.md) |
+| 5 | Reuse the same checkout; delete only the stage sub-branch | [references/merge.md](references/merge.md) |
+| 6 | Refresh + commit the handoff | [references/handoff-refresh.md](references/handoff-refresh.md) |
+| 7 | Print the next-stage prompt (or open the final PR) | [references/next-prompt.md](references/next-prompt.md) |
 
-Read each reference only when its step begins.
+Read each reference when you reach that step — not all at once.
 
-## Blocking states
+## Stop conditions
 
-Missing visual evidence, a stale/changed/conflict packet, failed or skipped tests, changed code/source/plan/evidence digests, foreign staged paths/hunks, wrong PR base, unresolved merge conflict, missing acceptance, a gate nonzero exit, typed gate issues, or changed flattened installation/session/path bindings blocks merge.
+Only these halt the flow. Everything else runs straight through.
 
-Before reporting any blocked or terminal state, a workflow with role `owner` or `upgrader` invokes
-the exact release/return helper. Nested borrowed work returns the lease unchanged to that caller. A
-role/result mismatch is itself the reported blocker; preserve foreign state.
+- **No plan with a `### Stage <N>` block** → stop. Ask which plan, or offer to write one.
+  Do not invent stage criteria.
+- **Any automated check fails** → stop at step 1. Report the real output. Do not merge, do not
+  refresh the handoff as if the stage closed.
+- **User declines an eyeball item** at step 3 → stop. Record which items and why.
+- **PR base is not the integration branch** → refuse the merge, leave the PR open, tell the user.
+  This covers both an `m`-series mainline (protected) and any other wrong base such as `main`,
+  `master`, or `develop` (topology error). See [references/merge.md](references/merge.md).
+- **No open PR for the stage branch** → invoke the `ship` skill to create one, then continue. This is
+  not a stop; it is the one thing you fix yourself.
 
-`main`, `master`, the repository default branch, every configured protected branch, and an integration target equal to any protected value are rejected as stage integration targets. The stage PR must target the exact distinct integration branch approved by the packet.
+## Iron rules
 
-If the merge succeeded but handoff writing, exact staging, commit, or push fails, record `transition-repair`. An idempotent retry verifies the existing merge SHA and resumes handoff repair without merging again.
-
-## Invariants
-
-- Fresh outputs only; headings, timestamps, and keyword matches are not completion evidence.
-- Exact owned paths and hunks only; preserve every foreign change.
-- The persistent checkout is reused; no separate integration or stage worktree is required.
-- Evidence acceptance, external checkpoint, merge, and handoff commit are separate recorded states.
-- Machine transition state `handoff-committed` is distinct from human handoff status `closed`.
-- One accepted `evidenceSha256` and all six session/transition fields remain exact through gate, checkpoint, handoff, and receipt.
-- Terminal stop follows closure or repair reporting. Never start a second stage in the same root session.
-- A final integration-to-base PR may be opened for later review, but this skill never merges it.
+1. **No completion claim without fresh output.** Every automated check runs in *this* turn and
+   its real output goes in the transcript. A check you ran ten messages ago has not been run.
+   This is the verification-before-completion rule.
+2. **Never fabricate eyeball evidence.** If an artifact can't be captured (service down, no
+   browser, headless-only), say so explicitly and list that item as *uncaptured* in the
+   confirmation. Never describe a screenshot you did not take.
+3. **Reuse the same persistent project checkout.** Do not require or create a separate
+   integration or stage worktree. A legacy `kept worktree` field may be read when present, but
+   never makes creation of a worktree a requirement.
+4. **The final integration→base PR is *opened*, never merged.** This is unconditional and does
+   not depend on the protected list — it holds even when the base is `main`/`master`, which this
+   skill does not treat as protected. Merging the workstream into its base is always the user's
+   explicit call. Separately, never merge a stage PR into an `m`-series mainline
+   (see [references/merge.md](references/merge.md)).
+5. **One question, maximum.** Step 3 is the only permitted interaction. Do not ask whether to
+   merge, whether to create a worktree, or whether to write the handoff — the user typing
+   `/stage-done` is the authorization for all of it.

@@ -1,47 +1,48 @@
-# Step 0: Detect platform and target branch
+# Step 0: Detect platform and base branch
 
-At workflow entry, before remote inspection or any possible write, follow the
-[writer-lease protocol](../references/writer-lease.md). A standalone Ship invocation acquires or
-atomically upgrades the lease and retains the returned `owner` or `upgrader` role. A Ship invocation
-nested under stage-done reuses the caller's exact variables and sets its local role to `borrowed`.
-Foreign, incomplete, or mismatched ownership stops before platform detection.
+Detect the git hosting platform from the remote URL. The only base and landing branch is `main`.
 
-Detect GitHub/GitLab from `git remote get-url origin`, then resolve one target before any fetch, merge, diff, push, or PR operation.
+## Platform detection
 
-## Stage workflow
+```bash
+git remote get-url origin 2>/dev/null
+```
 
-When an approved active-stage packet exists, its routing fields are authoritative. Resolve and
-retain these canonical values from the packet and queried repository state:
+- URL contains `github.com` → **GitHub**
+- URL contains `gitlab` → **GitLab**
+- Otherwise check CLI availability:
+  - `gh auth status 2>/dev/null` succeeds → **GitHub** (covers GitHub Enterprise)
+  - `glab auth status 2>/dev/null` succeeds → **GitLab** (covers self-hosted)
+  - Neither → **unknown** (stop before PR/MR operations; never push directly to `main`)
 
-- `STAGE_BRANCH`: packet stage branch; require the current branch to match.
-- `INTEGRATION_TARGET`: packet integration target.
-- `CANDIDATE_SHA`: packet candidate revision; require current `HEAD` to match.
-- `FROZEN_INTEGRATION_SHA`: packet frozen integration revision.
-- `GATE_ARGV` and `GATE_CWD`: the packet gate hook's literal argv array and cwd.
-- `PR_HEAD` and `PR_BASE`: queried PR/MR head and base when one exists; otherwise the expected
-  values are `STAGE_BRANCH` and `INTEGRATION_TARGET`.
+## Verify the base branch
 
-Record the plan path/digest, packet digest, stage/work-item IDs, and any literal read-only
-precommit hook beside those values. Missing, ambiguous, or inconsistent values stop Ship.
+Resolve `origin` fetch and push URLs using the parser in step 15. Require exactly one fetch URL and one push URL, and require them to normalize to the same host/project before continuing. This automatic workflow does not handle multiple mirror destinations or a separate fork push remote.
 
-Reject `INTEGRATION_TARGET` when it is `main`, `master`, the repository default branch, a
-configured protected branch, or `STAGE_BRANCH`. A stage branch must target a distinct
-non-protected integration branch.
+Verify that the remote has `main` and that the local remote-tracking ref exists:
 
-## Ordinary shipping
+```bash
+set -euo pipefail
+git ls-remote --exit-code origin refs/heads/main
+git rev-parse --verify --quiet 'refs/remotes/origin/main^{commit}'
+```
 
-Without an active-stage packet, set `STAGE_BRANCH` to the current branch and set
-`INTEGRATION_TARGET` to the current PR/MR target when present; otherwise query the repository
-default branch. Set `CANDIDATE_SHA` to current `HEAD`; leave stage-only hook and frozen-revision
-values unset. If no target can be resolved, stop and request one. Never invent `main` as a fallback.
+If either command fails, stop and report that remote `main` is unavailable. Never substitute the repository default branch, `master`, or another branch. Step 3 fetches `origin/main` again and merges the current remote head before tests; stop if that fetch fails. Set `<base>` to `main` for every subsequent diff, log, fetch, merge, PR, and MR operation. Do not push commits directly to `main`.
 
-## Platform commands
+## Existing PR/MR target
 
-- GitHub: `gh pr view --json baseRefName` then `gh repo view --json defaultBranchRef`.
-- GitLab: `glab mr view -F json` then `glab repo view -F json`.
-- Unknown host: use `git symbolic-ref refs/remotes/origin/HEAD`; an unresolved target stops.
+Before step 1, use the safe request lookup in step 15 and verify its source repository matches the `origin` push destination. If a merged request from that source has source SHA equal to current `HEAD` and targets `main`, inspect the complete worktree and index:
 
-Print the canonical names and values, their authority (`active-stage packet`, `existing PR`, or
-repository default), and whether stage protection applies. Every later step uses these exact names.
+```bash
+git status --porcelain --untracked-files=all
+```
+
+When the status output is empty, print the merged request URL and merge SHA and finish before step 3; this avoids replaying already-squashed or rebased work. If it is nonempty, report the pending paths and stop without merging or discarding them. If an open request exists for the same source SHA, print both URLs and stop without mutating either request. If the same source SHA was merged into another branch, stop and report its URL and actual target. Stop if request lookup fails or source ownership cannot be verified. If no exact merged request exists, continue to step 1 with normal preflight handling for uncommitted changes. A merged request for an older source SHA cannot be retargeted; treat new commits as new work for `main`.
+
+For an open request, inspect its target branch and source repository. Step 15 may retarget and update only a request whose source repository matches `origin`; ignore or stop on same-name requests from another repository.
+
+## Output
+
+Print `main` as the base branch. Store it as `<base>` and use it in every subsequent base-branch operation.
 
 Continue to [01-preflight.md](01-preflight.md).

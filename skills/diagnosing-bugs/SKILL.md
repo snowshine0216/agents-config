@@ -65,6 +65,8 @@ Only hunt for an introducing change after establishing an equivalent good/bad bo
 
 Ticket links, PR descriptions, code comments, search results, and blame identify candidates. They do not prove which change introduced the behavior.
 
+When asked whether a repair, hotfix, or duplicate ticket agrees with an earlier diagnosis, use [repair reconciliation](references/repair-reconciliation.md). Report behavior alignment, mechanism alignment, and exact-scenario verification independently; a repair at another layer does not by itself disprove the earlier mechanism.
+
 ## Phase 5 — Report the calibrated finding
 
 Use the conclusion contract from the causal-attribution reference. State the supported classification and causal status explicitly, then distinguish established facts from candidates and gaps.

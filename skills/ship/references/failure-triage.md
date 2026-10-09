@@ -1,28 +1,44 @@
 # Test Failure Triage
 
-This reference is ordinary non-stage only. When its tests fail in step 5,
-classify each failure before deciding whether to block. Staged named-test failures use the
-unconditional blocking policy in step 5.
+When tests fail in step 5, classify each failure before deciding whether to block.
 
 ## Classification
 
 Each failing test is one of:
 
-- **IN-BRANCH** — failing because of changes in this branch. Was passing on `INTEGRATION_TARGET`.
-- **PRE-EXISTING** — failing on `INTEGRATION_TARGET` too. Unrelated to this branch.
+- **IN-BRANCH** — failing because of changes in this branch. Was passing on `<base>`.
+- **PRE-EXISTING** — failing on `<base>` too. Unrelated to this branch.
 - **FLAKY** — passes some runs, fails others. Has no deterministic relationship to the diff.
 
 ## How to classify
 
-Use the existing verified baseline runner described in step 5. Immediately before each worktree
-mutation, capture a fresh repository-state digest and require `guard --boundary switch`. Only then
-may the runner add or remove that worktree at the resolved `INTEGRATION_TARGET` revision, without
-stashing, switching, or mutating the primary checkout. Record pre/post worktree inventories on
-success and failure and report leftovers.
+### Quick check (one test)
 
-Run one failing test there for a quick check or the full suite when many tests fail. The same exact
-test failing at the resolved baseline is **PRE-EXISTING**; a baseline pass is **IN-BRANCH**. Compare
-literal test IDs and outputs, not summary counts.
+```bash
+# Note the failing test name
+git stash  # set aside any uncommitted work
+git checkout <base>
+<test command for just the failing test>
+git checkout -
+git stash pop
+```
+
+- Same test fails on `<base>` → **PRE-EXISTING**
+- Passes on `<base>` → **IN-BRANCH**
+
+### Bulk check (many failures)
+
+If 5+ tests fail, the per-test approach is too slow. Instead:
+
+```bash
+git stash
+git checkout <base>
+<full test command> 2>&1 | tee /tmp/base-test-output.txt
+git checkout -
+git stash pop
+```
+
+Compare the failure set. Tests that fail in both runs = PRE-EXISTING. Tests that only fail on HEAD = IN-BRANCH.
 
 ### Flaky detection
 
@@ -60,7 +76,7 @@ K pre-existing failure(s) unchanged by this branch:
 - <test name>
 - <test name>
 
-These were failing on the integration target before this branch and remain unchanged. Not introduced here.
+These were failing on <base> before this branch and remain unchanged. Not introduced here.
 ```
 
 Optionally suggest a follow-up: "Consider running `/investigate` on these in a separate PR."

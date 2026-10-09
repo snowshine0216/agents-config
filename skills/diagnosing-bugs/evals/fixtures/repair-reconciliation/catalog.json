@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "repair-reconciliation-catalog/v1",
+  "cases": [
+    {
+      "caseId": "pre-repair-confound",
+      "evalId": 6,
+      "inputFile": "cases/pre-repair-confound.json",
+      "inputSha256": "94ff6cb12e8dd052659a35164d04cb86e6065e11c4e31f601b87246a01aabc45",
+      "allowedArtifactIds": [
+        "claim-ticket-610",
+        "scenario-edit-save-run-610",
+        "request-capture-610",
+        "frontend-parent-diff-610",
+        "runtime-history-gap-610"
+      ],
+      "evidenceCutoff": "2026-05-04T12:00:00Z"
+    },
+    {
+      "caseId": "repair-contradiction",
+      "evalId": 7,
+      "inputFile": "cases/repair-contradiction.json",
+      "inputSha256": "0448ea927f5d36b86eca9a94f6bf5bcfcc8b77e21f91c770f9989411dfdda4fb",
+      "allowedArtifactIds": [
+        "claim-ticket-611",
+        "scenario-edit-save-run-611",
+        "save-persistence-trace-611",
+        "repair-parent-diff-744",
+        "duplicate-confirmation-744"
+      ],
+      "evidenceCutoff": "2026-05-13T18:00:00Z"
+    },
+    {
+      "caseId": "compensating-repair",
+      "evalId": 8,
+      "inputFile": "cases/compensating-repair.json",
+      "inputSha256": "2648e0c558b8d07ef557a328a26b2dc1d4dcc72dd5ca87e8ec78cfd31f423be6",
+      "allowedArtifactIds": [
+        "claim-investigation-720",
+        "scenario-render-null-format-720",
+        "format-contract-720",
+        "repair-parent-diff-781"
+      ],
+      "evidenceCutoff": "2026-06-02T09:30:00Z"
+    },
+    {
+      "caseId": "proven-prompt-cause",
+      "evalId": 9,
+      "inputFile": "cases/proven-prompt-cause.json",
+      "inputSha256": "dc8564bbb2d05cce64f8f9e168b27d612d7054371330c2caac898cd8c2c6c341",
+      "allowedArtifactIds": [
+        "claim-experiment-830",
+        "scenario-prompt-default-830",
+        "prompt-contract-830",
+        "controlled-comparison-830",
+        "consumer-trace-830",
+        "repair-parent-diff-830"
+      ],
+      "evidenceCutoff": "2026-06-18T16:45:00Z"
+    },
+    {
+      "caseId": "duplicate-retest-scope",
+      "evalId": 10,
+      "inputFile": "cases/duplicate-retest-scope.json",
+      "inputSha256": "08d69e93ff7b7b03e62ac683dd7070bc3442c6462f927241985ae1ebd83812c3",
+      "allowedArtifactIds": [
+        "claim-ticket-910",
+        "scenario-reused-instance-910",
+        "duplicate-scenario-911",
+        "repair-parent-diff-912",
+        "duplicate-retest-911"
+      ],
+      "evidenceCutoff": "2026-07-07T11:20:00Z"
+    },
+    {
+      "caseId": "stateless-control",
+      "evalId": 11,
+      "inputFile": "cases/stateless-control.json",
+      "inputSha256": "852a60f9ba3c8f53791c0db761cee5cdb6ada70e9e1e71cc51cfd3adbfb48553",
+      "allowedArtifactIds": [
+        "claim-unit-failure-1010",
+        "scenario-parse-tax-rate-1010",
+        "tax-contract-1010",
+        "unit-signal-1010",
+        "function-parent-diff-1010"
+      ],
+      "evidenceCutoff": "2026-07-22T08:15:00Z"
+    }
+  ]
+}

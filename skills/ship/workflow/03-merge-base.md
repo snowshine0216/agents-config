@@ -1,41 +1,29 @@
-# Step 3: Merge the verified target before tests
+# Step 3: Merge the base branch (BEFORE tests)
 
-Tests run against the target-integrated state.
-
-Before the fetch, revalidate the retained writer-lease role, token, identities, and active task from
-step 0. Capture the reviewed repository state; a foreign or incomplete lease stops first.
-
-For an active stage, require the current branch to equal `STAGE_BRANCH` and the resolved target to
-equal `INTEGRATION_TARGET`. Re-read both immediately before:
+Tests must run against the merged state, not the stale feature branch state.
 
 ```bash
-git fetch origin "$INTEGRATION_TARGET"
+git fetch origin <base>
+git merge origin/<base> --no-edit
 ```
 
-For a staged packet with a frozen integration binding, check it **after the fetch and before the
-merge**. Resolve `origin/$INTEGRATION_TARGET` to a full commit OID and require it to equal
-`FROZEN_INTEGRATION_SHA`. Require `FROZEN_INTEGRATION_SHA` to be an ancestor of
-`CANDIDATE_SHA`. If either check fails, stop before any merge or other mutation. A changed base
-invalidates candidate evidence and acceptance bindings; return to candidate preparation.
+## Conflict handling
 
-Then, for either stage route, run:
+**If merge conflicts arise:**
 
-Immediately before the merge, require the bundled writer-lease
-`guard --boundary merge` to verify the exact token, identities, active task, and reviewed status.
-Any nonzero result stops before the command.
+1. Run `git status` to see conflict files.
+2. For each conflict, try simple auto-resolution:
+   - `VERSION` file → keep the newer version (will rebump in step 10 anyway)
+   - `CHANGELOG.md` → take both, preserve chronological order (newest on top)
+   - `package-lock.json` / `yarn.lock` / `pnpm-lock.yaml` / `Cargo.lock` / `Gemfile.lock` → regenerate by running the package manager's lockfile command, not by manual edit
+   - `db/schema.rb` (Rails) → keep both `add_column` lines, sort by version
+3. If conflicts are complex (logic conflicts, structural changes), **STOP** and print:
+   > "Merge conflicts in: <files>. Resolve manually, then re-run `/ship`."
 
-```bash
-git merge "origin/$INTEGRATION_TARGET" --no-edit
-```
+After conflicts are resolved, run `git add <resolved-files>` and `git commit --no-edit` to finish the merge.
 
-For ordinary shipping, use the explicit target resolved in step 0. Never substitute the default branch during this step.
+## Already up to date
 
-Any merge conflict stops the workflow. Record the conflicting paths and current index; conflict resolution changes the candidate and therefore requires refreshed packet status, tests, review, and evidence. Do not auto-resolve logic, regenerate lockfiles, or commit a merge on the user's behalf inside this step.
-
-For an already-committed staged candidate, only an already-up-to-date merge is valid: verify
-`HEAD` still equals `CANDIDATE_SHA` and the tracked-source digest still matches the packet after
-the command. Any new merge commit or content change invalidates the candidate and stops shipping.
-For other packets, an already-up-to-date result is valid only when the fetched ref and target still
-match the recorded identities.
+If `git merge` prints "Already up to date" or returns nothing, continue silently.
 
 Continue to [04-test-bootstrap.md](04-test-bootstrap.md).

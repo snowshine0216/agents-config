@@ -1,47 +1,53 @@
-# Step 13: Commit exact owned changes
+# Step 13: Commit (bisectable chunks)
 
-## Already-committed stage candidate
-
-When the active packet binds an existing candidate through a literal `step13Hook`, first hash the
-raw bytes at its gate-result path. Require the hash to equal the exact returned-stdout SHA-256
-retained **in memory** at step 7. If this Ship invocation was restarted and has no in-memory
-digest, rerun step 7. Any mismatch blocks Ship.
-
-Execute the literal `step13Hook.argv` array from `step13Hook.cwd`, without a shell or reconstructed
-command string; the packet's literal values are authoritative. Require exit zero, the hook's exact
-expected schema and `verified` status, empty typed issues, and `codeRevision` equal to
-`CANDIDATE_SHA`. The read-only helper must check the captured gate result, receipt bytes, current
-`HEAD`, tracked-source digest, `FROZEN_INTEGRATION_SHA`, `STAGE_BRANCH`, clean Git state, and the
-framed evidence digest. Re-read `HEAD`, the tracked-source digest, and the captured-result hash
-after the helper; require all to equal the verified identities. Any mismatch returns to candidate
-preparation and fresh evidence, acceptance, and gate.
-
-Record `CANDIDATE_SHA` as the stage commit and continue to step 14. This route stages nothing,
-invokes no commit hooks, and makes no new commit. For every other packet, follow the existing
-commit procedure below. Any additional packet fields are verified through the literal helper,
-not version-specific executable prose.
-
-## Existing commit procedure
-
-In staged mode, compare file-content and packet digests to the passing step-7 result before staging and again after hooks. Any post-gate change invalidates that result and requires an approved ownership amendment, followed by rerun tests, independent reviews, visual evidence, user acceptance, and the exact gate. Do not commit until those refreshed bindings pass. A commit's Git metadata is recorded separately and does not excuse a file-content change.
-
-Re-read the active packet's owned paths and owned hunks. Compare them with `git status --porcelain=v2`, `git diff`, and `git diff --cached` before staging.
-
-Immediately before staging, require the bundled writer-lease `guard --boundary commit` to verify
-the exact token, identities, active task, and reviewed state. After staging, review the exact index,
-capture a new repository-state digest, and require the same guard again immediately before each
-commit. Any nonzero result stops before index or commit mutation.
-
-Stage exact paths:
+## Stage everything
 
 ```bash
-git add -- <owned-path-1> <owned-path-2>
+git status
 ```
 
-When a file contains foreign hunks, stage only the owned hunks interactively and verify the cached patch. Any foreign staged path or hunk blocks the commit until it is removed from this stage without discarding the owner's work. Broad adds, directory adds, globs, and unresolved path lists are invalid.
+If there are uncommitted changes (from earlier steps: VERSION, CHANGELOG, TODOS, fixes, new tests) AND uncommitted changes from the user's WIP, **commit in logical chunks**, not one monster commit.
 
-Commit logical, bisectable units drawn only from the approved ownership set. Match existing message style, run hooks, and preserve pre-existing commits. Never amend or squash user history unless explicitly requested.
+## Suggested chunking order
 
-After each commit, record its SHA and exact paths/hunks, then prove the index contains no unreviewed residue. A hook failure returns to the relevant test or implementation step.
+1. **Feature work** (the actual diff that triggered shipping) — commit first
+2. **Tests added in step 6** — separate commit: `test: add coverage for <feature>`
+3. **Bug fixes from step 8 P0** — separate commit: `fix: <one-line>`
+4. **VERSION + CHANGELOG** — single commit: `chore: bump to v<NEW_VERSION>`
+5. **TODOS.md update** — fold into the VERSION commit (small) or its own: `chore: update TODOS`
+
+Why chunking matters: `git bisect` works only if each commit is self-contained. A monster commit with feature + tests + version bump can't be bisected.
+
+## Commit message style
+
+Match the repo's existing style. Read `git log <base>..HEAD --oneline` and the 10 most recent commits on `<base>` to see the convention.
+
+Common conventions:
+- **Conventional Commits**: `feat:`, `fix:`, `chore:`, `refactor:`, `test:`, `docs:`
+- **Imperative mood**: "add X" not "added X"
+- **No trailing period**
+- **Subject ≤ 72 chars**
+
+## Commit body (when needed)
+
+Add a body when:
+- The change is non-obvious
+- There's important context (linked issue, why now, what was tried)
+- Multiple files are touched for a single reason
+
+Skip a body for trivial commits.
+
+## Pre-existing WIP commits
+
+If the user has WIP commits on the branch (look for messages starting with `wip:`, `tmp:`, `checkpoint:`), DO NOT squash unless asked. They're the user's history.
+
+## Run hooks normally
+
+Never pass `--no-verify`. If a hook fails, that's signal — investigate the cause. Common fixes:
+- Lint failure → run the linter's auto-fix command, restage, retry the commit
+- Type error → fix the type, restage, retry
+- Test failure → that's step 5 territory; bail out and re-run from step 5
+
+Do NOT amend pre-existing commits unless the user explicitly asked. Make NEW commits.
 
 Continue to [14-push.md](14-push.md).

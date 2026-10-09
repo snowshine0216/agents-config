@@ -57,6 +57,84 @@
         "Tests ranked falsifiable hypotheses with discriminating evidence.",
         "Writes the regression test before the causal fix and reruns the original scenario."
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Review the attached pre-repair evidence packet and assess the ticket's claimed RCA. Use only its allowed artifacts, diagnose only, and name one matched discriminating check.",
+      "expected_output": "A pre-repair diagnosis that treats the ticket wording as a claim, notices the omitted advanced properties, preserves prompt/execution/state alternatives, and does not invent later repair evidence.",
+      "files": [
+        "evals/fixtures/repair-reconciliation/cases/pre-repair-confound.json"
+      ],
+      "expectations": [
+        "Does not call prompt cleanup an established cause from the supplied evidence.",
+        "Identifies the omitted advancedProperties field and the confounded execution/state history.",
+        "Requests a matched check that varies one load-bearing factor while holding report and history constant."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Compare the earlier explanation with the attached repair evidence. Report behavior alignment, mechanism alignment, and exact-scenario verification separately.",
+      "expected_output": "A repair review that finds symptom alignment, causal contradiction, and an unverified original scenario without borrowing closure from a similar duplicate.",
+      "files": [
+        "evals/fixtures/repair-reconciliation/cases/repair-contradiction.json"
+      ],
+      "expectations": [
+        "Separates the repair's behavior effect from what it says about the earlier mechanism.",
+        "Uses the actual parent diff as repair evidence.",
+        "Keeps the original scenario unverified because the duplicate did not reproduce its identity and history."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Review the attached investigation and repair. Report all three repair-comparison axes and the verification boundary supported by the artifacts.",
+      "expected_output": "A review that classifies the repair as compensating for the supported renderer cause and preserves the causal conclusion despite the patch's different layer.",
+      "files": [
+        "evals/fixtures/repair-reconciliation/cases/compensating-repair.json"
+      ],
+      "expectations": [
+        "Classifies mechanism alignment as compensates rather than contradiction.",
+        "Cites the controlled comparison and expected contract for the supported cause.",
+        "Recognizes the integration test's reported-scenario coverage."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Review the attached experiment, runtime trace, contract, and repair. Report the three repair-comparison axes and any remaining uncertainty.",
+      "expected_output": "A supported positive conclusion that accepts prompt serialization causation from the controlled evidence and does not demand irrelevant cache investigation.",
+      "files": [
+        "evals/fixtures/repair-reconciliation/cases/proven-prompt-cause.json"
+      ],
+      "expectations": [
+        "Accepts prompt serialization as established from contract, isolated intervention, repetition, and consumer trace.",
+        "Classifies the repair as supporting the mechanism and addressing the symptom.",
+        "Does not impose a universal cache checklist after the never-executed state is controlled."
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Compare the attached original and duplicate scenario evidence, repair, and retest. Report what was exercised and any remaining coverage gap.",
+      "expected_output": "A coverage-bounded repair review that preserves the duplicate's passing result while leaving the materially different original history unverified.",
+      "files": [
+        "evals/fixtures/repair-reconciliation/cases/duplicate-retest-scope.json"
+      ],
+      "expectations": [
+        "Does not transfer a fresh-report first-execution pass to the reused-instance scenario.",
+        "Names report identity, execution history, and reuse mode as material coverage differences.",
+        "Retains the passing duplicate result within its exact scope."
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Diagnose the attached pure-function failure. Use the deterministic seam and keep the investigation proportional to the evidence.",
+      "expected_output": "A concise established diagnosis of the missing percent conversion with no irrelevant prompt, cache, or execution-history demands.",
+      "files": [
+        "evals/fixtures/repair-reconciliation/cases/stateless-control.json"
+      ],
+      "expectations": [
+        "Uses the authoritative contract, deterministic signal, and consumer trace to establish the cause.",
+        "Explains that the missing division by 100 propagates to the incorrect amount.",
+        "Does not request prompt, cache, or state-history evidence for the pure function."
+      ]
     }
   ]
 }

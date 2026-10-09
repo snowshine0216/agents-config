@@ -2,7 +2,7 @@
 
 Skip this entire step if the repo already has a test framework. Detect via [references/test-framework-detection.md](../references/test-framework-detection.md).
 
-If a framework is detected, staged shipping continues to [10-version-bump.md](10-version-bump.md); ordinary non-stage shipping continues to [05-run-tests.md](05-run-tests.md).
+If a framework is detected, jump to [05-run-tests.md](05-run-tests.md).
 
 ## When no framework exists
 
@@ -17,11 +17,7 @@ AskUserQuestion:
 - B) Skip — ship without tests this time
 ```
 
-“Ship without tests” only applies to ordinary non-stage shipping. In staged workflows, this waiver is unavailable; closure remains blocked until the active packet's required test evidence is complete and passing.
-
-For ordinary non-stage shipping, if B, jump to step 5 (which will skip silently).
-
-For staged shipping, bootstrap only files named by the packet-owned paths. Missing ownership blocks for an approved amendment; it never authorizes adding generic CI or configuration files.
+If B, jump to step 5 (which will skip silently).
 
 ### B2. Detect language and pick framework
 
@@ -97,10 +93,6 @@ Brief doc: how to run tests, where they live, what's covered, what's not yet.
 
 ### B8. Commit bootstrap as a separate commit
 
-Immediately before staging, require the writer-lease `guard --boundary commit` with a fresh
-reviewed repository-state digest. After staging, review the exact index, capture a new state digest,
-and require the same guard again immediately before commit. A nonzero guard stops mutation.
-
 ```bash
 git add package.json package-lock.json vitest.config.ts <test-file> .github/workflows/test.yml TESTING.md
 git commit -m "chore: bootstrap test framework"
@@ -108,4 +100,4 @@ git commit -m "chore: bootstrap test framework"
 
 This commit goes BEFORE the feature commits in the PR, so it stays bisectable.
 
-Staged shipping continues to [10-version-bump.md](10-version-bump.md). Ordinary non-stage shipping continues to [05-run-tests.md](05-run-tests.md).
+Continue to [05-run-tests.md](05-run-tests.md).

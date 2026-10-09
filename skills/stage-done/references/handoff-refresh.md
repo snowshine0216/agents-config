@@ -1,28 +1,72 @@
-# Steps 5 and 8 — Checkpoint and close the exact handoff
+# Step 6 — Refresh and commit the handoff
 
-Use the installed `handoff` skill only for the post-merge transition records. The pre-merge checkpoint is an immutable artifact under the packet's declared evidence root. Preserve the gate result's actual flattened `personalInstallationDigest`, complete session assurance tuple, handoff path, and transition-receipt path in every checkpoint and handoff event.
+The handoff is what makes the next-stage prompt work from a cold session. Write it before
+printing that prompt, never after.
 
-## Durable pre-merge checkpoint
+## Delegate the contract
 
-After the final gate passes, write one content-addressed pre-merge checkpoint under the declared evidence root. Bind the plan and packet IDs/digests, accepted `evidenceSha256`, typed gate result, user-acceptance reference, source/target/PR identity, candidate tree, persistent checkout, any exact legacy `kept worktree` field only when the packet already carries it, milestone verbatim, and all six session/transition fields.
+Follow the installed `handoff` skill for path resolution, naming, and section structure.
+Do not re-derive them here. In short: `<checkout root>/docs/handoffs/<YYYY-MM-DD>-<purpose>.md`,
+where `<purpose>` is the workstream slug — stable across all stages of one workstream, so the
+stages accumulate into one readable history rather than a pile of near-duplicates.
 
-Write, hash, and read back the bytes before merge, recomputing the same SHA-256. Record the artifact path and digest in the closure trace. The checkpoint remains external evidence: never stage, commit, or push it to integration. Its path must be disjoint from the stage-owned handoff and transition-receipt paths, preventing a pre-merge overlap with the stage PR.
+If a handoff for the same date+purpose exists, **overwrite it in place**.
 
-A write, hash, readback, location, or binding failure blocks merge; it is not `transition-repair` because the stage has not merged. After verification, re-query PR head/base/state and mergeability without changing the candidate.
+The legacy `kept worktree` label contains the same persistent checkout path. Never create a
+worktree to satisfy that field.
 
-## Post-merge handoff
+## What this stage contributes
 
-After the merge SHA is verified in the same checkout on integration, write the exact handoff and transition receipt once. Record machine transition state `handoff-committed` separately from human handoff status `closed`, plus the merge SHA, checkpoint artifact SHA-256, accepted `evidenceSha256`, source/target/PR identity, persistent checkout (and any legacy `kept worktree` field), next milestone verbatim, and all seven flattened gate-result boundary fields.
+Beyond the standard sections, a stage-mode handoff carries two things
+(both in `~/.agents/templates/handoff-template.md`):
 
-Immediately before staging or committing the two paths, capture a fresh reviewed repository-state
-digest and require the shared writer-lease `guard --boundary commit`. Stage only those exact two paths
-and review the exact index. Capture a new state digest and require `guard --boundary commit` again
-immediately before committing once. Capture the post-commit state and require
-`guard --boundary push` immediately before push, and re-read them from integration. Record the handoff commit SHA
-and verify its reachability. The machine reaches `handoff-committed` only after every check passes;
-the human-facing handoff may then say `closed`. Otherwise record `transition-repair` and repair the
-post-merge handoff before emitting a next-stage prompt.
+### `## Stage status`
 
-On retry, verify the existing merge SHA and external checkpoint digest first. Repair the same transition paths without merging again, duplicating receipts, or advancing stages.
+```markdown
+## Stage status
+- Plan: `docs/plans/2026-07-31-thing.md`
+- Just closed: **Stage 2 — pagination** (PR #47, squashed into `feat/thing` as `a1b2c3d`)
+- Next: **Stage 3 — filtering**
+  - Milestone: "Job list filters by status and owner, combinable, URL-persisted"
+- Remaining after that: Stage 4 — export
+- Integration branch: `feat/thing` (same checkout: /Users/x/Documents/Repository/thing)
+```
 
-For a v2 closure, keep post-merge metadata outside the frozen pre-merge execution digest. After merge, validate a `cdt-terminal-metadata/v1` record against the accepted head, merge commit, exact metadata artifact hashes, and authoritative reachability. Its `executionPacketDigest` points to the frozen packet; the terminal record does not feed its own digest back into that packet. A metadata-only handoff commit therefore requires terminal validation and reachability proof, not recapture of unchanged stage evidence.
+The next stage's **Milestone must be copied verbatim** from the plan. This is the line the next
+session works against; paraphrasing it is how scope drifts between stages.
+
+### `## Awaiting human confirmation`
+
+Anything from step 3 that did not get a clean yes:
+
+```markdown
+## Awaiting human confirmation
+- E2 "Error toast readable on dark bg" — evidence uncaptured: staging was down at 14:20.
+  Re-check at http://localhost:3000/jobs with a forced error.
+- Coverage gap: Stage 2 milestone claims "handles 10k rows"; no A/E row proves it.
+```
+
+Empty is fine — write `- none` rather than dropping the section, so its absence never reads as
+an oversight.
+
+## Fill the standard sections from real evidence
+
+- **Done** — the stage's A-rows with their *actual* output (`npm test` → 42 passing), the merge
+  commit SHA, the confirmed E-rows with their artifact paths. Only what you verified this turn.
+- **Remaining** — the subsequent stages from the plan, in order, most imminent first.
+- **Deviations** — where the stage's implementation diverged from its plan block, and why.
+- **Gotchas** — anything that bit you during this stage: flaky check, ordering dependency, a
+  service that needs manual start.
+- **Next command to run** — the literal first command for the next stage.
+
+## Commit it
+
+```bash
+git add docs/handoffs/
+git commit -m "docs: handoff after stage <N> — <stage name>"
+git push
+```
+
+On the **integration branch**, immediately — not batched with anything else. A session that dies
+between the merge and the handoff commit loses the stage transition. Include the evidence
+artifacts if they live under `docs/handoffs/evidence/`.

@@ -1,7 +1,5 @@
 # Step 8: Pre-landing review (parallel subagents)
 
-For staged work, give both reviewers the packet identity plus an exact patch limited to packet-owned paths and hunks. Preserve foreign work: reviewers must not treat the full working tree, index, or all-diff output as stage scope. Bind every finding to a work-item/requirement ID. The ordinary non-stage prompts below retain their full branch-diff behavior.
-
 Dispatch TWO subagents in parallel. Single message with two Agent tool calls.
 
 ## Subagent 1: code review
@@ -17,7 +15,7 @@ Agent({
 Prompt template:
 
 ```
-Review the diff between `origin/$INTEGRATION_TARGET` and `HEAD` for code quality issues that would block landing.
+Review the diff between origin/<base> and HEAD for code quality issues that would block landing.
 
 Focus on:
 - Bugs introduced by this change (logic errors, off-by-one, null derefs, race conditions)
@@ -52,7 +50,7 @@ Agent({
 Prompt template:
 
 ```
-Hunt for silent failures, inadequate error handling, and inappropriate fallback behavior in the diff between `origin/$INTEGRATION_TARGET` and `HEAD`.
+Hunt for silent failures, inadequate error handling, and inappropriate fallback behavior in the diff between origin/<base> and HEAD.
 
 Specifically check:
 - try/catch blocks that swallow exceptions without logging or rethrowing
