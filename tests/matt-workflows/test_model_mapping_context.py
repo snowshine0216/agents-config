@@ -13,7 +13,7 @@ from model_routing.git_evidence import check_git_evidence
 BASE = 'banner = "start"\ndef choose():\n    return 0\n# alpha\n# beta\n# omega\n'
 
 
-def mapping_issues(base_text, context_transform=None, mapped_transform=None):
+def mapping_issues(base_text, context_transform=None, mapped_transform=None, worker_transform=None):
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
 
@@ -33,7 +33,7 @@ def mapping_issues(base_text, context_transform=None, mapped_transform=None):
         git("config", "diff.interHunkContext", "20")
         base = commit(base_text, "base")
         git("switch", "-qc", "codex/worker")
-        worker_text = base_text.replace("return 0", "return 1")
+        worker_text = worker_transform(base_text) if worker_transform else base_text.replace("return 0", "return 1")
         worker = commit(worker_text, "worker")
         git("switch", "-q", "codex/fixture")
         if context_transform:
@@ -46,7 +46,11 @@ def mapping_issues(base_text, context_transform=None, mapped_transform=None):
         record = {"candidate": candidate, "review_base": base, "tasks": [
             {"id": "T1", "kind": "implementation", "status": "complete", "commit": worker,
              "integrated_commit": candidate, "integration_reason": "fixture mapping"}]}
-        return check_git_evidence(root, record)
+        before = git("count-objects", "-v")
+        issues = check_git_evidence(root, record)
+        assert git("count-objects", "-v") == before, "audit wrote source objects"
+        assert git("rev-parse", "HEAD") == candidate, "audit changed source HEAD"
+        return issues
 
 
 class MappingContextTests(unittest.TestCase):
@@ -61,6 +65,13 @@ class MappingContextTests(unittest.TestCase):
 
     def test_edited_final_newline_difference_is_rejected(self):
         issues = mapping_issues('def choose():\n    return 0\n', mapped_transform=lambda text: text.rstrip('\n'))
+        self.assertIn("T1: UNVERIFIED_INTEGRATION_MAPPING", issues)
+
+    def test_wrong_occurrence_of_repeated_code_is_rejected(self):
+        text = 'def first():\n    return 0\n\ndef second():\n    return 0\n'
+        issues = mapping_issues(text,
+            worker_transform=lambda value: value.replace('return 0', 'return 1', 1),
+            mapped_transform=lambda value: text.replace('def second():\n    return 0', 'def second():\n    return 1'))
         self.assertIn("T1: UNVERIFIED_INTEGRATION_MAPPING", issues)
 
 

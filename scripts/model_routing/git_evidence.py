@@ -3,6 +3,7 @@
 import subprocess
 
 from .audit import SHA
+from .integration_replay import replay_matches
 
 
 def git(checkout, *args, input_data=None):
@@ -15,9 +16,8 @@ def exists(checkout, commit):
 
 
 def patch_id(checkout, commit):
-    # Compare edited bytes without including independently changed context.
     patch = git(checkout, "show", "--format=", "--no-ext-diff", "--no-textconv", "--binary",
-                "--unified=0", "--inter-hunk-context=0", commit)
+                commit)
     if patch.returncode:
         return None
     identity = git(checkout, "patch-id", "--verbatim", input_data=patch.stdout)
@@ -46,7 +46,6 @@ def check_git_evidence(checkout, record):
         if git(checkout, "merge-base", "--is-ancestor", integrated, candidate).returncode:
             issues.append(f"{label}: WORKER_COMMIT_NOT_INTEGRATED")
         if integrated != original:
-            before, after = patch_id(checkout, original), patch_id(checkout, integrated)
-            if not task.get("integration_reason") or before is None or before != after:
+            if not task.get("integration_reason") or not replay_matches(git, checkout, original, integrated):
                 issues.append(f"{label}: UNVERIFIED_INTEGRATION_MAPPING")
     return issues

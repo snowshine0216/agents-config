@@ -27,7 +27,7 @@ def seed(directory, case, config_root):
         test = THRESHOLD_TEST
     elif case == "whitespace":
         files += ["git_evidence.py"]
-        test = source(config_root, "tests/matt-workflows/test_model_git_evidence.py")
+        test = source(config_root, "tests/matt-workflows/test_model_git_evidence.py", "aa49db6")
         test = test.replace('Path(__file__).resolve().parents[2]', 'Path(__file__).resolve().parents[1]')
     elif case == "active-context":
         files += ["assignment.py", "runtime.py"]
@@ -40,6 +40,8 @@ def seed(directory, case, config_root):
         test = PLAN_TEST
     for name in files:
         revision = "e175c4b" if case == "active-context" and name == "runtime.py" else "HEAD"
+        if case == "whitespace" and name == "git_evidence.py":
+            revision = "aa49db6"
         content = source(config_root, "scripts/model_routing/" + name, revision)
         if case == "whitespace" and name == "git_evidence.py":
             content = content.replace('"--verbatim"', '"--stable"')
