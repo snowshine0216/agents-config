@@ -2,6 +2,8 @@
 
 Completed 2026-10-09. Implementation presets were Luna High and Sol High; independent Standards and Spec review used Sol High in both variants. Shared cache, Ship, six source inputs and role controls were unchanged.
 
+Each experimental variant retained its assigned implementation model for up to three attempts, to measure repairs under the same preset. This differs from the production policy's Sol escalation after two unresolved failures; the pilot measures fixed presets rather than the entire production routing workflow.
+
 | Task | Luna result / attempts | Sol result / attempts | Luna total estimated credits | Sol total estimated credits | Luna time | Sol time |
 |---|---|---|---:|---:|---:|---:|
 | escalation-threshold | passed / 1 | passed / 1 | 1.91 | 4.27 | 149.9s | 138.1s |
@@ -14,6 +16,8 @@ Completed 2026-10-09. Implementation presets were Luna High and Sol High; indepe
 Luna saved about 55% on the mechanical off-by-one task, with one successful attempt in each variant. On the ticket-plan feature it cost about 68% more after repairs and review; on runtime-context logic it cost about 104% more and took three attempts versus one. Both variants failed final important review on the whitespace-sensitive mapping task after three attempts. That negative result is retained, not counted as successful delivery.
 
 For ticket-plan, Luna coding was 0.24 estimated credits versus Sol 0.90, but Luna review totaled 4.71 versus Sol 2.05. Cheaper coding did not mean cheaper accepted work.
+
+The mapping trial exposed a remaining compatibility gap: whitespace-sensitive patch IDs can reject valid cherry-picks when unchanged surrounding context has different whitespace or final-newline markers. Passing the existing acceptance tests did not settle that contract. The production mapping helper was unchanged by this pilot; resolving this conservative rejection needs a focused follow-up with stronger positive regression cases.
 
 ## Recommendation
 
