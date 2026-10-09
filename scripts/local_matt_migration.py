@@ -272,7 +272,22 @@ def adapt_steering(text, home):
    - Run local Ship only when the human explicitly invokes `$ship` or selects Ship. Ordinary commits and draft-only PR authority follow the accepted scope and routing policy.
    - Never auto-merge protected branches or infer release authority from implementation approval.
 """
-    return re.sub(r"## Workflow\n.*?(?=## Operating Rules|\Z)", workflow, text, flags=re.S)
+    candidate, count = re.subn(r"^## Workflow\n.*?(?=^## Operating Rules|\Z)",
+                               workflow, text, flags=re.S | re.M)
+    if count != 1:
+        raise ValueError("expected one Workflow section; refusing deployment")
+    return candidate
+
+
+def prepare_steering(home):
+    """Read and adapt both required policies before writing either one."""
+    candidates = []
+    for relative in [".codex/AGENTS.md", ".claude/CLAUDE.md"]:
+        path = home / relative
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("unsupported steering layout: " + relative)
+        candidates.append((path, adapt_steering(path.read_text(), home)))
+    return candidates
 
 
 def plugin_inventory(path):
@@ -402,18 +417,18 @@ def reconcile_metadata(home, archive, names):
     return removed
 
 
-def bind_ship(home):
+def prepare_ship(home):
+    """Validate the existing layout and build the wrapper before retiring skills."""
     canonical = home / ".agents/skills/ship"
     metadata = canonical / "agents/openai.yaml"
     if "allow_implicit_invocation: false" not in metadata.read_text():
         raise ValueError("Ship explicit-only metadata missing")
     wrapper = home / ".claude/skills/ship"
-    if present(wrapper):
-        if wrapper.is_symlink():
-            raise ValueError("unexpected Ship symlink")
-        shutil.rmtree(wrapper)
-    wrapper.mkdir()
-    (wrapper / "SKILL.md").write_text(f"""---
+    if wrapper.parent.is_symlink() or not wrapper.parent.is_dir():
+        raise ValueError("Ship wrapper parent must exist as a directory")
+    if present(wrapper) and (wrapper.is_symlink() or not wrapper.is_dir()):
+        raise ValueError("Ship wrapper must be a directory")
+    return wrapper, f"""---
 name: ship
 description: Run the canonical Ship release workflow only after the human explicitly invokes Ship.
 disable-model-invocation: true
@@ -423,7 +438,14 @@ disable-model-invocation: true
 
 Read `{canonical}/SKILL.md` and follow that canonical workflow.
 Resolve all relative resources from `{canonical}`. Discovery does not grant release authority.
-""")
+"""
+
+
+def bind_ship(wrapper, text):
+    if present(wrapper):
+        shutil.rmtree(wrapper)
+    wrapper.mkdir()
+    (wrapper / "SKILL.md").write_text(text)
 
 
 def deploy(home, archive, inventory_path):
@@ -436,15 +458,14 @@ def deploy(home, archive, inventory_path):
     preflight_live(home, archive, names)
     codex_plugin = home / ".codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1"
     pristine = plugin_inventory(codex_plugin)
-    metadata = home / ".agents/skills/ship/agents/openai.yaml"
-    if "allow_implicit_invocation: false" not in metadata.read_text():
-        raise ValueError("Ship explicit-only metadata missing")
+    steering = prepare_steering(home)
+    ship_wrapper = prepare_ship(home)
     config = home / ".codex/config.toml"
     candidate = prepare_codex_config(config.read_text(), home, names)
     retired = retire_bindings(home, archive, names)
-    for path in [home / ".codex/AGENTS.md", home / ".claude/CLAUDE.md"]:
-        path.write_text(adapt_steering(path.read_text(), home))
-    bind_ship(home)
+    for path, policy in steering:
+        path.write_text(policy)
+    bind_ship(*ship_wrapper)
     reconciled = reconcile_metadata(home, archive, names)
     config.write_text(candidate)
     if plugin_inventory(codex_plugin) != pristine:

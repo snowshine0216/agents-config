@@ -94,20 +94,27 @@ class LocalMigrationTests(unittest.TestCase):
         self.assertIn("## Engineering Defaults\nkeep", updated)
         self.assertIn("## Operating Rules\nretain", updated)
 
-    def deployment_fixture(self, config_text=None):
+    def deployment_fixture(self, config_text=None, missing_steering=None,
+                           wrapper_layout="directory", steering_text=None):
         self.fixture()
         if config_text is not None:
             (self.home / ".codex/config.toml").write_text(config_text)
         for relative in [".codex/AGENTS.md", ".claude/CLAUDE.md"]:
             path = self.home / relative
             path.parent.mkdir(exist_ok=True)
-            path.write_text("## Workflow\nold\n## Operating Rules\nretained\n")
+            if relative != missing_steering:
+                path.write_text(steering_text or "## Workflow\nold\n## Operating Rules\nretained\n")
         ship = self.home / ".agents/skills/ship/agents"
         ship.mkdir(parents=True)
         (ship / "openai.yaml").write_text("policy:\n  allow_implicit_invocation: false\n")
         wrapper = self.home / ".claude/skills/ship"
-        wrapper.mkdir(parents=True)
-        (wrapper / "SKILL.md").write_text("independent original")
+        if wrapper_layout != "missing-parent":
+            wrapper.parent.mkdir(parents=True)
+        if wrapper_layout == "directory":
+            wrapper.mkdir()
+            (wrapper / "SKILL.md").write_text("independent original")
+        elif wrapper_layout == "regular-file":
+            wrapper.write_text("independent original")
         native = self.home / ".codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1"
         native.mkdir(parents=True)
         (native / "SKILL.md").write_text("upstream original")
@@ -197,6 +204,39 @@ class LocalMigrationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "TOML parser unavailable"):
                 migration.deploy(self.home, self.archive, inventory)
         self.assertEqual(self.home_state(), before)
+
+    def assert_deployment_refuses_unchanged(self, inventory, message):
+        before = self.home_state()
+        with self.assertRaisesRegex(ValueError, message):
+            migration.deploy(self.home, self.archive, inventory)
+        self.assertEqual(self.home_state(), before)
+
+    def test_missing_codex_steering_refuses_before_any_mutation(self):
+        inventory, native = self.deployment_fixture(missing_steering=".codex/AGENTS.md")
+        self.assert_deployment_refuses_unchanged(inventory, "unsupported steering layout")
+
+    def test_missing_claude_steering_refuses_before_any_mutation(self):
+        inventory, native = self.deployment_fixture(missing_steering=".claude/CLAUDE.md")
+        self.assert_deployment_refuses_unchanged(inventory, "unsupported steering layout")
+
+    def test_regular_file_ship_wrapper_refuses_before_any_mutation(self):
+        inventory, native = self.deployment_fixture(wrapper_layout="regular-file")
+        self.assert_deployment_refuses_unchanged(inventory, "Ship wrapper must be a directory")
+
+    def test_missing_ship_parent_refuses_before_any_mutation(self):
+        inventory, native = self.deployment_fixture(wrapper_layout="missing-parent")
+        self.assert_deployment_refuses_unchanged(inventory, "Ship wrapper parent must exist")
+
+    def test_steering_without_workflow_refuses_before_any_mutation(self):
+        inventory, native = self.deployment_fixture(steering_text="## Engineering Defaults\nretain\n")
+        self.assert_deployment_refuses_unchanged(inventory, "expected one Workflow section")
+
+    def test_absent_ship_wrapper_with_preserved_parent_can_be_created(self):
+        inventory, native = self.deployment_fixture(wrapper_layout="absent")
+        receipt = migration.deploy(self.home, self.archive, inventory)
+        self.assertEqual(receipt["retiredBindings"], [".agents/skills/legacy"])
+        self.assertIn("disable-model-invocation: true",
+                      (self.home / ".claude/skills/ship/SKILL.md").read_text())
 
     def test_credential_files_excluded_with_disclosure(self):
         skills = self.fixture()

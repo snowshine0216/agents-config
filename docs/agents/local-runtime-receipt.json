@@ -90,7 +90,7 @@
     "fixtureRemoved": true
   },
   "verification": {
-    "fixtureTests": 16,
+    "fixtureTests": 22,
     "pythonVersions": [
       "3.13",
       "3.9"
