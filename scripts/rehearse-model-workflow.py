@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -31,7 +32,8 @@ def run(home, output, workflow):
         with (output / "events.jsonl").open("w") as events, (output / "stderr.log").open("w") as stderr:
             result = subprocess.run(command, input=workflow_prompt(root, output, workflow), text=True,
                                     stdout=events, stderr=stderr, timeout=900,
-                                    env={**os.environ, "CODEX_HOME": str(home), "PYTHONDONTWRITEBYTECODE": "1"})
+                                    env={**os.environ, "CODEX_HOME": str(home), "AGENT_CONFIG_ROOT": str(ROOT),
+                                         "PYTHONDONTWRITEBYTECODE": "1"})
         events = [json.loads(line) for line in (output / "events.jsonl").read_text().splitlines()]
         parent_id = next(e["thread_id"] for e in events if e.get("type") == "thread.started")
         parent = find_rollout(home, parent_id)
@@ -48,7 +50,7 @@ def run(home, output, workflow):
             if any(t["model"] != expected["model"] or t["effort"] != expected["model_reasoning_effort"] for t in observed["turns"]):
                 issues.append(role + ": native mismatch")
             children.append({"role": role, "runtime": observed})
-        checks = subprocess.run(["/opt/homebrew/bin/python3", "-m", "unittest", "discover", "-s", "tests", "-v"],
+        checks = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
                                 cwd=root, text=True, capture_output=True)
         (output / "tests.log").write_text(checks.stdout + checks.stderr)
         head = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
@@ -62,7 +64,7 @@ def run(home, output, workflow):
         if not record.exists():
             issues.append("missing native workflow routing record")
         else:
-            audit = subprocess.run(["/opt/homebrew/bin/python3", "-B", str(ROOT / "scripts/matt_model_routing.py"),
+            audit = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/matt_model_routing.py"),
                                     "audit", str(record), "--checkout", str(root),
                                     "--output", str(output / "audit.json")], text=True, capture_output=True)
             if audit.returncode:

@@ -2,6 +2,8 @@
 
 from pathlib import Path
 import subprocess
+import shlex
+import sys
 
 
 CASES = {
@@ -37,10 +39,11 @@ def seed_repository(directory, workflow):
             f"# {ticket}\n\n**What to build:** {CASES[ticket][-1]}\n\n"
             "**Blocked by:** None (can start immediately).\n\n**Status:** ready-for-agent\n\n"
             "- [ ] Existing public-interface tests pass, with RED/GREEN evidence.\n")
+    python = shlex.quote(sys.executable)
     (root / "AGENTS.md").write_text(
         "# Disposable routing fixture\n\nThe tracker is local Markdown at .scratch/routing/issues/; "
         "the accepted spec is .scratch/routing/spec.md. Test seams, ticket granularity, and "
-        "independence are already approved. Use /opt/homebrew/bin/python3 -m unittest discover "
+        f"independence are already approved. Use {python} -m unittest discover "
         "-s tests -v. Base is main. Work on nonprotected branches. No remotes, publication, "
         "or Ship invocation. Root and fresh ticket worktrees belong solely to this rehearsal.\n")
     for args in (["add", "."], ["-c", "user.name=Routing Fixture", "-c", "user.email=fixture@example.invalid",

@@ -1,6 +1,6 @@
 # Codex model routing
 
-Use this policy before a Codex planning or review decision, workflow coordination, or subagent dispatch. The user approved [the design](model-routing-design.md) on 2026-10-09. It applies to Codex; other clients retain their existing model controls. Native Matt plugin files stay pristine.
+Use this policy before a Codex planning or review decision, workflow coordination, or subagent dispatch. The user approved [the design](model-routing-design.md) on 2026-10-09. Resolve the configuration root from `AGENT_CONFIG_ROOT` when set, otherwise `~/.agents`, consistent with the main workflow. It applies to Codex; other clients retain their existing model controls. Native Matt plugin files stay pristine.
 
 ## Read the actual controls
 
@@ -13,11 +13,11 @@ Keep the main default Sol High, Plan mode High, native `/review` on Sol, unspeci
 Classify the task, select its configured agent, and record one sentence explaining the choice. Consult the registry with:
 
 ```sh
-/opt/homebrew/bin/python3 /Users/snow/.agents/scripts/matt_model_routing.py select implementation
-/opt/homebrew/bin/python3 /Users/snow/.agents/scripts/matt_model_routing.py select implementation --failed-attempts 2
+python3 "${AGENT_CONFIG_ROOT:-$HOME/.agents}/scripts/matt_model_routing.py" select implementation
+python3 "${AGENT_CONFIG_ROOT:-$HOME/.agents}/scripts/matt_model_routing.py" select implementation --failed-attempts 2
 ```
 
-Use a Python interpreter version 3.11 or newer. On this machine `/opt/homebrew/bin/python3` is suitable.
+Use a Python interpreter version 3.11 or newer for these commands.
 
 - Decisions: use matt_planner (Sol High) for wayfinder decisions, grill-with-docs, to-spec, to-tickets, domain/architecture design, and substantive diagnosis. matt_coordinator (Sol Medium) coordinates accepted work; use Sol High when ambiguity or integration requires it.
 - Implementation: use matt_implementer (Luna High) for one bounded ticket; use matt_implementer_sol (Sol High) for complex or escalated work.
@@ -54,8 +54,8 @@ Maintain a schema-1 JSON run record outside tracked product files, under the wor
 The CLI rereads rollout metadata and replaces submitted observations. Missing sources or model/effort fields remain unverified. turn_context proves persisted resolved configuration, not execution/billing telemetry. Use the complete assigned task's turns; cherry-picking a passing turn is not compliance. Local records can be forged and raw spawns can bypass steering; this is an audited completion boundary, not a security mechanism.
 
 ```sh
-/opt/homebrew/bin/python3 /Users/snow/.agents/scripts/matt_model_routing.py check
-/opt/homebrew/bin/python3 /Users/snow/.agents/scripts/matt_model_routing.py audit /absolute/record.json --checkout /absolute/repository --output /absolute/receipt.json
+python3 "${AGENT_CONFIG_ROOT:-$HOME/.agents}/scripts/matt_model_routing.py" check
+python3 "${AGENT_CONFIG_ROOT:-$HOME/.agents}/scripts/matt_model_routing.py" audit /absolute/record.json --checkout /absolute/repository --output /absolute/receipt.json
 ```
 
 A verified audit requires Sol coordination for implement-spec/Ship (a direct implement session may use Luna), correctly configured task roles, independent required review axes at the candidate, every expected ticket's acceptance/check/commit evidence, correct worker checkout, recorded task intervals within concurrency limits, and integrated checks at that candidate. A failure blocks a completion/release claim until repaired. Existing test and Git gates are independently necessary; this script does not run tests, authorize Git mutations, or publish.
@@ -64,4 +64,4 @@ A verified audit requires Sol coordination for implement-spec/Ship (a direct imp
 
 Use Python 3.11+. `matt_model_routing.py install` installs owned role definitions and updates only approved config keys, retaining unrelated values and private backups. Foreign role files or ambiguous symlinks stop installation before changes. `check` validates source/installed agreement and the cached model catalog; a catalog entry alone is not a successful model call. Restart/reopen a session to load new configuration; an already-running session is not retroactively updated.
 
-Run the tests with `/opt/homebrew/bin/python3 -m unittest discover -s /Users/snow/.agents/tests/matt-workflows -p 'test_*.py' -v`. Run the native role rehearsal tool in disposable repositories and record remaining workflow gaps. First retain Sol High as the main default; representative cost/quality trials and optional Sol Medium coordinator launch profiles follow routing validation.
+Run the tests with `python3 -m unittest discover -s "${AGENT_CONFIG_ROOT:-$HOME/.agents}/tests/matt-workflows" -p 'test_*.py' -v`. Run the native role rehearsal tool in disposable repositories and record remaining workflow gaps. First retain Sol High as the main default; representative cost/quality trials and optional Sol Medium coordinator launch profiles follow routing validation.

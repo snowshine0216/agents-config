@@ -40,7 +40,7 @@ def rehearse(home, output, roles):
         command = ["codex", "exec", "--strict-config", "--json", "--skip-git-repo-check",
                    "-m", "gpt-6-luna", "-c", 'model_reasoning_effort="high"',
                    "-s", "read-only", "-C", str(fixture), "-"]
-        environment = {**os.environ, "CODEX_HOME": str(home)}
+        environment = {**os.environ, "CODEX_HOME": str(home), "AGENT_CONFIG_ROOT": str(ROOT)}
         with (output / "events.jsonl").open("w") as events, (output / "stderr.log").open("w") as stderr:
             result = subprocess.run(command, input=prompt(roles), text=True, env=environment,
                                     stdout=events, stderr=stderr, timeout=600)
