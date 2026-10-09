@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "status": "verified",
+  "codexExitCode": 0,
+  "expected": {
+    "implement": "/tmp/matt-final-fix-implementation/codex-legacy-catalog-wffmp858/.agents/skills/implement/SKILL.md",
+    "stage-done": "/tmp/matt-final-fix-implementation/codex-legacy-catalog-wffmp858/.agents/skills/stage-done/SKILL.md"
+  },
+  "observed": {
+    "implement": {
+      "available": true,
+      "source": "/private/tmp/matt-final-fix-implementation/codex-legacy-catalog-wffmp858/.agents/skills/implement/SKILL.md"
+    },
+    "stage-done": {
+      "available": true,
+      "source": "/private/tmp/matt-final-fix-implementation/codex-legacy-catalog-wffmp858/.agents/skills/stage-done/SKILL.md"
+    },
+    "implement-spec": {
+      "available": false,
+      "source": null
+    }
+  },
+  "pluginDisabledForInvocation": true,
+  "priorDisabledPathsRetained": true,
+  "events": "/tmp/matt-final-fix-implementation/discovery-events.jsonl",
+  "temporaryFixture": "/tmp/matt-final-fix-implementation/codex-legacy-catalog-wffmp858",
+  "temporaryCleanup": "verified"
+}

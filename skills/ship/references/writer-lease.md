@@ -1,6 +1,6 @@
 # Writer lease
 
-Ship and stage-done share one repo-wide lease at
+Ship and its coordinator share one repo-wide lease at
 `$(git rev-parse --git-common-dir)/qa-writer-lease`. The bundled helper acquires that directory
 atomically and binds regular `owner`, `task`, and `checkout` files compatible with the workspace
 protocol plus a unique `token` and `active-task`. An existing foreign, incomplete, or mismatched
@@ -30,10 +30,10 @@ pre-existing lease remains untouched.
 
 Fresh acquisition returns `owner`. Upgrading an exact parent-granted three-file lease returns
 `upgrader`; the helper later removes only its token/active-task/provenance additions and restores
-the untouched parent lease. When the same root session invokes nested Ship or stage-done work, pass
+the untouched parent lease. When the same root session invokes nested Ship work, pass
 the retained variables into that nested workflow, set its local `WRITER_LEASE_ROLE=borrowed`, and
 guard them. A borrowed workflow does not reacquire, replace, or release the caller's complete lease.
-A caller without the exact retained token treats every complete lease as foreign.
+A caller without the exact retained token treats every complete lease as foreign. Never share this checkout-bound token across Matt `implement-spec` worker worktrees; their separate ownership and serialized Git/ref protocol is documented in [skill routing](../../../docs/agents/skill-routing.md) and the separately delivered `scripts/matt_git.py` helper.
 
 ## Guard a boundary
 

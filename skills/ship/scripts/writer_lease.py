@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Acquire and verify the shared writer lease used by Ship and stage-done."""
+"""Acquire and verify the checkout-bound writer lease used by Ship and its coordinator."""
 
 from __future__ import annotations
 

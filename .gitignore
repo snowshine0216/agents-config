@@ -7,3 +7,14 @@
 *.key
 credentials*
 skills/gstack.bak/
+
+__pycache__/
+*.py[cod]
+.superpowers/
+
+# Preserve local utility installs that origin/main no longer tracks.
+/skills/caveman/
+/skills/context7/
+/skills/enhance-prompt/
+/skills/remotion-best-practices/
+/skills/write-a-skill/

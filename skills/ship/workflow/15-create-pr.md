@@ -113,15 +113,7 @@ For an open request, inspect its URL, target branch, head/source repository, hea
 
 ## Build the body
 
-Use the template at [references/pr-body-template.md](../references/pr-body-template.md).
-
-Fill in:
-- **Summary** — 1-3 bullets, why this change, not what (the diff shows what)
-- **Test plan** — checkboxes for what reviewers should verify
-- **Review notes** — findings from steps 8 + 9 (P0 fixed, P1 noted)
-- **Coverage** — gaps deferred from step 6
-- **Plan completion** — items deferred from step 7 (if any)
-- **Adversarial** — verdict from step 9
+Follow [references/pr-body-template.md](../references/pr-body-template.md): invoke installed Matt `pr` to draft the body from the exact accepted scope, executed before/after evidence, checks, reviewed revision, and any declared gaps. Step 7's incomplete requirements block release; do not present them as deferred completion.
 
 ## Title format
 
@@ -135,24 +127,22 @@ Example: `v1.4.0 feat: add OAuth login flow`
 
 ## Create
 
+Use a real file-writing tool to save the exact reviewed Matt `pr` body as UTF-8 at a temporary absolute path. Set `PR_BODY_FILE` to that path, inspect the file, and retain its literal newlines. Pass the file to the CLI; never put the body through a shell heredoc, substitution, or interpolated argument. Before each create or update command, require `PR_BODY_FILE` to be set to a readable nonempty file.
+
 **GitHub:**
 
 ```bash
-gh pr create --repo "$SOURCE_GH_REPO" --title "$TITLE" --body "$(cat <<'EOF'
-$BODY
-EOF
-)" --base main
+: "${PR_BODY_FILE:?set absolute path to reviewed PR body file}"
+test -r "$PR_BODY_FILE" && test -s "$PR_BODY_FILE" || exit 1
+gh pr create --repo "$SOURCE_GH_REPO" --title "$TITLE" --body-file "$PR_BODY_FILE" --base main
 ```
-
-Use HEREDOC to preserve newlines. The variables are filled in by you, not shell-substituted at runtime — emit them as literal strings.
 
 **GitLab:**
 
 ```bash
-glab mr create --repo "$SOURCE_GLAB_REPO" --title "$TITLE" --description "$(cat <<'EOF'
-$BODY
-EOF
-)" --target-branch main
+: "${PR_BODY_FILE:?set absolute path to reviewed PR body file}"
+test -r "$PR_BODY_FILE" && test -s "$PR_BODY_FILE" || exit 1
+glab mr create --repo "$SOURCE_GLAB_REPO" --title "$TITLE" --description-file "$PR_BODY_FILE" --target-branch main
 ```
 
 ## Retarget and update existing PR/MR
@@ -161,16 +151,20 @@ EOF
 
 ```bash
 set -euo pipefail
+: "${PR_BODY_FILE:?set absolute path to reviewed PR body file}"
+test -s "$PR_BODY_FILE"
 gh pr edit <number> --repo "$SOURCE_GH_REPO" --base main
-gh pr edit <number> --repo "$SOURCE_GH_REPO" --title "$TITLE" --body "$BODY"
+gh pr edit <number> --repo "$SOURCE_GH_REPO" --title "$TITLE" --body-file "$PR_BODY_FILE"
 ```
 
 **GitLab:**
 
 ```bash
 set -euo pipefail
+: "${PR_BODY_FILE:?set absolute path to reviewed PR body file}"
+test -s "$PR_BODY_FILE"
 glab mr update <iid> --repo "$SOURCE_GLAB_REPO" --target-branch main
-glab mr update <iid> --repo "$SOURCE_GLAB_REPO" --title "$TITLE" --description "$BODY"
+glab mr update <iid> --repo "$SOURCE_GLAB_REPO" --title "$TITLE" --description-file "$PR_BODY_FILE"
 ```
 
 Require every retarget/update command to exit successfully. Query the request again and verify its target is exactly `main`; stop if the query fails or the target is different. Always update both title and body — the version may have moved up since the last `/ship` run.
