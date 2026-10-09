@@ -3,11 +3,15 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:
+    import tomli as tomllib
 
 
 SCRIPT = Path(__file__).with_name("verify-legacy-restore.py")
@@ -18,10 +22,13 @@ module_spec.loader.exec_module(restore)
 
 
 def disabled_overlay(names):
-    config = tomllib.loads(Path("/Users/snow/.codex/config.toml").read_text(encoding="utf-8"))
+    codex_root = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+    agents_root = Path(os.environ.get("AGENT_CONFIG_ROOT", Path.home() / ".agents"))
+    config_path = codex_root / "config.toml"
+    config = tomllib.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
     prior = config.get("skills", {}).get("config", [])
     disabled = {item["path"] for item in prior if item.get("enabled") is False}
-    disabled.update(f"/Users/snow/.agents/skills/{name}/SKILL.md" for name in names)
+    disabled.update(str(agents_root / "skills" / name / "SKILL.md") for name in names)
     entries = ", ".join(f'{{ path = {json.dumps(path)}, enabled = false }}' for path in sorted(disabled))
     return "skills.config=[" + entries + "]"
 
