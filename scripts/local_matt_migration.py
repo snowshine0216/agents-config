@@ -3,10 +3,12 @@
 
 Raw runtime configuration stays in a private offline archive. Restore is deliberately
 fixture-only: select a reviewed subset for a live rollback after finishing active work.
+Deployment requires Python 3.11+ (tomllib), or tomli installed for older Python.
 """
 
 import argparse
 import hashlib
+import importlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -328,15 +330,49 @@ def preflight_live(home, archive, names):
             raise ValueError("invalid skill lock metadata")
 
 
+def parse_toml(text):
+    """Load the parser only for deployment; preservation/restore need no extra package."""
+    for name in ("tomllib", "tomli"):
+        try:
+            parser = importlib.import_module(name)
+            break
+        except ImportError:
+            continue
+    else:
+        raise ValueError("TOML parser unavailable; use Python 3.11+ or install tomli before deployment")
+    try:
+        return parser.loads(text)
+    except parser.TOMLDecodeError:
+        raise ValueError("invalid TOML configuration; refusing deployment") from None
+
+
 def disabled_skill_paths(text):
-    """Read native skills.config blocks without requiring Python 3.11's tomllib."""
-    paths = set()
-    for block in re.findall(r"\[\[skills\.config\]\]([^\[]*)", text):
-        match = re.search(r'^path\s*=\s*("[^\n]+"|\'[^\n]+\')\s*$', block, re.M)
-        if match and re.search(r"^enabled\s*=\s*false\s*$", block, re.M):
-            value = match.group(1)
-            paths.add(json.loads(value) if value.startswith('"') else value[1:-1])
-    return paths
+    """Read valid table arrays and inline arrays through the TOML parser."""
+    skills = parse_toml(text).get("skills", {})
+    if not isinstance(skills, dict) or not isinstance(skills.get("config", []), list):
+        raise ValueError("invalid skills.config structure; refusing deployment")
+    entries = skills.get("config", [])
+    for entry in entries:
+        if (not isinstance(entry, dict) or not isinstance(entry.get("path"), str)
+                or type(entry.get("enabled", True)) is not bool):
+            raise ValueError("invalid skills.config entry; refusing deployment")
+    return {entry["path"] for entry in entries if entry.get("enabled") is False}
+
+
+def prepare_codex_config(text, home, names):
+    """Validate the entire candidate before any source bindings or policies change."""
+    disabled = disabled_skill_paths(text)
+    required = {str(home / ".agents/skills" / name / "SKILL.md") for name in names}
+    candidate = text
+    for path in sorted(required - disabled):
+        candidate += f"\n[[skills.config]]\npath = {json.dumps(path)}\nenabled = false\n"
+    try:
+        prepared_disabled = disabled_skill_paths(candidate)
+    except ValueError:
+        raise ValueError("cannot safely extend skills.config; no runtime changes made") from None
+    if not required.issubset(prepared_disabled):
+        raise ValueError("candidate configuration does not disable every retired skill")
+    return candidate
 
 
 def reconcile_metadata(home, archive, names):
@@ -404,18 +440,13 @@ def deploy(home, archive, inventory_path):
     if "allow_implicit_invocation: false" not in metadata.read_text():
         raise ValueError("Ship explicit-only metadata missing")
     config = home / ".codex/config.toml"
-    text = config.read_text()
-    disabled = disabled_skill_paths(text)
+    candidate = prepare_codex_config(config.read_text(), home, names)
     retired = retire_bindings(home, archive, names)
     for path in [home / ".codex/AGENTS.md", home / ".claude/CLAUDE.md"]:
         path.write_text(adapt_steering(path.read_text(), home))
     bind_ship(home)
     reconciled = reconcile_metadata(home, archive, names)
-    for name in sorted(names):
-        path = str(home / ".agents/skills" / name / "SKILL.md")
-        if path not in disabled:
-            text += f"\n[[skills.config]]\npath = {json.dumps(path)}\nenabled = false\n"
-    config.write_text(text)
+    config.write_text(candidate)
     if plugin_inventory(codex_plugin) != pristine:
         raise ValueError("native Codex plugin changed")
     return {"retiredBindings": retired, "retiredLockEntries": reconciled, "codexPluginPristine": True,

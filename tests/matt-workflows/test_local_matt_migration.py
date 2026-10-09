@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts/local_matt_migration.py"
@@ -93,8 +94,10 @@ class LocalMigrationTests(unittest.TestCase):
         self.assertIn("## Engineering Defaults\nkeep", updated)
         self.assertIn("## Operating Rules\nretain", updated)
 
-    def deployment_fixture(self):
+    def deployment_fixture(self, config_text=None):
         self.fixture()
+        if config_text is not None:
+            (self.home / ".codex/config.toml").write_text(config_text)
         for relative in [".codex/AGENTS.md", ".claude/CLAUDE.md"]:
             path = self.home / relative
             path.parent.mkdir(exist_ok=True)
@@ -156,6 +159,44 @@ class LocalMigrationTests(unittest.TestCase):
     def test_portable_native_disabled_config_reader(self):
         text = '[plugins."matt"]\nenabled = true\n[[skills.config]]\npath = "/local/one"\nenabled = false\n[[skills.config]]\npath = "/local/two"\nenabled = true\n'
         self.assertEqual(migration.disabled_skill_paths(text), {"/local/one"})
+
+    def home_state(self):
+        return [migration.describe(path, self.home) for path in migration.walk(self.home)]
+
+    def test_inline_array_disabled_paths_use_actual_toml(self):
+        text = '[skills]\nconfig = [{path="/local/legacy/SKILL.md", enabled=false}]\n'
+        self.assertEqual(migration.disabled_skill_paths(text), {"/local/legacy/SKILL.md"})
+
+    def test_inline_array_needing_extension_refuses_before_any_mutation(self):
+        text = '[skills]\nconfig = [{path="/foreign/utility/SKILL.md", enabled=false}]\n'
+        inventory, native = self.deployment_fixture(text)
+        before = self.home_state()
+        with self.assertRaisesRegex(ValueError, "cannot safely extend"):
+            migration.deploy(self.home, self.archive, inventory)
+        self.assertEqual(self.home_state(), before)
+
+    def test_complete_inline_array_deploy_keeps_config_bytes(self):
+        target = str(self.home / ".agents/skills/legacy/SKILL.md")
+        text = '[skills]\nconfig = [{path=' + json.dumps(target) + ', enabled=false}]\n'
+        inventory, native = self.deployment_fixture(text)
+        receipt = migration.deploy(self.home, self.archive, inventory)
+        self.assertEqual((self.home / ".codex/config.toml").read_text(), text)
+        self.assertEqual(receipt["retiredBindings"], [".agents/skills/legacy"])
+
+    def test_malformed_config_refuses_before_any_mutation(self):
+        inventory, native = self.deployment_fixture('[skills]\nconfig = [{path="unterminated}]\n')
+        before = self.home_state()
+        with self.assertRaisesRegex(ValueError, "invalid TOML"):
+            migration.deploy(self.home, self.archive, inventory)
+        self.assertEqual(self.home_state(), before)
+
+    def test_missing_toml_parser_refuses_before_any_mutation(self):
+        inventory, native = self.deployment_fixture()
+        before = self.home_state()
+        with mock.patch("importlib.import_module", side_effect=ModuleNotFoundError):
+            with self.assertRaisesRegex(ValueError, "TOML parser unavailable"):
+                migration.deploy(self.home, self.archive, inventory)
+        self.assertEqual(self.home_state(), before)
 
     def test_credential_files_excluded_with_disclosure(self):
         skills = self.fixture()
