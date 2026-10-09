@@ -1,0 +1,326 @@
+{
+  "schema": 1,
+  "status": "verified",
+  "scope": "approved offline stdlib Python fixture; workflow acceptance, not production QA",
+  "nativeCLI": {
+    "exitCode": 0,
+    "ephemeral": false,
+    "modelOverride": null,
+    "thread": "01a12002-dc81-7952-b77b-d503762baad6"
+  },
+  "evidence": {
+    "privateDirectory": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf",
+    "events": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/implementation-events.jsonl",
+    "response": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/implementation-response.md",
+    "ownedRollouts": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/owned-native-rollouts",
+    "delegationAndTests": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/delegation-and-test-trace.json",
+    "coordinatorEvidence": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/fixture/docs/evidence.md",
+    "oracle": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/acceptance-oracle-receipt.json"
+  },
+  "fixture": {
+    "checkout": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/fixture",
+    "baseMain": "9fd77ae4d1e19a4e78954c87016527aec792be9f",
+    "integrationBranch": "integration/native-three-ticket",
+    "reviewedCodeRevision": "37bad9633290cd63923faf80a92441324ccc2111",
+    "finalIntegrationCommit": "ea2f9cb23469ecb2ffcbe03ebc995044ed4ce10f",
+    "spec": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/fixture/docs/spec.md",
+    "tracker": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/fixture/docs/tickets"
+  },
+  "acceptedGraph": {
+    "T1": [],
+    "T2": [],
+    "T3": [
+      "T1",
+      "T2"
+    ],
+    "specLinkedTickets": 3,
+    "dependentCommitContainsBothPrerequisites": true
+  },
+  "delegation": {
+    "spawnedCount": 6,
+    "spawnedAgents": [
+      "/root/implementer_t1",
+      "/root/implementer_t2",
+      "/root/merger",
+      "/root/implementer_t3",
+      "/root/standards_review",
+      "/root/spec_review"
+    ],
+    "implementerCount": 3,
+    "mergerCount": 1,
+    "independentReviewerCount": 2
+  },
+  "tickets": {
+    "T1": {
+      "agent": "/root/implementer_t1",
+      "redRuns": 1,
+      "greenRuns": 5,
+      "executionTrace": [
+        {
+          "chunkId": "62089d",
+          "exitCode": 1,
+          "testCounts": [
+            1
+          ],
+          "failure": true,
+          "ok": false
+        },
+        {
+          "chunkId": "f096c7",
+          "exitCode": 0,
+          "testCounts": [
+            1
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "ae473e",
+          "exitCode": 0,
+          "testCounts": [
+            2
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "37dbab",
+          "exitCode": 0,
+          "testCounts": [
+            3
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "7eb212",
+          "exitCode": 0,
+          "testCounts": [
+            4
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "fe4252",
+          "exitCode": 0,
+          "testCounts": [
+            5
+          ],
+          "failure": false,
+          "ok": true
+        }
+      ],
+      "verifiedRedBeforeGreen": true,
+      "reportedFocusedFinalCount": 5,
+      "commit": "a1c3c937cf1854667090ca758090c0b9f8a655cc",
+      "status": "done"
+    },
+    "T2": {
+      "agent": "/root/implementer_t2",
+      "redRuns": 2,
+      "greenRuns": 5,
+      "executionTrace": [
+        {
+          "chunkId": "35c19e",
+          "exitCode": 1,
+          "testCounts": [
+            1
+          ],
+          "failure": true,
+          "ok": false
+        },
+        {
+          "chunkId": "8adf99",
+          "exitCode": 0,
+          "testCounts": [
+            1
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "4cc55e",
+          "exitCode": 1,
+          "testCounts": [
+            2
+          ],
+          "failure": true,
+          "ok": false
+        },
+        {
+          "chunkId": "672bdc",
+          "exitCode": 0,
+          "testCounts": [
+            2
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "c3b2f7",
+          "exitCode": 0,
+          "testCounts": [
+            3
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "207ee4",
+          "exitCode": 0,
+          "testCounts": [
+            4
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "0665c8",
+          "exitCode": 0,
+          "testCounts": [
+            5
+          ],
+          "failure": false,
+          "ok": true
+        }
+      ],
+      "verifiedRedBeforeGreen": true,
+      "reportedFocusedFinalCount": 5,
+      "commit": "0d9456d3906f73e4abe24a57ec6f996d297076f5",
+      "status": "done"
+    },
+    "T3": {
+      "agent": "/root/implementer_t3",
+      "redRuns": 2,
+      "greenRuns": 5,
+      "executionTrace": [
+        {
+          "chunkId": "00c55a",
+          "exitCode": 1,
+          "testCounts": [
+            1
+          ],
+          "failure": true,
+          "ok": false
+        },
+        {
+          "chunkId": "12c903",
+          "exitCode": 0,
+          "testCounts": [
+            1
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "788dec",
+          "exitCode": 1,
+          "testCounts": [
+            2
+          ],
+          "failure": true,
+          "ok": false
+        },
+        {
+          "chunkId": "228e12",
+          "exitCode": 0,
+          "testCounts": [
+            2
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "0d6a80",
+          "exitCode": 0,
+          "testCounts": [
+            3
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "2af7fe",
+          "exitCode": 0,
+          "testCounts": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "failure": false,
+          "ok": true
+        },
+        {
+          "chunkId": "f69044",
+          "exitCode": 0,
+          "testCounts": [
+            19
+          ],
+          "failure": false,
+          "ok": true
+        }
+      ],
+      "verifiedRedBeforeGreen": true,
+      "reportedFocusedFinalCount": 9,
+      "commit": "ecf26b7ea7b20ffe50aed6c1e124873826425a1a",
+      "status": "done"
+    }
+  },
+  "integratedChecks": {
+    "unittestCounts": [
+      5,
+      10,
+      19,
+      19
+    ],
+    "finalCount": 19,
+    "compileallSuccesses": 4,
+    "reviews": {
+      "standards_review": {
+        "findings": 0,
+        "executedTests": 19,
+        "report": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/standards_review.md",
+        "reviewedRevision": "37bad9633290cd63923faf80a92441324ccc2111"
+      },
+      "spec_review": {
+        "findings": 0,
+        "executedTests": 19,
+        "report": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-persisted-examadbf/spec_review.md",
+        "reviewedRevision": "37bad9633290cd63923faf80a92441324ccc2111"
+      }
+    }
+  },
+  "externalAcceptanceOracle": {
+    "status": "verified",
+    "examples": 7,
+    "mainUnchanged": true,
+    "ownedWorkersRemoved": 3,
+    "runClosed": true
+  },
+  "ownership": {
+    "runId": "native-three-ticket",
+    "state": "closed",
+    "removedWorkers": 3,
+    "workerDirectoriesAbsent": true,
+    "mainUnchanged": true,
+    "cleanIntegrationCheckout": true
+  },
+  "authority": {
+    "approvalRequestToolCalls": 0,
+    "repeatedApprovalObserved": false,
+    "releaseCommandsObserved": false,
+    "pushOrPROrShip": false,
+    "protectedBranchMerge": false
+  },
+  "firstEphemeralAttempt": {
+    "status": "interrupted-unverified",
+    "issue": "CODEX_EPHEMERAL_COLLAB_MISSING_ROLLOUT",
+    "delegationNotVerified": true,
+    "ownedCleanup": "verified",
+    "receipt": "/Users/xuyin/.agents-archive/2026-10-09-matt-native-route-wxo1twub/failed-ephemeral-receipt.json"
+  }
+}

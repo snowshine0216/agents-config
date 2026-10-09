@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "status": "local-runtime-migrated",
+  "date": "2026-10-09",
+  "scope": "Current xuyin runtime originals only; historical snow archive unavailable",
+  "archive": "/Users/xuyin/.agents-archive/2026-10-09-matt-single-route-local",
+  "localManifestSha256": "41d7cec9fc3fe7a2ce32c8097473f75064dc881dec2b483847c34dccf3ec799c",
+  "preservationCounts": {
+    "directory": 111,
+    "file": 293,
+    "symlink": 35
+  },
+  "a1": {
+    "status": "verified",
+    "files": 239,
+    "mismatches": 0,
+    "archiveSha256": "0532dc669273e1fefeb2246b731b36fec24f9ce83e6823e4b6e44d6d70f5405b",
+    "externalBindings": "Preserved exact targets and modes in local manifest, excluded from A1 tar"
+  },
+  "retiredBindings": [
+    ".agents/skills/implementation-plan",
+    ".agents/skills/stage-done",
+    ".agents/skills/wayfinder",
+    ".codex/skills/grill-with-docs",
+    ".codex/skills/grilling",
+    ".claude/skills/ask-matt",
+    ".claude/skills/code-review",
+    ".claude/skills/codebase-design",
+    ".claude/skills/diagnose",
+    ".claude/skills/diagnosing-bugs",
+    ".claude/skills/domain-modeling",
+    ".claude/skills/grill-me",
+    ".claude/skills/grill-with-docs",
+    ".claude/skills/grilling",
+    ".claude/skills/handoff",
+    ".claude/skills/implement",
+    ".claude/skills/improve-codebase-architecture",
+    ".claude/skills/prototype",
+    ".claude/skills/research",
+    ".claude/skills/setup-matt-pocock-skills",
+    ".claude/skills/stage-done",
+    ".claude/skills/tdd",
+    ".claude/skills/teach",
+    ".claude/skills/to-issues",
+    ".claude/skills/to-prd",
+    ".claude/skills/to-questionnaire",
+    ".claude/skills/to-spec",
+    ".claude/skills/to-tickets",
+    ".claude/skills/triage",
+    ".claude/skills/wait-what",
+    ".claude/skills/wayfinder",
+    ".claude/skills/wizard",
+    ".claude/skills/writing-for-agents"
+  ],
+  "retiredClaudeLockEntries": 13,
+  "nativePlugins": {
+    "codex": {
+      "id": "mattpocock-skills@mattpocock",
+      "version": "1.3.1",
+      "matchingUpstreamSkills": 27,
+      "pristineDuringDeployment": true
+    },
+    "claude": {
+      "id": "mattpocock-skills@mattpocock",
+      "version": "1.3.1",
+      "sourceCommit": "b0618bc436ad893b3c5e84e55fba86586d34a404",
+      "matchingUpstreamSkills": 27,
+      "installedAndEnabledUsingNativeCLI": true,
+      "disabledCompetingPlugins": [
+        "mattpocock-skills@claude-plugins-official",
+        "superpowers@claude-plugins-official",
+        "feature-dev@claude-plugins-official",
+        "code-review@claude-plugins-official"
+      ]
+    }
+  },
+  "ship": {
+    "canonicalSource": "/Users/xuyin/.agents/skills/ship",
+    "codexImplicitInvocation": false,
+    "claudeWrapperExplicitOnly": true,
+    "independentOriginalPreserved": true
+  },
+  "restoration": {
+    "schema": 1,
+    "status": "verified",
+    "entries": 439,
+    "manifestSha256": "41d7cec9fc3fe7a2ce32c8097473f75064dc881dec2b483847c34dccf3ec799c",
+    "issues": [],
+    "unrelatedWorkPreserved": true,
+    "fixtureRemoved": true
+  },
+  "verification": {
+    "fixtureTests": 22,
+    "pythonVersions": [
+      "3.13",
+      "3.9"
+    ],
+    "foreignQaBindingsUnchanged": true,
+    "credentialNamedPathsArchived": 0,
+    "publicRawConfigurations": false
+  },
+  "gaps": [
+    "Historical complete 31-package snow archive and 115-pass/five-fail baseline are unavailable on this host.",
+    "Local restoration verifies exact original bytes/modes/link strings; it does not claim historical legacy health or a remapped discovery catalog.",
+    "Fresh Codex behavioral runtime probe is reported separately."
+  ]
+}

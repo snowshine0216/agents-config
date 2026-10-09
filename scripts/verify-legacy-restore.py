@@ -43,6 +43,13 @@ def safe_relative(value):
     return path
 
 
+def absolute_namespace(value):
+    if not isinstance(value, str) or not value.startswith("/"):
+        raise RestoreError("invalid absolute namespace")
+    relative = safe_relative(value[1:])
+    return PurePosixPath("/") / relative
+
+
 def checked_copy(source, target, entry):
     target.parent.mkdir(parents=True, exist_ok=True)
     info = source.lstat()
@@ -135,23 +142,28 @@ def restore_legacy(archive, destination, manifest):
     names = [package["name"] for package in packages]
     if len(names) != 31 or len(names) != len(set(names)):
         raise RestoreError("legacy package count or identity mismatch")
-    if manifest["sourceCheckout"] != "/Users/snow/.agents":
+    source_root = absolute_namespace(manifest["sourceCheckout"])
+    snapshot_root = load_json(archive / "pre-sync" / "manifest.json")["root"]
+    if str(source_root) != snapshot_root or source_root.name != ".agents":
         raise RestoreError("legacy source namespace mismatch")
+    templates_archive = absolute_namespace(manifest["templatesArchive"])
+    recorded_archive = templates_archive.parent.parent
+    if templates_archive != recorded_archive / "legacy" / "templates":
+        raise RestoreError("template namespace mismatch")
     for package in packages:
         name = str(safe_relative(package["name"]))
         if "/" in name or not any(e["path"] == "SKILL.md" for e in package["files"]):
             raise RestoreError("invalid package metadata")
         source = archive / "legacy" / "skills" / name
-        if package["archive"] != str(source) or package["source"] != f"/Users/snow/.agents/skills/{name}":
+        if (package["archive"] != str(recorded_archive / "legacy" / "skills" / name)
+                or package["source"] != str(source_root / "skills" / name)):
             raise RestoreError("legacy package namespace mismatch")
         target = destination / "skills" / name
         copy_inventory(source, target, package["files"])
         metadata = (target / "SKILL.md").read_text(encoding="utf-8")
         if not re.search(r"(?m)^name:\s*['\"]?" + re.escape(name) + r"['\"]?\s*$", metadata):
             raise RestoreError("SKILL.md name mismatch")
-    if manifest["templatesArchive"] != str(archive / "legacy" / "templates"):
-        raise RestoreError("template namespace mismatch")
-    if manifest["runtimeManifest"] != str(archive / "runtime-before" / "manifest.json"):
+    if manifest["runtimeManifest"] != str(recorded_archive / "runtime-before" / "manifest.json"):
         raise RestoreError("runtime namespace mismatch")
     templates = copy_inventory(archive / "legacy" / "templates", destination / "templates", manifest["templateFiles"])
     return names, templates
@@ -191,8 +203,9 @@ def local_links(root):
     return {"checked": checked, "missing": sorted(set(missing))}
 
 
-def steering_pointers(runtime_root, original, reconciled):
-    pattern = re.compile(r"(?:/Users/snow/|~/)\.agents/([A-Za-z0-9_./-]+)")
+def steering_pointers(runtime_root, original, reconciled, source_checkout):
+    pattern = re.compile(r"(?:" + re.escape(source_checkout)
+                         + r"|~/\.agents)/([A-Za-z0-9_./-]+)")
     pointers = set()
     for backup in ("01-AGENTS.md", "03-AGENTS.md", "04-CLAUDE.md", "05-PLAYBOOK.md"):
         for match in pattern.findall((runtime_root / backup).read_text(encoding="utf-8")):
@@ -218,7 +231,7 @@ def verify(archive):
         runtime = restore_runtime(archive, runtime_root)
         original_links = local_links(original)
         reconciled_links = local_links(reconciled)
-        pointers = steering_pointers(runtime_root, original, reconciled)
+        pointers = steering_pointers(runtime_root, original, reconciled, manifest["sourceCheckout"])
         receipt = {
             "schema": 1, "status": "verified", "archive": str(archive),
             "defaultRecoveryProfile": "exactOriginal",

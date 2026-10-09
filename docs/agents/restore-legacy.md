@@ -1,25 +1,48 @@
-# Restore the archived legacy workflow
+# Restore a preserved workflow
 
-The offline archive at `/Users/snow/.agents-archive/2026-10-09-matt-single-route` contains the complete 31-package legacy workflow bundle, templates, and pre-migration runtime configuration, with manifests and restore checks. Git checkpoint `7a1f459` and incoming-main baseline `0ef7223` provide historical comparison points; neither is a command to reset current project work.
+Choose the preservation record for the host and change being undone. The [local runtime receipt](local-runtime-receipt.json) records this host's adoption and private backup location. The older [skill inventory](skill-inventory.json), [verification](verification.md), and restoration receipts describe the historical migration on another host. The recorded archive `/Users/snow/.agents-archive/2026-10-09-matt-single-route` is historical and is unavailable on this host; its bytes must be recovered before claiming a complete historical rollback. Keep runtime configuration backups private.
 
-The default rollback is **exact original**: the pre-sync snapshot plus the eight `runtime-before` copies. The **reconciled legacy baseline** is an optional archival comparison: it overlays the archived 31 packages and three template files onto the original tree and includes later reconciliation changes. Its archived `stage-done` package has a reference to an intentionally deleted `autodev` file, so that variant is not execution-ready until the gap is resolved. Do not mix its bytes into an exact-original recovery. The old workflow's recorded baseline was 115 passing and five failing checks. Restoration proves preserved bytes and discovery conditions, not that those five historical failures have been repaired.
+## Undo this host's runtime adoption
 
-1. Finish or pause active tickets and record their branch, worktree owner, integration state, and evidence. Inspect the current checkout and active tasks. Start a fresh non-protected branch from the current intended base; keep later project commits.
-2. Deactivate conflicting Matt discovery in each affected runtime before enabling legacy skills. In Claude, disable `mattpocock-skills@mattpocock`; keep the older `mattpocock-skills@claude-plugins-official` copy disabled if present. Use native plugin controls and inspect the resulting skill catalog. Keep the Matt plugin cache pristine.
-3. Read `pre-sync/manifest.json`, `runtime-before/manifest.json`, and their preservation verification. By default, select exact-original package, template, and steering bytes from `pre-sync/files.tar.gz` and restore the matching `runtime-before` backups deliberately onto the new branch; preserve unrelated current settings and later project changes. Use `legacy/manifest.json` only if you deliberately choose the optional reconciled comparison and account for its known reference gap. Codex currently has 31 exact `SKILL.md` paths disabled in `~/.codex/config.toml`, listed under `codexDisabledLegacyPaths` in [skill inventory](skill-inventory.json). Re-enable or remove only the selected path-disable entries for packages you deliberately restore; retain unrelated disabled paths, configuration, and installed-plugin registry entries.
-4. Verify archive hashes, paths, modes, symlinks, skill metadata, local references, and the active discovery inventory against the manifests before reactivation. Resolve any duplicate skill identities, then run the restored workflow's own validation and a small end-to-end route rehearsal. Record differences from the checkpoint.
-5. Reactivate the selected legacy route only after verification. Leave foreign or unowned worktrees untouched; report any owned cleanup still pending.
+Finish or pause active work first and record checkout owners, integration state, and evidence. Set `LOCAL_ARCHIVE` to the private archive recorded in the receipt, then verify preserved bytes and temporary restoration:
 
-Restoration does not grant release authority. `ship` remains human-invoked and enforces protected-branch gates; an explicit PR-only request stops after the request is created or updated. Matt `pr` supplies its body. Claude marketplace auto-update must be checked in the native UI before relying on it.
+```bash
+python3 scripts/local_matt_migration.py verify --archive "$LOCAL_ARCHIVE"
+```
 
-Current fixture checks from the repository root are:
+The helper's `preserve` command creates a new private backup and refuses an existing archive; `deploy` applies the accepted migration after safety checks. `verify` restores into a temporary fixture and removes it. The helper deliberately offers **no live restore command**. For a deliberate live rollback, restore only the reviewed manifest-owned files, bindings, and steering bytes from `payload/` under verified ownership. Preserve unrelated settings, project changes, and foreign checkouts; recover original link targets and modes from `local-manifest.json`. Reconcile selected native plugin activation before enabling restored discovery, then inspect both catalogs.
+
+The executed local rehearsal restored all 439 entries with zero mismatches. Original local Codex `stage-done` and `implementation-plan` folders lacked `SKILL.md`, so a direct original Codex catalog rehearsal correctly found them unavailable. A separate fixture-only test linked Codex `stage-done` discovery to the exact restored Claude package, disabled Matt for that invocation, and selected the restored metadata successfully. All direct package links and the required Claude plan template were preserved. That mapping is a catalog proof only: source instructions still refer to the historical stage route and external plugin capabilities, which require separate reconciliation and execution checks before live use. The test changed no global runtime and removed its fixture. See [local verification](local-verification.md) for private evidence names and remaining gaps.
+
+This local backup undoes adoption on this host; it does not reconstruct the absent 31-package historical archive.
+## Restore the historical legacy workflow
+
+The historical complete bundle held 31 legacy packages, templates, pre-migration runtime configuration, manifests, and restore checks. Git checkpoint `7a1f459` and incoming-main baseline `0ef7223` provide historical comparisons, not instructions to reset current project work.
+
+The default rollback is **exact original**: the pre-sync snapshot plus the eight `runtime-before` copies. The **reconciled legacy baseline** is an optional archival comparison: it overlays the archived 31 packages and three template files onto the original tree and includes later reconciliation changes. Its archived `stage-done` package has a reference to an intentionally deleted `autodev` file, so that variant is not execution-ready until the gap is resolved. Keep it separate from exact-original recovery. The old workflow's recorded baseline was 115 passing and five failing checks. Restoration proves preserved bytes and discovery conditions, not repairs to those historical failures.
+
+1. Recover the complete original archive and choose its verified path. Finish or pause active tickets, inspect current checkout/tasks, and record branch, owner, integration state, and evidence. Start a fresh non-protected branch from the current intended base under verified ownership; keep later project commits.
+2. Deactivate conflicting Matt discovery in every affected runtime before enabling legacy skills. In Claude, disable `mattpocock-skills@mattpocock`; keep `mattpocock-skills@claude-plugins-official` disabled if present. Use native controls and inspect the catalog. Keep the plugin cache pristine.
+3. Read `pre-sync/manifest.json`, `runtime-before/manifest.json`, and preservation verification. Select exact-original package/template/steering bytes from `pre-sync/files.tar.gz` and matching runtime backups deliberately; preserve unrelated current settings. Use `legacy/manifest.json` only for the optional reconciled comparison and account for its reference gap. Historical `codexDisabledLegacyPaths` values belong to the original host: map selected resources to verified local installed paths before changing entries in `~/.codex/config.toml`. Retain unrelated disables and plugin registrations.
+4. Verify hashes, paths, modes, symlinks, metadata, references, and discovery inventories against the selected manifests. Resolve duplicate identities, run the restored workflow's validation, then run a small end-to-end route rehearsal. Record differences and inherited failures.
+5. Reactivate only the verified legacy route. Leave foreign/unowned worktrees untouched; report every pending owned cleanup.
+
+Fixture checks from the repository root require no private archive:
 
 ```bash
 python3 -m unittest discover -s tests/matt-workflows -p 'test_*.py' -v
-python3 scripts/verify-legacy-restore.py /Users/snow/.agents-archive/2026-10-09-matt-single-route
 node --test tests/diagnosis/evals/test/*.test.mjs
 ```
 
-The diagnosis tests are historical package checks; passing them does not prove the active Matt diagnosis route or runtime discovery. Keep executed results with the restoration record.
+For recovered real archive evidence, provide its actual path explicitly:
 
-Do not hard-reset the current repository or delete an unowned worktree to restore this workflow. For future pristine Matt updates, use the native Codex marketplace upgrade for `mattpocock`, then verify the newly installed plugin version and identity. On Claude, the verified source is Matt's direct marketplace: `claude plugin marketplace add mattpocock/skills`, `claude plugin install mattpocock-skills@mattpocock`, and manual `claude plugin update mattpocock-skills@mattpocock`. Its custom-marketplace auto-update is off by default; an optional opt-in lives in `/plugin` → Marketplaces → `mattpocock` → Enable auto-update. Check the active setting before relying on it. Do not add a custom updater or run a bulk skills update over edited copies.
+```bash
+python3 scripts/verify-preservation-snapshot.py "$LEGACY_ARCHIVE/pre-sync"
+python3 scripts/verify-legacy-restore.py "$LEGACY_ARCHIVE"
+```
+
+Set `LEGACY_ARCHIVE` to the complete recovered bundle before these commands. Use `scripts/rehearse-codex-discovery.py --help` for the catalog rehearsal interface. Historical diagnosis checks preserve package evidence; they do not prove current Matt runtime behavior.
+
+## Release and native updates
+
+Restoration grants no release authority. Human-invoked local `ship` retains protected-branch gates; a PR-only request ends at the requested PR. Matt `pr` supplies its body. Use native Codex marketplace updates for `mattpocock`, then verify the installed identity/version and catalog. On Claude, the direct marketplace is `mattpocock/skills`; use native install/update controls for `mattpocock-skills@mattpocock`. Inspect the native marketplace auto-update setting before relying on it. Keep edited copies out of bulk updates and preserve the native plugin source.

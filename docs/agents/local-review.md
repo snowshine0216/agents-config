@@ -1,0 +1,20 @@
+# Local migration review
+
+Standards and Spec review use fixed baseline `6f0d44190a3f52c688910508d6f7a0f716f964dc`. The initial local implementation is `5d70b79619bc3520be0b172d8c9e3449a12855ee`; the reviewed repair is `2172ecdafa88536aee72d1c7b5da1db5ebda1f98`. The review ranges are `6f0d441...2172ecd` for the delivered change and `5d70b79..2172ecd` for the repair. Later closeout documentation records the evidence without changing reviewed code.
+
+| Axis | Finding and final verdict |
+| --- | --- |
+| Standards | Initial P2 at `scripts/local_matt_migration.py`: regular-expression parsing missed valid inline configuration, then could corrupt TOML after runtime mutation. The Standards reviewer reproduced it in a synthetic fixture and the parent independently reproduced it. Closed by parsing the complete source and complete candidate before any runtime mutation. Valid existing inline entries are recognized; unsafe inline extension, malformed TOML, or unavailable parser rejects deployment with no runtime changes. No important findings remain at `2172ecd`. |
+| Spec | Preservation, local adoption, portable restore fixtures, one acceptance boundary, explicit Ship, pristine plugin and retained evidence safeguards satisfy the accepted migration scope. No important findings remain at `2172ecd`; missing original-host archive remains explicitly bounded. Current workflow behavior is separately verified by the native three-ticket probe. |
+
+Independent review agents `/root/review_standards` and `/root/review_spec` inspected the fixed revision without edits or Git mutation and confirmed raw configuration was excluded. Both reran 16 focused tests successfully against the repaired revision, including five regressions checking the entire fixture home remains unchanged on rejection. Parent integration verification ran 69/69 Python tests plus `compileall`. Compilation is syntax verification; no static typechecker is configured or claimed. Local discovery, preservation and restoration evidence is in [local verification](local-verification.md) and [runtime receipt](local-runtime-receipt.json). The [native three-ticket probe receipt](local-route-probe-receipt.json) verifies delegated RED/GREEN, integrated checks, two reviewers, seven external acceptance cases, unchanged fixture main and owned-worker cleanup. Parent independently reran the oracle and all 19 fixture tests. Final fixture commit `ea2f9cb23469ecb2ffcbe03ebc995044ed4ce10f` changes only evidence and ticket status/timestamp files after reviewed code `37bad9633290cd63923faf80a92441324ccc2111`.
+
+No application frontend was changed. Browser evidence requirements remain in the active completion contract. The earlier implementation request authorized no release; the later explicit human Ship invocation supplies release authority through its gates.
+
+## Ship review and adversarial repair
+
+The explicit human Ship request prompted fresh Standards, Spec and adversarial review against baseline `6f0d44190a3f52c688910508d6f7a0f716f964dc`. All three cleared final code revision `a9760ce834523c4bf6991d68e50a0f206ba8150c`, each running 22 focused tests.
+
+The adversarial reviewer reproduced a P2 on implementation closeout `f476be85064a7fc4b05a446e1f5de23405fb72db`: a preserved-absent Claude steering file passed preservation checks, then deployment failed while reading it after retiring bindings. The repair prepares both steering candidates and validates each required file/layout, one Workflow section, and Ship wrapper type/parent/text before any runtime mutation. Six additional whole-home regression cases now prove rejection leaves runtime state unchanged. No important findings remain on any axis.
+
+Parent release verification passed 75/75 Python tests, 3/3 historical Node checks, snapshot verification for 239 files, runtime fixture restoration for 439 entries, and syntax compilation. Syntax compilation is not a static typecheck. The actual native probe's reviewed code and closed ownership state remain unchanged. Final publication follows local Ship's hosted-state and exact-head checks; review clearance itself does not claim a merge.
