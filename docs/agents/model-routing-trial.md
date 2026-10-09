@@ -19,6 +19,8 @@ For ticket-plan, Luna coding was 0.24 estimated credits versus Sol 0.90, but Lun
 
 The mapping trial exposed a remaining compatibility gap: whitespace-sensitive patch IDs can reject valid cherry-picks when unchanged surrounding context has different whitespace or final-newline markers. Passing the existing acceptance tests did not settle that contract. The production mapping helper was unchanged by this pilot; resolving this conservative rejection needs a focused follow-up with stronger positive regression cases.
 
+The 2026-10-10 Ship follow-up repairs that gap by fingerprinting zero-context diffs while preserving edited whitespace and newline markers. Three real cherry-pick regressions fail on the pilot revision and pass on the repair; a changed-line newline mismatch and the existing indentation mismatch remain rejected. The pilot results above remain the original experimental outcomes.
+
 ## Recommendation
 
 Use Sol High for requirements, architecture, review, integration and nontrivial feature/state/history/validation work. Use Luna High selectively for mechanical changes with clear contracts and mature acceptance checks. Escalate when repair/review exposes complexity; do not reduce reviewer strength to recover savings. The installed routing defaults are unchanged; these are pilot recommendations for a separately accepted policy adjustment.

@@ -15,7 +15,9 @@ def exists(checkout, commit):
 
 
 def patch_id(checkout, commit):
-    patch = git(checkout, "show", "--format=", "--no-ext-diff", "--no-textconv", "--binary", commit)
+    # Compare edited bytes without including independently changed context.
+    patch = git(checkout, "show", "--format=", "--no-ext-diff", "--no-textconv", "--binary",
+                "--unified=0", "--inter-hunk-context=0", commit)
     if patch.returncode:
         return None
     identity = git(checkout, "patch-id", "--verbatim", input_data=patch.stdout)
