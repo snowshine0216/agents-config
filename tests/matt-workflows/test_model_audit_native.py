@@ -15,7 +15,8 @@ from matt_ownership import identity, save_record
 from test_model_routing import run_record
 
 
-def native_audit(failed_review=False, self_review=False, resumed_inline=False, inline_error=False, active_child=None):
+def native_audit(failed_review=False, self_review=False, resumed_inline=False, inline_error=False,
+                 active_child=None, late_success=None):
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         repo = root / "repo"
@@ -55,6 +56,9 @@ def native_audit(failed_review=False, self_review=False, resumed_inline=False, i
                 if inline_error:
                     events.append({"type": "event_msg", "timestamp": "2026-10-10T00:00:30Z", "payload": {
                         "type": "task_complete", "turn_id": "resumed", "error": {"codex_error_info": "other"}}})
+                if late_success:
+                    events.append({"type": "event_msg", "timestamp": "2026-10-10T00:00:40Z", "payload": {
+                        "type": "task_complete", "turn_id": late_success}})
             path.write_text("\n".join(json.dumps(event) for event in events))
             return {"thread_id": thread, "rollout": str(path)}
 

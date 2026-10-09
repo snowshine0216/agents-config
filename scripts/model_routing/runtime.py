@@ -5,7 +5,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 from .assignment import coordinator_assignment
-from .terminal_state import failure_metadata, failure_state
+from .terminal_state import completion_time, failure_metadata, failure_state
 
 
 def spawn_metadata(meta):
@@ -97,12 +97,8 @@ def observe_rollout(path, runtime_root, thread_id, turn_ids=None, assignment=Non
     if (not selected and not (allow_failure and failure)) or (turn_ids is not None and set(turn_ids) != {t.get("turn_id") for t in selected}):
         raise ValueError("missing requested runtime turns")
     spawn = spawn_metadata(meta)
-    completed = [e.get("timestamp") for e in own if e.get("type") == "event_msg"
-                 and e.get("payload", {}).get("type") == "task_complete"]
     latest_context = max((epoch(e.get("timestamp")) or 0 for e in contexts), default=0)
-    finished = epoch(completed[-1]) if completed else None
-    if finished is not None and finished < latest_context:
-        finished = None
+    finished = completion_time(own, contexts, epoch, bool(terminal_failures))
     if finished is None and allow_failure and failure:
         failed_at = epoch(failure.get("timestamp"))
         if failed_at is not None and failed_at >= latest_context:

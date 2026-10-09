@@ -34,6 +34,8 @@ For direct implement, the primary agent's inline work is not a spawned child. It
 
 A native terminal failure is current until a genuinely different later turn context proves resumption in both event order and timestamp order. The failed turn must match a preceding native context and the resumed ID must be new. Missing IDs/timestamps, unknown failed turns, repeated/reused turn contexts, or contradictory ordering never clear a failure. All terminal failure type/turn/time metadata remains under `source.terminal_failures`, alongside the full source hash and complete assigned model observations. A resumed inline coordinator can have no current failure and still be active (`finished_at: null`); ordinary workers and reviewers still need native completion intervals. A later current-turn error continues to block completion.
 
+Successful terminals from other turns never clear a failure or supply the active turn's completion interval. After an error, successful recovery completion needs the resumed context's own terminal ID and a compatible native event/timestamp order. Legacy thread-level completions without turn IDs remain supported only when no terminal error history requires recovery proof.
+
 ## Evidence limits
 
 Model observations describe native resolved configuration, not billing telemetry. Git ancestry verifies integrated worker objects; documented mappings require exact tree equality after isolated replay of the worker change onto the integration parent. Review bases and candidates must agree. Local files and raw spawns remain outside a security boundary; audit results are workflow evidence, not protection against a malicious local actor.

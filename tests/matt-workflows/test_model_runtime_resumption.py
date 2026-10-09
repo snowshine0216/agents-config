@@ -14,7 +14,7 @@ from test_model_audit_native import native_audit
 
 def observation(resumed=True, current_failure=False, same_turn=False, missing_timestamp=False, reordered=False,
                 old_model="gpt-6.1-sol", current_type="task_complete", allow_failure=False,
-                unknown_terminal=False, reused_turn=False):
+                unknown_terminal=False, reused_turn=False, later_success=False, success_turn="unknown"):
     with tempfile.TemporaryDirectory() as temporary:
         old = {"type": "turn_context", "timestamp": "2026-10-10T00:00:01Z", "payload": {
             "turn_id": "old", "model": old_model, "effort": "high", "cwd": temporary}}
@@ -38,6 +38,9 @@ def observation(resumed=True, current_failure=False, same_turn=False, missing_ti
         if current_failure:
             events.append({"type": "event_msg", "timestamp": "2026-10-10T00:00:04Z", "payload": {
                 "type": current_type, "turn_id": "new", "error": {"codex_error_info": "other"}}})
+        if later_success:
+            events.append({"type": "event_msg", "timestamp": "2026-10-10T00:00:05Z", "payload": {
+                "type": "task_complete", "turn_id": success_turn}})
         path = Path(temporary) / "rollout.jsonl"
         path.write_text("\n".join(json.dumps(event) for event in events))
         return observe_rollout(path, Path(temporary), "root", allow_failure=allow_failure)
@@ -58,10 +61,31 @@ class RuntimeResumptionTests(unittest.TestCase):
 
     def test_active_resumed_workers_and_reviewers_still_require_native_completion(self):
         for kind in ("worker", "reviewer"):
-            with self.subTest(kind=kind):
-                result = native_audit(active_child=kind)
-                self.assertEqual(result["status"], "failed")
-                self.assertIn("MISSING_TASK_INTERVAL", result["issues"])
+            for success in (None, "unknown"):
+                with self.subTest(kind=kind, success=success):
+                    result = native_audit(active_child=kind, late_success=success)
+                    self.assertEqual(result["status"], "failed")
+                    self.assertIn("MISSING_TASK_INTERVAL", result["issues"])
+
+    def test_delayed_success_cannot_hide_failed_reviewer_through_native_audit(self):
+        result = native_audit(active_child="reviewer", inline_error=True, late_success="t")
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("standards: FAILED_RUNTIME_TASK", result["issues"])
+
+    def test_unrelated_success_without_resumption_does_not_clear_failure(self):
+        observed = observation(resumed=False, later_success=True)
+        self.assertEqual(observed["failure"]["turn_id"], "old")
+        self.assertEqual(observed["finished_at"] - observed["started_at"], 2)
+
+    def test_delayed_old_success_does_not_clear_current_failure_or_end_current_turn(self):
+        observed = observation(current_failure=True, later_success=True, success_turn="old")
+        self.assertEqual(observed["failure"]["turn_id"], "new")
+        self.assertEqual(observed["finished_at"] - observed["started_at"], 4)
+
+    def test_genuine_resumed_turn_completion_provides_its_interval(self):
+        observed = observation(later_success=True, success_turn="new")
+        self.assertIsNone(observed["failure"])
+        self.assertEqual(observed["finished_at"] - observed["started_at"], 5)
 
     def test_resumption_keeps_prior_model_mismatch_visible(self):
         observed = observation(old_model="gpt-6-luna")

@@ -37,7 +37,31 @@ def failure_state(events, contexts, parse_time):
                  and event.get("payload", {}).get("type") in {"turn_aborted", "task_complete"}]
     failed = [event for event in terminals if event["payload"]["type"] == "turn_aborted"
               or event["payload"].get("error")]
-    current = failed[-1] if failed and failed[-1] is terminals[-1] else None
+    current = failed[-1] if failed else None
     if current is not None and proven_resumption(current, contexts, events, parse_time):
         current = None
     return current, [failure_metadata(event) for event in failed]
+
+
+def completion_time(events, contexts, parse_time, has_failures):
+    if not contexts:
+        return None
+    latest = contexts[-1]
+    turn_id = latest["payload"].get("turn_id")
+    position = next(index for index, event in enumerate(events) if event is latest)
+    earliest = max((parse_time(event.get("timestamp")) or 0 for event in contexts), default=0)
+    for event in reversed(events[position + 1:]):
+        payload = event.get("payload", {})
+        if event.get("type") != "event_msg" or payload.get("type") != "task_complete":
+            continue
+        actual_id = payload.get("turn_id")
+        if actual_id != turn_id and (actual_id is not None or has_failures):
+            continue
+        # Legacy thread-level completions without IDs remain supported only
+        # when no error recovery needs a turn-specific proof.
+        if has_failures and not turn_id:
+            continue
+        finished = parse_time(event.get("timestamp"))
+        if finished is not None and finished >= earliest:
+            return finished
+    return None
