@@ -1,6 +1,6 @@
 # Skill routing and execution authority
 
-Use this document when choosing a development route or deciding whether a previous approval covers the next action. The Matt plugin is the active feature workflow. The historical migration verified version 1.3.1 at `b0618bc436ad893b3c5e84e55fba86586d34a404`. Use [local runtime receipt](local-runtime-receipt.json) and the native catalog for the current installation; [skill inventory](skill-inventory.json) records the historical host, not current discovery. Check the native version after updates. Keep the plugin pristine. This policy supplies the local authority, worktree, and completion boundaries around it.
+Use this document when choosing a development route or deciding whether a previous approval covers the next action. The Matt plugin is the active feature workflow. The historical migration verified version 1.3.1 at `b0618bc436ad893b3c5e84e55fba86586d34a404`. The [runtime receipt](local-runtime-receipt.json) is evidence for its named host and configuration root; use it as current installation proof only when that identity matches the actual runtime. For another host, inspect its native catalog and verified physical roots rather than importing the receipt's discovery or backup claims. [Skill inventory](skill-inventory.json) records the historical host, not current discovery. Check the native version after updates. Keep the plugin pristine. This policy supplies the local authority, worktree, and completion boundaries around it.
 
 ## Invocation names
 
