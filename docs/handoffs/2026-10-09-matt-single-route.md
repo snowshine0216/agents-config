@@ -4,7 +4,7 @@
 
 - Goal and accepted scope: complete the approved migration to Matt's sole active feature route, preserve rollback, sync main, and make local scoped commits. No release, push or PR requested.
 - Plan: [accepted migration](../plans/2026-10-09-matt-single-route.md). Routing: [policy](../agents/skill-routing.md).
-- Integration branch: `codex/matt-single-route-20261009`; current commit `cd8e993ecef507eba49be4236a1f3570729089a9`. This is the main-sync merge, not the final migration commit. Local main and origin/main are `0ef7223f8c5590d3a7f084a5f6eced6c47a54d80`.
+- Integration branch: `codex/matt-single-route-20261009`; implementation commit `596b74ef7ad0a7a8570189d85dcde29a09d4aa54`; this handoff is recorded by a subsequent local documentation commit. Local main and origin/main are `0ef7223f8c5590d3a7f084a5f6eced6c47a54d80`.
 - Active ticket workers: none. The existing foreign snapshot worktree `/Users/snow/.agents-worktrees/stage3-skill-snapshot` is retained at `d4558dd08aad04347e6cc40f364b8ad305418477`.
 - Shared mutation ownership coordinated: investment-desk task `01a0efa0-33be-7073-9309-579f8a668e2e` confirmed its five foreign paths, no .agents lease/run, and a pause for this scoped local commit.
 
@@ -20,10 +20,12 @@
 
 ## Resume
 
-1. Identify the concurrent owner and serialize shared mutations. Do not assume a quiet process list establishes ownership. Preserve all foreign edits.
-2. Read current status, index, active tasks and leases. Reacquire a checkout-bound lease after coordination; the migration's lease is released at this handoff. Private lease identity/state is recorded in `migration-state.json`, not reusable permission for another worker.
-3. Merge only the approved ownership-guide corrections from `/tmp/matt-final-fix-implementation/docs/agents/worktree-ownership.md`: test discovery must use `tests/matt-workflows`, and a frozen ready worker's review fix requires a fresh registered worker. Preserve concurrent adoption documentation.
-4. Inspect the existing staged migration snapshot. Stage final owned restoration scripts, seven-test file, guide/plan/report/receipts, verification, review reports, PROGRESS and this handoff with literal paths. Keep foreign helper changes outside the migration commit unless their owner explicitly coordinates a separately reviewed scope.
-5. Verify the exact proposed commit's helper baseline and diff; use explicit test patterns so unreviewed foreign tests are not silently included. Complete the local migration commit under the verified writer lease. Update this handoff with its SHA and release the lease. Do not invoke Ship or publish.
+Migration implementation is complete at `596b74ef7ad0a7a8570189d85dcde29a09d4aa54`. No migration workers or registered ticket worktrees remain active. The migration writer lease is released at closeout. No push, PR, or release occurred.
 
-The active configuration checkout must remain on this migration branch until the migration is integrated. Plugin updates are independent of the checkout; local policy and canonical Ship still depend on this source tree. Start a fresh session to pick up the new catalog.
+The coordinated investment-desk task owns the five remaining live path changes. All five stayed byte-for-byte unchanged during both migration commits. Its adoption/recovery additions are outside this migration review. The committed ownership guide includes the reviewed test-discovery correction and fresh review-fix worker guidance; the preserved live guide has the other task's previous bytes, so that task must reconcile its delta without undoing those committed corrections. Do not stage or revert its paths as cleanup.
+
+For new substantive features, invoke `to-spec`, `to-tickets`, and `implement-spec` for the accepted backlog. Use `grill-with-docs` first when decisions need discussion; use `implement` for small known work. Explicitly invoke `ship` when release is desired; it uses Matt `pr` for the body. Start a fresh session for the new catalog.
+
+The active configuration checkout must stay on `codex/matt-single-route-20261009` until integrated. To sync new main changes, fetch and merge origin/main into this active branch under verified checkout ownership. Native plugin updates remain independent of this source checkout. Follow [restore guide](../agents/restore-legacy.md) for native update commands and deliberate rollback; raw runtime backups stay private.
+
+Future migration publication requires an explicit release request and the installed Ship gates. No additional implementation work is pending for this migration.
