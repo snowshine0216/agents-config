@@ -84,11 +84,12 @@ class LocalMigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsafe path"):
             migration.restore_fixture(self.archive, self.root / "restore")
 
-    def test_workflow_reuses_approval_and_keeps_other_sections(self):
+    def test_workflow_leaves_tool_selection_to_the_task_and_keeps_other_sections(self):
         original = "## Engineering Defaults\nkeep\n## Workflow\nold stages\n## Operating Rules\nretain\n"
-        updated = migration.adapt_steering(original, self.home)
-        self.assertIn("Reuse accepted scope", updated)
-        self.assertIn("local scoped commits", updated)
+        updated = migration.adapt_steering(original)
+        self.assertIn("best fit the task and repository", updated)
+        self.assertNotIn("mattpocock-skills", updated)
+        self.assertNotIn("worktree ownership", updated)
         self.assertNotIn("$ship", updated)
         self.assertNotIn("Explicit Ship", updated)
         self.assertNotIn("stage-done", updated)

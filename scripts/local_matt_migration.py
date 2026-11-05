@@ -252,22 +252,9 @@ def snapshot_checkout(root, archive):
     return {"entries": len(entries), "omitted": omitted}
 
 
-def adapt_steering(text, home):
-    workflow = f"""## Workflow
-1. **Scope and route**
-   - Restate the task in at most two lines. Read `{home}/.agents/docs/agents/skill-routing.md` for discovery, specs, tickets, implementation, bugs, reviews, and releases.
-   - Matt is the sole active workflow: grill-with-docs for discovery; to-spec and to-tickets for substantive work; implement-spec for an approved backlog; implement for small known work.
-2. **One acceptance boundary**
-   - Agree scope, ticket dependencies, acceptance examples, and test boundaries together when unresolved. Reuse accepted scope and decisions across skills and turns; decide reversible in-scope details autonomously.
-   - Ask only for unresolved material scope or contract changes, irreversible actions, missing authority or credentials, and protected release gates. The plan template is optional rationale, not another approval gate.
-3. **Isolation and execution**
-   - Work on a nonprotected branch. The coordinator delegates bounded implementation slices and retains integration authority. Explicit implement-spec invocation covers all linked tickets.
-   - Give each worker one owned temporary checkout; serialize shared Git/ref changes and integration. Follow the routing document and worktree ownership helper; never share the coordinator's checkout writer token.
-   - Accepted implementation authorizes local scoped commits. Use TDD where tests exist or the change warrants tests.
-4. **Verification and handoff**
-   - Execute relevant checks before claiming completion. Record RED/GREEN or other executed proof, integrated tests/typechecks, Standards and Spec review, acceptance-to-evidence mapping, and declared gaps.
-   - Frontend flows retain real desktop/mobile Playwright evidence. For skill changes, execute validation or self-tests.
-   - Inspect existing docs/handoffs when continuing work; refresh durable state with `~/.agents/templates/handoff-template.md` when needed.
+def adapt_steering(text):
+    workflow = """## Workflow
+Use the workflow, skills, tools, agents, models, and Git approach that best fit the task and repository. Follow applicable project requirements and verify changes with checks suited to their risk.
 """
     candidate, count = re.subn(r"^## Workflow\n.*?(?=^## Operating Rules|\Z)",
                                workflow, text, flags=re.S | re.M)
@@ -277,13 +264,13 @@ def adapt_steering(text, home):
 
 
 def prepare_steering(home):
-    """Read and adapt both required policies before writing either one."""
+    """Read and adapt both instruction files before writing either one."""
     candidates = []
     for relative in [".codex/AGENTS.md", ".claude/CLAUDE.md"]:
         path = home / relative
         if path.is_symlink() or not path.is_file():
             raise ValueError("unsupported steering layout: " + relative)
-        candidates.append((path, adapt_steering(path.read_text(), home)))
+        candidates.append((path, adapt_steering(path.read_text())))
     return candidates
 
 
@@ -408,7 +395,7 @@ def reconcile_metadata(home, archive, names):
     pointer = home / resources[2]
     if pointer.exists():
         pointer.write_text("# External skills\n\nMatt workflow skills are provided by the native `mattpocock-skills@mattpocock` plugin.\n"
-                           f"Read `{home}/.agents/docs/agents/skill-routing.md` for execution authority.\n"
+                           "Choose skills and workflows according to the user's request and the current project.\n"
                            f"Original local bindings and package metadata are privately preserved in `{archive}`.\n"
                            "Foreign skill bindings remain under their existing owners.\n")
     return removed
