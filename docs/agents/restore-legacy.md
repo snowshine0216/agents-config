@@ -1,16 +1,12 @@
-# Restore a preserved workflow
+# Historical workflow restoration notes
+
+The migration, snapshot, restore, and Codex discovery utilities and their dedicated tests were retired on November 5, 2026. Commands in older reports and plans are unavailable in this checkout. No automated rollback path is currently maintained. These notes record historical procedures and evidence.
 
 Choose the preservation record for the host and change being undone. The [local runtime receipt](local-runtime-receipt.json) records this host's adoption and private backup location. The older [skill inventory](skill-inventory.json), [verification](verification.md), and restoration receipts describe the historical migration on another host. The recorded archive `/Users/snow/.agents-archive/2026-10-09-matt-single-route` is historical and is unavailable on this host; its bytes must be recovered before claiming a complete historical rollback. Keep runtime configuration backups private.
 
 ## Undo this host's runtime adoption
 
-Finish or pause active work first and record checkout owners, integration state, and evidence. Set `LOCAL_ARCHIVE` to the private archive recorded in the receipt, then verify preserved bytes and temporary restoration:
-
-```bash
-python3 scripts/local_matt_migration.py verify --archive "$LOCAL_ARCHIVE"
-```
-
-The helper's `preserve` command creates a new private backup and refuses an existing archive; `deploy` applies the accepted migration after safety checks. `verify` restores into a temporary fixture and removes it. The helper deliberately offers **no live restore command**. For a deliberate live rollback, restore only the reviewed manifest-owned files, bindings, and steering bytes from `payload/` under verified ownership. Preserve unrelated settings, project changes, and foreign checkouts; recover original link targets and modes from `local-manifest.json`. Reconcile selected native plugin activation before enabling restored discovery, then inspect both catalogs.
+The former helper preserved and verified private archives and deployed migration changes, but did not provide live restore. Any manual recovery requires the private payload and manifest, ownership checks, and review of plugin activation. The local archive recorded in the receipt is not present at its recorded path on this host as of November 5, 2026. Historical helper source and tests are available in Git commit `de84d0c9f11db02a2907e08e2c14c775cadc50e0`; Git history does not contain the private backup payload.
 
 The executed local rehearsal restored all 439 entries with zero mismatches. Original local Codex `stage-done` and `implementation-plan` folders lacked `SKILL.md`, so a direct original Codex catalog rehearsal correctly found them unavailable. A separate fixture-only test linked Codex `stage-done` discovery to the exact restored Claude package, disabled Matt for that invocation, and selected the restored metadata successfully. All direct package links and the required Claude plan template were preserved. That mapping is a catalog proof only: source instructions still refer to the historical stage route and external plugin capabilities, which require separate reconciliation and execution checks before live use. The test changed no global runtime and removed its fixture. See [local verification](local-verification.md) for private evidence names and remaining gaps.
 
@@ -27,21 +23,7 @@ The default rollback is **exact original**: the pre-sync snapshot plus the eight
 4. Verify hashes, paths, modes, symlinks, metadata, references, and discovery inventories against the selected manifests. Resolve duplicate identities, run the restored workflow's validation, then run a small end-to-end route rehearsal. Record differences and inherited failures.
 5. Reactivate only the verified legacy route. Leave foreign/unowned worktrees untouched; report every pending owned cleanup.
 
-Fixture checks from the repository root require no private archive:
-
-```bash
-python3 -m unittest discover -s tests/matt-workflows -p 'test_*.py' -v
-node --test tests/diagnosis/evals/test/*.test.mjs
-```
-
-For recovered real archive evidence, provide its actual path explicitly:
-
-```bash
-python3 scripts/verify-preservation-snapshot.py "$LEGACY_ARCHIVE/pre-sync"
-python3 scripts/verify-legacy-restore.py "$LEGACY_ARCHIVE"
-```
-
-Set `LEGACY_ARCHIVE` to the complete recovered bundle before these commands. Use `scripts/rehearse-codex-discovery.py --help` for the catalog rehearsal interface. Historical diagnosis checks preserve package evidence; they do not prove current Matt runtime behavior.
+The former migration fixture checks and real-archive verification commands have been retired. The separately retained diagnosis tests preserve historical package evidence; they do not prove current Matt runtime behavior.
 
 ## Release and native updates
 
