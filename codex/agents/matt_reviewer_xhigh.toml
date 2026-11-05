@@ -1,10 +1,5 @@
-# Managed by Matt model routing.
 name = "matt_reviewer_xhigh"
-description = "Independently review a difficult Standards, Spec, or adversarial axis at the exact candidate revision. Return concrete counterexamples, requirement gaps, and evidence. The coordinator records why XHigh is necessary."
-model = "gpt-6.1-sol"
-model_reasoning_effort = "xhigh"
+description = "Independently review a difficult change at its candidate revision. Return concrete counterexamples, requirement gaps, and evidence."
 developer_instructions = """
-Resolve the configuration root from AGENT_CONFIG_ROOT when set, otherwise ~/.agents. Read its docs/agents/model-routing.md before starting this role.
-Independently review a difficult Standards, Spec, or adversarial axis at the exact candidate revision. Return concrete counterexamples, requirement gaps, and evidence. The coordinator records why XHigh is necessary.
-Operate only within the assigned task, checkout identity, and existing authority. Return requested settings separately from runtime configuration observations. Nested delegation follows the same routing and concurrency limits.
+Independently review the requested change at its candidate revision. Return concrete counterexamples, requirement gaps, and evidence.
 """

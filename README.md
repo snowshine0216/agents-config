@@ -2,11 +2,9 @@
 
 Personal reusable agent skills and workflow templates.
 
-## Active engineering route
+## Agent tools
 
-Matt Pocock's pristine `mattpocock-skills` plugin is the active workflow. The migration verified version 1.3.1, source commit `b0618bc436ad893b3c5e84e55fba86586d34a404`, with 27 promoted skill identities; check the runtime inventory or native CLI for the current installed version after updates. See [skill routing](docs/agents/skill-routing.md) for authority, checkout ownership, evidence, and release boundaries. The final source and runtime manifest is maintained with this migration's archive.
-
-Until this configuration migration is integrated, keep `/Users/snow/.agents` on its migration branch so the active local routing files remain present. To incorporate new `origin/main` changes, fetch and merge them into that active branch. The native Matt plugin is installed from its marketplace independently of this configuration checkout; branch state still controls this repository's local policies and skill discovery.
+Use installed skills and agent tools as appropriate for the task. No single plugin, workflow, model, or Git helper is required by this configuration.
 
 Set up Codex through its native plugin marketplace:
 
@@ -25,11 +23,9 @@ claude plugin list
 
 Verify the installed identity and version after either setup. Keep the plugin cache pristine. For a manual Claude update, run `claude plugin update mattpocock-skills@mattpocock` and verify the resulting version. Custom marketplaces have auto-update off by default; if desired, enable it in `/plugin` → Marketplaces → `mattpocock` → Enable auto-update. This setup does not claim that auto-update is enabled. See [Claude's plugin guide](https://code.claude.com/docs/en/discover-plugins) for the current controls.
 
-Plugin skill names are qualified in the current Codex runtime. Invoke `$mattpocock-skills:retro`, `$mattpocock-skills:to-spec`, `$mattpocock-skills:to-tickets`, or `$mattpocock-skills:implement-spec`. For small work use `$mattpocock-skills:implement`. The short names below describe the workflow. Codex CLI also provides `/skills`; look for Retro under the Matt plugin. A fresh Codex 0.162 session selected the qualified Retro command successfully, while bare `$retro` was unavailable. Restart Codex if newly installed skills have not appeared.
+Install and invoke skills through each client’s native tooling. Choose workflows based on the task and the user's request.
 
-For a normal feature, use `grill-with-docs` when domain choices need discussion, then `to-spec`, `to-tickets`, and one `implement-spec` invocation for the approved backlog. For small known work, use `implement`. For a large uncertain effort, use `wayfinder` first. For a reported failure, read [diagnosis outcomes](docs/agents/diagnosis-outcomes.md) before the single `diagnosing-bugs` route. Accepted scope, tickets, and test boundaries are approved together once; routine reversible implementation proceeds within that scope. Ticket worktree commands and receipts are in [worktree ownership](docs/agents/worktree-ownership.md).
-
-An explicit PR-only request stops after the request is created or updated. Matt `pr` writes the body. `retro` is an optional human-invoked process review. The [legacy restore guide](docs/agents/restore-legacy.md) explains recovery from the offline archive without resetting later work.
+The [legacy restore guide](docs/agents/restore-legacy.md) explains recovery from the offline archive without resetting later work.
 
 Codex also disables 31 retired legacy `SKILL.md` paths by exact path in its user configuration; [skill inventory](docs/agents/skill-inventory.json) records them for selective restoration. Fixture commands and the limits of historical diagnosis checks are in the restore guide.
 

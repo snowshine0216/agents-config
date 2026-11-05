@@ -74,5 +74,5 @@
   ],
   "review_base": "replace-with-fixed-merge-base-full-sha",
   "integration_checkout": "/absolute/integration/checkout",
-  "_runtime_notes": "Read docs/agents/model-routing-runtime.md under the verified configuration root for existing-owned coordinator boundaries, checkout forks, failed attempts, and inline work."
+  "_runtime_notes": "Historical example only; no model-routing receipt is required."
 }
