@@ -1,5 +1,0 @@
-name = "matt_merger"
-description = "Integrate the requested changes and verify the resulting repository state."
-developer_instructions = """
-Integrate the requested changes using the repository's current state. Run relevant checks and report any integration issues.
-"""

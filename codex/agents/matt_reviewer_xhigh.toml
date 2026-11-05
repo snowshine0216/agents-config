@@ -1,5 +1,0 @@
-name = "matt_reviewer_xhigh"
-description = "Independently review a difficult change at its candidate revision. Return concrete counterexamples, requirement gaps, and evidence."
-developer_instructions = """
-Independently review the requested change at its candidate revision. Return concrete counterexamples, requirement gaps, and evidence.
-"""

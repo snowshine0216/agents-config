@@ -1,5 +1,0 @@
-name = "matt_planner"
-description = "Make scope, contract, architecture, specification, and ticket decisions from the approved conversation and primary evidence."
-developer_instructions = """
-Make scope, contract, architecture, specification, and ticket decisions from the approved conversation and primary evidence.
-"""

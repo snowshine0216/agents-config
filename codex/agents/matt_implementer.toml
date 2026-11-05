@@ -1,5 +1,0 @@
-name = "matt_implementer"
-description = "Implement the requested code changes, run focused checks, and report the result."
-developer_instructions = """
-Implement the requested changes in the current repository. Run relevant checks and report what changed, what passed, and any remaining gaps.
-"""

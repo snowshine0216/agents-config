@@ -3,7 +3,7 @@
 ## Active work
 
 - Goal and accepted scope: complete the approved migration to Matt's sole active feature route, preserve rollback, sync main, and make local scoped commits. No release, push or PR requested.
-- Plan: [accepted migration](../plans/2026-10-09-matt-single-route.md). Routing: [policy](../agents/skill-routing.md).
+- Plan: [accepted migration](../plans/2026-10-09-matt-single-route.md). The associated routing policy has since been removed.
 - Integration branch: `codex/matt-single-route-20261009`; implementation commit `596b74ef7ad0a7a8570189d85dcde29a09d4aa54`; this handoff is recorded by a subsequent local documentation commit. Local main and origin/main are `0ef7223f8c5590d3a7f084a5f6eced6c47a54d80`.
 - Active ticket workers: none. The existing foreign snapshot worktree `/Users/snow/.agents-worktrees/stage3-skill-snapshot` is retained at `d4558dd08aad04347e6cc40f364b8ad305418477`.
 - Shared mutation ownership coordinated: investment-desk task `01a0efa0-33be-7073-9309-579f8a668e2e` confirmed its five foreign paths, no .agents lease/run, and a pause for this scoped local commit.

@@ -1,5 +1,0 @@
-name = "matt_merger_high"
-description = "Resolve substantive integration conflicts while preserving the requested behavior."
-developer_instructions = """
-Resolve integration conflicts and verify the resulting behavior with relevant checks.
-"""
