@@ -25,9 +25,9 @@ Verify the installed identity and version after either setup. Keep the plugin ca
 
 Install and invoke skills through each client’s native tooling. Choose workflows based on the task and the user's request.
 
-The [legacy restore guide](docs/agents/restore-legacy.md) explains recovery from the offline archive without resetting later work.
+The [legacy restore guide](docs/agents/restore-legacy.md) preserves historical rollback notes. Its migration and restore utilities have been retired; no automated rollback commands are available here.
 
-Codex also disables 31 retired legacy `SKILL.md` paths by exact path in its user configuration; [skill inventory](docs/agents/skill-inventory.json) records them for selective restoration. Fixture commands and the limits of historical diagnosis checks are in the restore guide.
+Codex also disables 31 retired legacy `SKILL.md` paths by exact path in its user configuration; [skill inventory](docs/agents/skill-inventory.json) records them for selective restoration. The limits of historical recovery evidence are recorded in the restore guide.
 
 ## Layout
 
