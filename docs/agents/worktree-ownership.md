@@ -13,7 +13,7 @@ python3 scripts/matt_git.py remove --checkout ROOT --owner COORD --run-id RUN --
 python3 scripts/matt_git.py close --checkout ROOT --owner COORD --run-id RUN
 ```
 
-All shared Git/ref/index operations use `run` or the lifecycle commands so they take the common-directory lock. Raw Git mutation is outside this route. Workers may edit files in their own checkout concurrently; each owner ID is bound to one checkout. The helper does not assess tests or review, and it does not push, merge a protected branch, or release the existing Ship lease.
+All shared Git/ref/index operations use `run` or the lifecycle commands so they take the common-directory lock. Raw Git mutation is outside this route. Workers may edit files in their own checkout concurrently; each owner ID is bound to one checkout. The helper does not assess tests or review, push, or merge a protected branch.
 
 Every command emits one schema-1 JSON receipt. Failures use a nonzero exit and an issue code; setup failures list any newly created branch or checkout requiring inspection. Records remain in the repository Git common directory under `matt-runs/` after `close`. Ticket branches remain for inspection after worktree removal.
 

@@ -7,7 +7,7 @@ Derive the test scope from the git diff when invoked on a feature branch without
 Activate diff-aware mode when:
 
 - Current directory is a git repo (`git rev-parse --is-inside-work-tree` succeeds)
-- Current branch is not the base branch (from `/ship`'s logic)
+- Current branch is not the repository's configured base branch
 - User didn't provide an explicit URL → use auto-detect (localhost, etc.)
 
 If user provided a URL but is on a feature branch, do BOTH:

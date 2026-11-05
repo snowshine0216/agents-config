@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def prompt(roles):
     return (
         "This is an explicitly authorized model-routing rehearsal in a disposable repository. "
-        "Do not invoke Ship, publish, create worktrees, or modify user configuration. "
+        "Do not publish, create worktrees, or modify user configuration. "
         "Use native spawn_agent to delegate one tiny read-only task to each of these configured roles: "
         + ", ".join(roles) + ". Select the exact agent_type/name, not the generic worker. "
         "Run at most two at once. Each child only reads fixture.txt and returns its contents, without tools other than file reading. "

@@ -62,14 +62,14 @@ def native_audit(failed_review=False, self_review=False, resumed_inline=False, i
             path.write_text("\n".join(json.dumps(event) for event in events))
             return {"thread_id": thread, "rollout": str(path)}
 
-        workflow = "implement" if resumed_inline else "implement-spec" if self_review or active_child == "worker" else "ship"
+        workflow = "implement" if resumed_inline else "implement-spec"
         record = run_record(workflow)
         record.update(candidate=candidate, review_base=base, tested_revision=candidate,
                       integration_checkout=str(repo), coordinator=rollout("coordinator", resumed=resumed_inline))
         for task in record["tasks"]:
             if task["kind"] == "review":
                 task.update(revision=candidate, base_revision=base, runtime=rollout(
-                    task["id"], failure=failed_review and task["id"] == "adversarial",
+                    task["id"], failure=failed_review and task["id"] == "standards",
                     resumed=active_child == "reviewer" and task["id"] == "standards"))
             else:
                 task.update(agent="matt_implementer_sol", commit=candidate, checkout=str(repo),
@@ -103,8 +103,8 @@ class NativeAuditTests(unittest.TestCase):
     def test_native_error_rejects_caller_claimed_pass(self):
         result = native_audit(failed_review=True)
         self.assertEqual(result["status"], "failed")
-        self.assertIn("adversarial: FAILED_RUNTIME_TASK", result["issues"])
-        self.assertIsNotNone(result["observed"]["tasks"][-1]["runtime"]["failure"])
+        self.assertIn("standards: FAILED_RUNTIME_TASK", result["issues"])
+        self.assertIsNotNone(result["observed"]["tasks"][0]["runtime"]["failure"])
 
     def test_native_worker_identity_cannot_supply_independent_review(self):
         result = native_audit(self_review=True)

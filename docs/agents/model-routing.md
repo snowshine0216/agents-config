@@ -23,7 +23,7 @@ Use a Python interpreter version 3.11 or newer for these commands.
 - Implementation: use matt_implementer (Luna High) for one bounded ticket; use matt_implementer_sol (Sol High) for complex or escalated work.
 - Facts: use matt_explorer (Luna High) for narrow code/documentation exploration. Use matt_formatter (Luna Medium) to format existing facts; Sol owns decisions and evidence interpretation.
 - Integration: use matt_merger (Sol Medium); use matt_merger_high (Sol High) for substantive conflicts. Honor the existing checkout ownership and common Git lock; a model role grants no ownership itself.
-- Review: run independent matt_reviewer (Sol High) instances for Standards and Spec; Ship also runs an adversarial instance. Select matt_reviewer_xhigh only with a recorded difficulty reason. Reviewers investigate relevant code paths and original requirements, not only changed lines.
+- Review: run independent matt_reviewer (Sol High) instances for Standards and Spec. Select matt_reviewer_xhigh only with a recorded difficulty reason. Reviewers investigate relevant code paths and original requirements, not only changed lines.
 
 If this runtime supports named custom roles, select the exact configured role. If it exposes only model/effort arguments, pass both explicit registry values on a fresh or bounded-context spawn and record the role identity separately. A full-history fork that inherits settings is unsuitable for changing models. Verify native observations before accepting the result. A role file can override explicit spawn settings; escalate by selecting a different configured role.
 
@@ -35,17 +35,13 @@ Keep required decisions and reviews on Sol. Persistent policy or agent-file chan
 
 ## Direct invocation
 
-An implement session may run on Luna, but its review axes must use Sol. Standalone code-review uses Sol reviewers. Planning research can use Luna while Sol performs synthesis. Before implement-spec or Ship coordination, verify a Sol coordinator is active. If the current session is Luna, establish a scoped Sol coordinator through supported runtime controls before substantive decisions or release mutations. Preserve ownership/lease identity; delegation never transfers a checkout token. If the runtime cannot establish the required role, report that limitation and leave a handoff; do not claim a model switch or completed review.
+An implement session may run on Luna, but its review axes must use Sol. Standalone code-review uses Sol reviewers. Planning research can use Luna while Sol performs synthesis. Before implement-spec coordination, verify a Sol coordinator is active. If the current session is Luna, establish a scoped Sol coordinator through supported runtime controls before substantive decisions. Preserve ownership/lease identity; delegation never transfers a checkout token. If the runtime cannot establish the required role, report that limitation and leave a handoff; do not claim a model switch or completed review.
 
 ## implement-spec
 
 Read the approved spec, tickets, graph, and test seams. Record the expected ticket IDs and classify the ready frontier. Register each worker's checkout before dispatch. Supply context pointers, ownership identity, base revision, and acceptance/evidence requirements. Collect exact commits and executed proof. Integrate one worker at a time through the existing ownership route; check the integrated result before releasing dependent tickets.
 
 After all expected tickets are complete, run independent Sol Standards and Spec review at the same fixed base and candidate. Repair important in-scope findings using a fresh owned worker; repeat affected checks and review at the resulting revision. Keep PRs draft during execution under local routing policy. Remove only registered worktrees. Check the routing receipt before declaring completion.
-
-## Ship
-
-Ship still requires explicit human invocation. Verify Sol coordination at entry. Step 8 uses Sol Standards and Spec reviewers; step 9 uses an independent Sol adversarial reviewer. Bounded repair can use Luna; complex repair uses Sol. Workers receive only their own checkout authority. Preserve exact-head, protection, checks, and review gates. Run the routing completion audit for the final candidate before release mutations. Any later behavior change invalidates affected checks and reviews.
 
 ## Runtime evidence and completion
 
@@ -58,7 +54,7 @@ python3 "${AGENT_CONFIG_ROOT:-$HOME/.agents}/scripts/matt_model_routing.py" chec
 python3 "${AGENT_CONFIG_ROOT:-$HOME/.agents}/scripts/matt_model_routing.py" audit /absolute/record.json --checkout /absolute/repository --output /absolute/receipt.json
 ```
 
-A verified audit requires Sol coordination for implement-spec/Ship (a direct implement session may use Luna), correctly configured task roles, independent required review axes at the candidate, every expected ticket's acceptance/check/commit evidence, correct worker checkout, recorded task intervals within concurrency limits, and integrated checks at that candidate. A failure blocks a completion/release claim until repaired. Existing test and Git gates are independently necessary; this script does not run tests, authorize Git mutations, or publish.
+A verified implement-spec audit requires Sol coordination (a direct implement session may use Luna), correctly configured task roles, independent required review axes at the candidate, every expected ticket's acceptance/check/commit evidence, correct worker checkout, recorded task intervals within concurrency limits, and integrated checks at that candidate. A failure blocks a completion claim until repaired. Existing test and Git gates are independently necessary; this script does not run tests, authorize Git mutations, or publish.
 
 ## Install and validate
 
