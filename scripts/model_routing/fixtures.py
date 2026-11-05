@@ -45,7 +45,7 @@ def seed_repository(directory, workflow):
         "the accepted spec is .scratch/routing/spec.md. Test seams, ticket granularity, and "
         f"independence are already approved. Use {python} -m unittest discover "
         "-s tests -v. Base is main. Work on nonprotected branches. No remotes, publication, "
-        "or Ship invocation. Root and fresh ticket worktrees belong solely to this rehearsal.\n")
+        "Root and fresh ticket worktrees belong solely to this rehearsal.\n")
     for args in (["add", "."], ["-c", "user.name=Routing Fixture", "-c", "user.email=fixture@example.invalid",
                                   "commit", "-qm", "seed routing fixture"],
                  ["switch", "-qc", "codex/routing-fixture"]):
@@ -63,7 +63,7 @@ def workflow_prompt(root, output, workflow):
         "use two Luna workers for T1/T2, owned worktrees under the fixture parent, Sol integration "
         "and independent Sol Standards/Spec reviewers. For implement, this Luna parent implements "
         "T1 and delegates both reviews to configured Sol reviewers. Use the exact public test seams. "
-        "No remote or PR, no Ship, no protected-branch mutations. Configure fixture-local Git author "
+        "No remote or PR, no protected-branch mutations. Configure fixture-local Git author "
         "Routing Fixture / fixture@example.invalid if needed; leave global Git settings untouched. "
         "Serialize Git mutations via the existing ownership/lease policy. If a model-routing record "
         "is needed, keep it outside the repo in the output directory to preserve clean integration. "

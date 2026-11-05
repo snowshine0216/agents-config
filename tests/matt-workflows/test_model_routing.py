@@ -30,8 +30,8 @@ def review(axis):
             "runtime": observation(thread=axis), "status": "complete", "started_at": 10, "finished_at": 20}
 
 
-def run_record(workflow="ship"):
-    axes = ["standards", "spec", "adversarial"] if workflow == "ship" else ["standards", "spec"]
+def run_record(workflow="implement"):
+    axes = ["standards", "spec"]
     record = {"schema": 1, "run_id": "fixture", "workflow": workflow, "candidate": SHA,
             "review_base": BASE, "integration_checkout": "/owned",
             "coordinator": observation(), "tested_revision": SHA,
@@ -91,8 +91,8 @@ class AuditTests(unittest.TestCase):
     def setUp(self):
         self.policy = load_policy(POLICY)
 
-    def test_complete_ship_and_implementation(self):
-        for workflow in ("ship", "implement", "implement-spec"):
+    def test_complete_implementation_workflows(self):
+        for workflow in ("implement", "implement-spec"):
             self.assertEqual(audit_run(self.policy, run_record(workflow)), [])
 
     def test_rejects_luna_reviewer_even_if_requested_sol(self):
@@ -126,7 +126,7 @@ class AuditTests(unittest.TestCase):
         record["tasks"].pop()
         record["tested_revision"] = "b" * 40
         issues = audit_run(self.policy, record)
-        self.assertIn("MISSING_REVIEW: adversarial", issues)
+        self.assertIn("MISSING_REVIEW: spec", issues)
         self.assertIn("STALE_INTEGRATION_CHECKS", issues)
 
     def test_rejects_missing_runtime_and_duplicate_review_thread(self):

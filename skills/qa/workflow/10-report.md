@@ -70,7 +70,7 @@ Final structured report for the user.
 
 ## Suggested next steps
 
-- If verdict is READY: run `/ship` to land these fixes
+- If verdict is READY: follow the repository's documented release process when release is requested
 - If verdict is NOT READY: address remaining P0/P1, then re-run `/qa`
 - Optional follow-ups (separate PRs):
   - <deferred bug 1>

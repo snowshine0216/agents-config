@@ -268,9 +268,6 @@ def adapt_steering(text, home):
    - Execute relevant checks before claiming completion. Record RED/GREEN or other executed proof, integrated tests/typechecks, Standards and Spec review, acceptance-to-evidence mapping, and declared gaps.
    - Frontend flows retain real desktop/mobile Playwright evidence. For skill changes, execute validation or self-tests.
    - Inspect existing docs/handoffs when continuing work; refresh durable state with `~/.agents/templates/handoff-template.md` when needed.
-5. **Explicit Ship**
-   - Run local Ship only when the human explicitly invokes `$ship` or selects Ship. Ordinary commits and draft-only PR authority follow the accepted scope and routing policy.
-   - Never auto-merge protected branches or infer release authority from implementation approval.
 """
     candidate, count = re.subn(r"^## Workflow\n.*?(?=^## Operating Rules|\Z)",
                                workflow, text, flags=re.S | re.M)
@@ -327,7 +324,7 @@ def preflight_live(home, archive, names):
         raise ValueError("archive home mismatch")
     resources = [f"{root}/{name}" for root in [".agents/skills", ".codex/skills", ".claude/skills"]
                  for name in sorted(names)]
-    resources += [".codex/AGENTS.md", ".claude/CLAUDE.md", ".codex/config.toml", ".claude/skills/ship"]
+    resources += [".codex/AGENTS.md", ".claude/CLAUDE.md", ".codex/config.toml"]
     resources += [".agents/.skill-lock.json", ".claude/skills/.agents-skill-lock.json", ".claude/skills/EXTERNAL-SKILLS.md"]
     for resource in resources:
         path = home / resource
@@ -417,37 +414,6 @@ def reconcile_metadata(home, archive, names):
     return removed
 
 
-def prepare_ship(home):
-    """Validate the existing layout and build the wrapper before retiring skills."""
-    canonical = home / ".agents/skills/ship"
-    metadata = canonical / "agents/openai.yaml"
-    if "allow_implicit_invocation: false" not in metadata.read_text():
-        raise ValueError("Ship explicit-only metadata missing")
-    wrapper = home / ".claude/skills/ship"
-    if wrapper.parent.is_symlink() or not wrapper.parent.is_dir():
-        raise ValueError("Ship wrapper parent must exist as a directory")
-    if present(wrapper) and (wrapper.is_symlink() or not wrapper.is_dir()):
-        raise ValueError("Ship wrapper must be a directory")
-    return wrapper, f"""---
-name: ship
-description: Run the canonical Ship release workflow only after the human explicitly invokes Ship.
-disable-model-invocation: true
----
-
-# Ship
-
-Read `{canonical}/SKILL.md` and follow that canonical workflow.
-Resolve all relative resources from `{canonical}`. Discovery does not grant release authority.
-"""
-
-
-def bind_ship(wrapper, text):
-    if present(wrapper):
-        shutil.rmtree(wrapper)
-    wrapper.mkdir()
-    (wrapper / "SKILL.md").write_text(text)
-
-
 def deploy(home, archive, inventory_path):
     home, archive = Path(home), Path(archive)
     manifest = load_manifest(archive)
@@ -455,18 +421,17 @@ def deploy(home, archive, inventory_path):
         raise ValueError("preservation mismatch; refusing deployment")
     inventory = json.loads(Path(inventory_path).read_text())
     names = set(inventory["retiredPackages"])
-    preflight_live(home, archive, names)
+    cleanup_names = names | {"ship"}
+    preflight_live(home, archive, cleanup_names)
     codex_plugin = home / ".codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1"
     pristine = plugin_inventory(codex_plugin)
     steering = prepare_steering(home)
-    ship_wrapper = prepare_ship(home)
     config = home / ".codex/config.toml"
     candidate = prepare_codex_config(config.read_text(), home, names)
-    retired = retire_bindings(home, archive, names)
+    retired = retire_bindings(home, archive, cleanup_names)
     for path, policy in steering:
         path.write_text(policy)
-    bind_ship(*ship_wrapper)
-    reconciled = reconcile_metadata(home, archive, names)
+    reconciled = reconcile_metadata(home, archive, cleanup_names)
     config.write_text(candidate)
     if plugin_inventory(codex_plugin) != pristine:
         raise ValueError("native Codex plugin changed")

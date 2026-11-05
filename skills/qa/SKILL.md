@@ -17,8 +17,8 @@ You are running `/qa`. This is a test → triage → fix → re-verify loop.
 ## When NOT to use
 
 - User wants only a bug report, no fixes → tell them to use `/qa-only` style report mode (or set tier = report-only here)
-- No web app exists (CLI tool, library) — use `/ship`'s test step instead
-- Unit test failures only — those belong to `/ship`
+- No web app exists (CLI tool, library) — run the project's documented test commands
+- Unit test failures only — run the relevant tests directly; use `implement` when a code fix is requested
 
 ## Tiers
 

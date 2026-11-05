@@ -89,13 +89,15 @@ class LocalMigrationTests(unittest.TestCase):
         updated = migration.adapt_steering(original, self.home)
         self.assertIn("Reuse accepted scope", updated)
         self.assertIn("local scoped commits", updated)
-        self.assertIn("explicitly invokes", updated)
+        self.assertNotIn("$ship", updated)
+        self.assertNotIn("Explicit Ship", updated)
         self.assertNotIn("stage-done", updated)
         self.assertIn("## Engineering Defaults\nkeep", updated)
         self.assertIn("## Operating Rules\nretain", updated)
 
     def deployment_fixture(self, config_text=None, missing_steering=None,
-                           wrapper_layout="directory", steering_text=None):
+                           skills_parent=True, steering_text=None,
+                           existing_ship_wrapper=False):
         self.fixture()
         if config_text is not None:
             (self.home / ".codex/config.toml").write_text(config_text)
@@ -104,17 +106,12 @@ class LocalMigrationTests(unittest.TestCase):
             path.parent.mkdir(exist_ok=True)
             if relative != missing_steering:
                 path.write_text(steering_text or "## Workflow\nold\n## Operating Rules\nretained\n")
-        ship = self.home / ".agents/skills/ship/agents"
-        ship.mkdir(parents=True)
-        (ship / "openai.yaml").write_text("policy:\n  allow_implicit_invocation: false\n")
-        wrapper = self.home / ".claude/skills/ship"
-        if wrapper_layout != "missing-parent":
-            wrapper.parent.mkdir(parents=True)
-        if wrapper_layout == "directory":
-            wrapper.mkdir()
-            (wrapper / "SKILL.md").write_text("independent original")
-        elif wrapper_layout == "regular-file":
-            wrapper.write_text("independent original")
+        if skills_parent:
+            (self.home / ".claude/skills").mkdir(parents=True)
+            if existing_ship_wrapper:
+                wrapper = self.home / ".claude/skills/ship"
+                wrapper.mkdir()
+                (wrapper / "SKILL.md").write_text("archived Ship wrapper")
         native = self.home / ".codex/plugins/cache/mattpocock/mattpocock-skills/1.3.1"
         native.mkdir(parents=True)
         (native / "SKILL.md").write_text("upstream original")
@@ -124,7 +121,7 @@ class LocalMigrationTests(unittest.TestCase):
         inventory.write_text(json.dumps({"retiredPackages": ["legacy"]}))
         return inventory, native
 
-    def test_deploy_preserves_foreign_path_native_plugin_and_explicit_ship(self):
+    def test_deploy_preserves_foreign_path_and_native_plugin_without_ship(self):
         inventory, native = self.deployment_fixture()
         original = migration.plugin_inventory(native)
         receipt = migration.deploy(self.home, self.archive, inventory)
@@ -132,18 +129,28 @@ class LocalMigrationTests(unittest.TestCase):
         self.assertTrue(receipt["codexPluginPristine"])
         self.assertFalse((self.home / ".agents/skills/legacy").exists())
         self.assertEqual(os.readlink(self.home / ".agents/skills/foreign"), str(self.root / "foreign"))
-        wrapper = (self.home / ".claude/skills/ship/SKILL.md").read_text()
-        self.assertIn("disable-model-invocation: true", wrapper)
-        self.assertIn(str(self.home / ".agents/skills/ship"), wrapper)
+        self.assertFalse((self.home / ".agents/skills/ship").exists())
+        self.assertFalse((self.home / ".claude/skills/ship").exists())
+        for relative in [".codex/AGENTS.md", ".claude/CLAUDE.md"]:
+            self.assertNotIn("$ship", (self.home / relative).read_text())
 
-    def test_concurrent_ship_change_stops_before_any_retirement(self):
+    def test_deploy_retires_preserved_existing_claude_ship_wrapper(self):
+        inventory, _native = self.deployment_fixture(existing_ship_wrapper=True)
+        wrapper = self.home / ".claude/skills/ship"
+
+        receipt = migration.deploy(self.home, self.archive, inventory)
+
+        self.assertFalse(wrapper.exists())
+        self.assertIn(".claude/skills/ship", receipt["retiredBindings"])
+
+    def test_concurrent_steering_change_stops_before_any_retirement(self):
         inventory, native = self.deployment_fixture()
-        wrapper = self.home / ".claude/skills/ship/SKILL.md"
-        wrapper.write_text("concurrent owner edit")
+        steering = self.home / ".claude/CLAUDE.md"
+        steering.write_text("concurrent owner edit")
         with self.assertRaisesRegex(ValueError, "live resource changed"):
             migration.deploy(self.home, self.archive, inventory)
         self.assertTrue((self.home / ".agents/skills/legacy").exists())
-        self.assertEqual(wrapper.read_text(), "concurrent owner edit")
+        self.assertEqual(steering.read_text(), "concurrent owner edit")
 
     def test_foreign_owned_name_rejected_before_retirement(self):
         inventory, native = self.deployment_fixture()
@@ -219,24 +226,21 @@ class LocalMigrationTests(unittest.TestCase):
         inventory, native = self.deployment_fixture(missing_steering=".claude/CLAUDE.md")
         self.assert_deployment_refuses_unchanged(inventory, "unsupported steering layout")
 
-    def test_regular_file_ship_wrapper_refuses_before_any_mutation(self):
-        inventory, native = self.deployment_fixture(wrapper_layout="regular-file")
-        self.assert_deployment_refuses_unchanged(inventory, "Ship wrapper must be a directory")
-
-    def test_missing_ship_parent_refuses_before_any_mutation(self):
-        inventory, native = self.deployment_fixture(wrapper_layout="missing-parent")
-        self.assert_deployment_refuses_unchanged(inventory, "Ship wrapper parent must exist")
+    def test_deploy_succeeds_without_claude_skills_parent(self):
+        inventory, native = self.deployment_fixture(skills_parent=False)
+        receipt = migration.deploy(self.home, self.archive, inventory)
+        self.assertEqual(receipt["retiredBindings"], [".agents/skills/legacy"])
+        self.assertFalse((self.home / ".claude/skills").exists())
 
     def test_steering_without_workflow_refuses_before_any_mutation(self):
         inventory, native = self.deployment_fixture(steering_text="## Engineering Defaults\nretain\n")
         self.assert_deployment_refuses_unchanged(inventory, "expected one Workflow section")
 
-    def test_absent_ship_wrapper_with_preserved_parent_can_be_created(self):
-        inventory, native = self.deployment_fixture(wrapper_layout="absent")
+    def test_deploy_keeps_existing_skill_directory_empty(self):
+        inventory, native = self.deployment_fixture()
         receipt = migration.deploy(self.home, self.archive, inventory)
         self.assertEqual(receipt["retiredBindings"], [".agents/skills/legacy"])
-        self.assertIn("disable-model-invocation: true",
-                      (self.home / ".claude/skills/ship/SKILL.md").read_text())
+        self.assertEqual(list((self.home / ".claude/skills").iterdir()), [])
 
     def test_credential_files_excluded_with_disclosure(self):
         skills = self.fixture()
