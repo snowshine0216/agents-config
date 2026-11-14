@@ -4,26 +4,18 @@ Personal reusable agent skills and workflow templates.
 
 ## Agent tools
 
-Use installed skills and agent tools as appropriate for the task. No single plugin, workflow, model, or Git helper is required by this configuration.
-
-Set up Codex through its native plugin marketplace:
+The engineering workflow is [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (adopted 2026-11-14; it replaces the Matt single route recorded in `PROGRESS.md`). The global `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` describe the lifecycle. Its skills are installed globally with the `skills` CLI and tracked in `.skill-lock.json`:
 
 ```bash
-codex plugin marketplace add mattpocock/skills
-codex plugin add mattpocock-skills@mattpocock
+npx skills add addyosmani/agent-skills -g    # install
+npx skills update -g -y <skill>...           # refresh named skills only
 ```
 
-Set up Claude from Matt's marketplace; the official Claude catalog served version 1.2.0 during migration and lacked three promoted skills in verified 1.3.1:
+`npx skills` copies only `skills/<name>/`, but the skills link to `../../references/*.md` ([agent-skills#361](https://github.com/addyosmani/agent-skills/issues/361)). Keep an upstream copy in `references/`; `~/.claude/references` symlinks to it so the paths also resolve through `~/.claude/skills`. Refresh it from a clone with `cp -R <clone>/references/. ~/.agents/references/`. The personas (`code-reviewer`, `security-auditor`, `test-engineer`, `web-performance-auditor`) live in `~/.claude/agents/`. The `/spec`, `/plan`, and `/build` slash commands are not installed; ask for the skill by name instead.
 
-```bash
-claude plugin marketplace add mattpocock/skills
-claude plugin install mattpocock-skills@mattpocock
-claude plugin list
-```
+Validate the installed set with upstream's linters: copy the installed skills, `references/`, and personas into a scratch tree beside upstream's `scripts/` and `docs/`, then run `node scripts/validate-skills.js` and `node scripts/validate-reference-links.js`.
 
-Verify the installed identity and version after either setup. Keep the plugin cache pristine. For a manual Claude update, run `claude plugin update mattpocock-skills@mattpocock` and verify the resulting version. Custom marketplaces have auto-update off by default; if desired, enable it in `/plugin` → Marketplaces → `mattpocock` → Enable auto-update. This setup does not claim that auto-update is enabled. See [Claude's plugin guide](https://code.claude.com/docs/en/discover-plugins) for the current controls.
-
-Install and invoke skills through each client’s native tooling. Choose workflows based on the task and the user's request.
+Install and invoke skills through each client’s native tooling.
 
 The [legacy restore guide](docs/agents/restore-legacy.md) preserves historical rollback notes. Its migration and restore utilities have been retired; no automated rollback commands are available here.
 
@@ -32,6 +24,7 @@ Codex also disables 31 retired legacy `SKILL.md` paths by exact path in its user
 ## Layout
 
 - `skills/` — installed and locally maintained agent skills
+- `references/` — agent-skills shared checklists (upstream copy; see above)
 - `templates/` — shared plan and handoff templates
 - `.skill-lock.json` — package-manager lockfile for installed skills
 
