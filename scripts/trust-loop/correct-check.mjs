@@ -30,3 +30,25 @@ export const validateCorrectionFix = ({ defect, appliedLayer, failedBeforeFix, p
   if (ledgerUpdated !== true) problems.push('correction ledger must link to the live enforcer');
   return { ok: problems.length === 0, problems };
 };
+
+export const validateCorrectionEvidence = ({ expectedIds = [], executed = [] } = {}) => {
+  const problems = [];
+  if (!Array.isArray(expectedIds) || !expectedIds.length || new Set(expectedIds).size !== expectedIds.length) {
+    return { ok: false, problems: ['expectedIds must be a nonempty unique list'] };
+  }
+  if (!Array.isArray(executed)) return { ok: false, problems: ['executed checks must be an array'] };
+  const seen = new Set();
+  for (const row of executed) {
+    const id = row?.id;
+    if (typeof id !== 'string' || !id.trim()) { problems.push('executed check missing id'); continue; }
+    if (seen.has(id)) problems.push(`duplicate check result: ${id}`);
+    seen.add(id);
+    if (row.status !== 'PASS' || row.ok !== true) problems.push(`check ${id}: requires PASS with literal boolean ok: true`);
+    if (row.skipped !== false) problems.push(`check ${id}: skipped witness cannot count as passing`);
+    if (row.expectedFailureMatch !== true) problems.push(`check ${id}: unrelated failure cannot count as witness kill`);
+  }
+  for (const id of expectedIds) {
+    if (!seen.has(id)) problems.push(`missing required correction check: ${id}`);
+  }
+  return { ok: problems.length === 0, problems };
+};

@@ -4,8 +4,9 @@ import { join, dirname, resolve } from 'node:path';
 
 const MARK_START = '<!-- operating-contract:start -->';
 const MARK_END = '<!-- operating-contract:end -->';
-const BLOCK = `${MARK_START}\nShared workflow contract: read \`~/.agents/OPERATING-CONTRACT.md\` (plan-first, binary scoring, two-speed checks, independent read-only grading, strictest-rule-wins permissions). Client-specific settings below remain active.\n${MARK_END}`;
-const CLAUDE_BLOCK = `${MARK_START}\nShared workflow contract (auto-imported; client-specific settings above remain active):\n@~/.agents/OPERATING-CONTRACT.md\n${MARK_END}`;
+const AUTO_ROUTE = 'At task intake, route through `using-agent-skills` and the shared operating contract. Select relevant skills and checks without waiting for the user to name them. Reassess when scope changes, a correction arrives or the diff introduces new risks. Run authorized checks as work proceeds and before claiming completion. Respect planning-only requests, explicit skill restrictions and stricter project permissions. Report missing evidence.';
+const BLOCK = `${MARK_START}\nShared workflow contract: read \`~/.agents/OPERATING-CONTRACT.md\` (plan-first, binary scoring, two-speed checks, independent read-only grading, strictest-rule-wins permissions). Client-specific settings remain active.\n${AUTO_ROUTE}\n${MARK_END}`;
+const CLAUDE_BLOCK = `${MARK_START}\nShared workflow contract (auto-imported; client-specific settings above remain active):\n@~/.agents/OPERATING-CONTRACT.md\n${AUTO_ROUTE}\n${MARK_END}`;
 const MATT_RE = /<!-- matt-model-routing:start -->[\s\S]*?<!-- matt-model-routing:end -->\n?/;
 
 const upsertBlock = (existing, { replaceMatt = false, prepend = false, block = BLOCK } = {}) => {
@@ -45,23 +46,27 @@ export const installGlobal = ({ homeDir, backupDir, dryRun = false, afterWrite =
     const path=join(absHome,t.rel), prev=present(path)?readFileSync(path,'utf8'):null;
     return {...t,path,prev,next:upsertBlock(prev,t.opts),mode:prev===null?0o600:lstatSync(path).mode & 0o777};
   }).filter(t=>t.prev!==t.next);
-  const linkRel='.claude/skills/bootstrap-trust-loop';
+  const skillNames = ['bootstrap-trust-loop', 'correction-guard'];
   preflight(absHome,'.claude/skills',false);
-  const addLink=present(join(absHome,'.claude/skills')) && present(join(absHome,'.agents/skills/bootstrap-trust-loop')) && !present(join(absHome,linkRel));
-  const changes=[...plan.map(t=>t.rel),...(addLink?[linkRel]:[])];
+  const addLinks = present(join(absHome,'.claude/skills'))
+    ? skillNames
+        .map(name => ({ name, rel: `.claude/skills/${name}`, src: join(absHome, `.agents/skills/${name}`) }))
+        .filter(l => present(l.src) && !present(join(absHome, l.rel)))
+    : [];
+  const changes=[...plan.map(t=>t.rel),...addLinks.map(l=>l.rel)];
   if(dryRun || !changes.length) return {homeDir:absHome,dryRun,changes,backupDir:null};
   if(!backupDir) throw Error('backupDir required before applying installation');
   backupDir=resolve(backupDir);
   if(present(backupDir)) throw Error('backupDir must be a new recovery directory');
   mkdirSync(backupDir,{recursive:true});
   const files=plan.map(t=>({rel:t.rel,existed:t.prev!==null,mode:t.mode}));
-  if(addLink) files.push({rel:linkRel,existed:false,symlink:true});
+  for(const l of addLinks) files.push({rel:l.rel,existed:false,symlink:true});
   for(const t of plan) if(t.prev!==null) { const p=join(backupDir,t.rel);mkdirSync(dirname(p),{recursive:true});writeFileSync(p,t.prev,{mode:t.mode}); }
   const manifest={homeDir:absHome,files,state:'prepared'};
   atomicWrite(join(backupDir,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
   try {
     for(const t of plan) {mkdirSync(dirname(t.path),{recursive:true});atomicWrite(t.path,t.next,t.mode);afterWrite(t.rel);}
-    if(addLink) {symlinkSync(join(absHome,'.agents/skills/bootstrap-trust-loop'),join(absHome,linkRel));afterWrite(linkRel);}
+    for(const l of addLinks) {symlinkSync(l.src,join(absHome,l.rel));afterWrite(l.rel);}
     atomicWrite(join(backupDir,'manifest.json'),JSON.stringify({...manifest,state:'installed'},null,2)+'\n');
   } catch(e) {restoreBackup(backupDir);throw e;}
   return {homeDir:absHome,dryRun,changes,backupDir};
