@@ -50,3 +50,18 @@ test('P03 regression: Python + Makefile project prefers Makefile targets and wir
     assert.deepEqual(second.created, []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('existing task registries and evidence directories do not get a second criteria file', async () => {
+  const { mkdirSync } = await import('node:fs');
+  for (const path of ['tasks/plan.md', 'qa/evidence/T103.yaml']) {
+    const dir = mkdtempSync(join(tmpdir(), 'native-criteria-'));
+    try {
+      mkdirSync(join(dir, path, '..'), { recursive: true });
+      writeFileSync(join(dir, path), path.endsWith('md') ? '## Acceptance criteria registry\n' : 'task: T103\nacs: []\n');
+      const result = bootstrapProject({ repoDir: dir, dryRun: false });
+      assert.equal(result.records.criteria, path.endsWith('md') ? path : 'qa/evidence');
+      assert.equal(result.created.includes('verification/criteria.json'), false);
+      assert.deepEqual(bootstrapProject({repoDir:dir, dryRun:true}).created, []);
+    } finally { rmSync(dir, {recursive:true,force:true}); }
+  }
+});

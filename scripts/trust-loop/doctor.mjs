@@ -66,7 +66,7 @@ const checkRepoCommandsAndHooks = (repoDir) => {
     }
     if (existsSync(join(repoDir, '.git'))) {
       const hp = spawnSync('git', ['-C', repoDir, 'config', '--get', 'core.hooksPath'], { encoding: 'utf8' }).stdout.trim();
-      if (!hp || resolve(repoDir,hp) !== resolve(hooksDir)) issues.push(issue('inactive-hooks', hooksDir, '.githooks exists but git core.hooksPath is unset', `Run git -C ${repoDir} config core.hooksPath .githooks`));
+      if (!hp || resolve(repoDir,hp) !== resolve(hooksDir)) issues.push(issue('inactive-hooks', hooksDir, `Effective core.hooksPath is ${hp || 'unset'}, expected ${hooksDir}`, 'Inspect existing hooks and configure .githooks for this checkout without changing other worktrees'));
     }
   }
   return issues;

@@ -1,6 +1,6 @@
 // Non-destructive, idempotent project trust-loop bootstrapper (G06, G1/G5).
 // Detects existing stack/commands, proposes only missing pieces, supports --dry-run, never adds deps or overwrites user files.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
 import { discoverRunners, findProjectVerifySkills } from './verify-map.mjs';
 
@@ -11,10 +11,15 @@ const detectStack = (repoDir) => {
 };
 
 export const discoverRecords = repoDir => {
+  const plan = join(repoDir, 'tasks/plan.md');
+  const evidence = join(repoDir, 'qa/evidence');
+  const native = [];
+  if (existsSync(plan) && /^## Acceptance criteria registry\s*$/m.test(readFileSync(plan, 'utf8'))) native.push('tasks/plan.md');
+  if (existsSync(evidence) && readdirSync(evidence).some(n => /^T\d+[a-z]*\.yaml$/.test(n))) native.push('qa/evidence');
   const candidates = {
     map: ['qa/feature-map.yaml','qa/feature-map.md','qa/FEATURE-MAP.md','docs/feature-map.md','verification/feature-map.md'],
     ledger: ['docs/qa/corrections.md','qa/corrections.md','docs/corrections.md','verification/corrections.md'],
-    criteria: ['qa/criteria.json','qa/task-criteria.json','verification/criteria.json'],
+    criteria: [...native, 'qa/criteria.json','qa/task-criteria.json','verification/criteria.json'],
   };
   return Object.fromEntries(Object.entries(candidates).map(([kind, paths]) => [kind,paths.find(p=>existsSync(join(repoDir,p))) ?? paths.at(-1)]));
 };
