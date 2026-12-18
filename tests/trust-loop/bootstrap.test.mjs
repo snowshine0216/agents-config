@@ -65,3 +65,17 @@ test('existing task registries and evidence directories do not get a second crit
     } finally { rmSync(dir, {recursive:true,force:true}); }
   }
 });
+
+test('an accepted task registry takes priority over submitted evidence', async () => {
+  const { mkdirSync } = await import('node:fs');
+  const dir = mkdtempSync(join(tmpdir(), 'registered-task-'));
+  try {
+    mkdirSync(join(dir, 'tasks'));
+    mkdirSync(join(dir, 'qa/evidence'), { recursive: true });
+    writeFileSync(join(dir, 'qa/evidence/T103.yaml'), 'task: T103\nacs: []\n');
+    writeFileSync(join(dir, 'tasks/acceptance.yaml'), 'T103: [T1:unit]\n');
+    const result = bootstrapProject({ repoDir: dir, dryRun: true });
+    assert.equal(result.records.criteria, 'tasks/acceptance.yaml');
+    assert.equal(result.created.includes('verification/criteria.json'), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

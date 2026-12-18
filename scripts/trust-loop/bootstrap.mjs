@@ -19,7 +19,7 @@ export const discoverRecords = repoDir => {
   const candidates = {
     map: ['qa/feature-map.yaml','qa/feature-map.md','qa/FEATURE-MAP.md','docs/feature-map.md','verification/feature-map.md'],
     ledger: ['docs/qa/corrections.md','qa/corrections.md','docs/corrections.md','verification/corrections.md'],
-    criteria: [...native, 'qa/criteria.json','qa/task-criteria.json','verification/criteria.json'],
+    criteria: ['tasks/acceptance.yaml',...native, 'qa/criteria.json','qa/task-criteria.json','verification/criteria.json'],
   };
   return Object.fromEntries(Object.entries(candidates).map(([kind, paths]) => [kind,paths.find(p=>existsSync(join(repoDir,p))) ?? paths.at(-1)]));
 };
