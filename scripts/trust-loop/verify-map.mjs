@@ -7,13 +7,13 @@ export const discoverRunners = (repoDir) => {
   const pkgPath = join(repoDir, 'package.json');
   if (existsSync(pkgPath)) {
     const scripts = JSON.parse(readFileSync(pkgPath, 'utf8')).scripts ?? {};
-    for (const k of ['test', 'check', 'check:fast', 'typecheck', 'verify', 'mutate', 'gate']) {
+    for (const k of ['test', 'check', 'check:fast', 'typecheck', 'verify', 'mutate', 'fuzz', 'property', 'model', 'replay', 'e2e', 'gate']) {
       if (scripts[k]) runners[k] = `npm run ${k}`;
     }
   }
   if (existsSync(join(repoDir, 'Makefile'))) {
     const mk = readFileSync(join(repoDir, 'Makefile'), 'utf8');
-    for (const t of ['test', 'check-fast', 'verify']) {
+    for (const t of ['test', 'check', 'check-fast', 'verify', 'mutate', 'fuzz', 'model', 'replay', 'e2e']) {
       if (new RegExp(`^${t}:`, 'm').test(mk) && !runners[t]) runners[t] = `make ${t}`;
     }
   }

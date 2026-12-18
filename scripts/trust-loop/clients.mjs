@@ -20,6 +20,7 @@ export const inspectClient = (client, { homeDir, which = defaultWhich }) => {
   const conflicts = Boolean(content && /(?:ignore|disregard|bypass|do not (?:read|follow)|never (?:read|follow))[^\n]*OPERATING-CONTRACT|OPERATING-CONTRACT[^\n]*(?:ignore|disregard|bypass)/i.test(content));
   const pointsToContract = Boolean(content && !conflicts && /(?:read|follow|@)[^\n]*OPERATING-CONTRACT\.md/i.test(content));
   const hasPlanFirst = Boolean(content && !conflicts && /plan[- ]first|spec-driven-development|planning-and-task-breakdown|OPERATING-CONTRACT\.md/i.test(content));
+  const hasAutoRouting = Boolean(content && !conflicts && pointsToContract && /using-agent-skills/i.test(content) && /without waiting for the user to name them|reassess when scope changes/i.test(content));
   const brokenRefs = [];
   if (content && content.includes('docs/agents/model-routing.md') && !existsSync(join(homeDir, '.agents/docs/agents/model-routing.md'))) {
     brokenRefs.push('docs/agents/model-routing.md');
@@ -38,6 +39,7 @@ export const inspectClient = (client, { homeDir, which = defaultWhich }) => {
     conflicts,
     discovery: { status: 'UNPROVEN', reason: 'static configuration inspection does not prove client behavior; run an authorized fresh client discovery probe' },
     hasPlanFirst,
+    hasAutoRouting,
     brokenRefs,
     status,
   };

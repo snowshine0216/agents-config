@@ -61,7 +61,12 @@ export const bootstrapProject = ({ repoDir, dryRun = false }) => {
       writeFileSync(dest, content);
     }
   }
-  return { repoDir: abs, stack, runners, records, dryRun, created, skipped };
+  const policyWiring = {
+    hasCriteria,
+    hasGate: Boolean(runners.gate),
+    hasPolicyFile: existsSync(join(abs, 'verification/policy.json')) || existsSync(join(abs, 'scripts/gate-policy.mjs')),
+  };
+  return { repoDir: abs, stack, runners, records, policyWiring, dryRun, created, skipped };
 };
 
 if (import.meta.url === `file://${process.argv[1]}`) {
