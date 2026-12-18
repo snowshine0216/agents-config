@@ -2,11 +2,20 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseVerdict, runReview, REVIEWER_ADAPTERS } from './reviewer.mjs';
+import { parseVerdict, runReview, REVIEWER_ADAPTERS, validateReceiptTiming } from './reviewer.mjs';
 const json = p => JSON.parse(readFileSync(p,'utf8'));
-export const validateMatrix = (matrix, root) => {
+export const DEFAULT_MATRIX_SPEC = Object.freeze({
+  expectedClients: Object.freeze(['claude', 'codex']),
+  expectedControls: Object.freeze(['good', 'broken', 'missing', 'stale']),
+});
+const UNSIGNED_NOTICE = 'local unsigned client receipts do not authenticate their producer';
+export const validateMatrix = (matrix, root, spec = DEFAULT_MATRIX_SPEC) => {
+  const expectedClients = spec?.expectedClients ?? DEFAULT_MATRIX_SPEC.expectedClients;
+  const expectedControls = spec?.expectedControls ?? DEFAULT_MATRIX_SPEC.expectedControls;
+  if (!Array.isArray(expectedClients) || !expectedClients.length || new Set(expectedClients).size !== expectedClients.length || !Array.isArray(expectedControls) || !expectedControls.length || new Set(expectedControls).size !== expectedControls.length)
+    return {status:'UNPROVEN',reason:'nonempty unique declared expectedClients and expectedControls required',unsignedReceiptNotice:UNSIGNED_NOTICE,cells:[]};
   if (!Array.isArray(matrix.clients) || !matrix.clients.length || new Set(matrix.clients).size !== matrix.clients.length || !Array.isArray(matrix.controls) || !matrix.controls.length || new Set(matrix.controls.map(c=>c.id)).size !== matrix.controls.length)
-    return {status:'UNPROVEN',reason:'nonempty unique clients and controls required',cells:[]};
+    return {status:'UNPROVEN',reason:'nonempty unique clients and controls required',unsignedReceiptNotice:UNSIGNED_NOTICE,cells:[]};
   const cells=[];
   for(const client of matrix.clients) for(const control of matrix.controls) {
     const records=(matrix.records??[]).filter(r=>r.client===client && r.control===control.id);
@@ -15,21 +24,33 @@ export const validateMatrix = (matrix, root) => {
       const receipt=json(resolve(root,records[0].receipt));
       const request=json(resolve(root,control.request));
       const adapter=REVIEWER_ADAPTERS[client];
-      if(receipt.controlId!==control.id || request.controlId!==control.id || receipt.kind!=='client-review' || receipt.adapter!==client || !adapter?.qualified || receipt.builderId!==request.builderId || receipt.reviewerId!==request.reviewerId || !request.builderId || !request.reviewerId || request.builderId===request.reviewerId || !request.approvedAdapters?.includes(client) || !receipt.startedAt || !receipt.completedAt || receipt.exitCode!==0)
+      if(receipt.controlId!==control.id || request.controlId!==control.id || receipt.kind!=='client-review' || receipt.adapter!==client || !adapter?.qualified || receipt.builderId!==request.builderId || receipt.reviewerId!==request.reviewerId || !request.builderId || !request.reviewerId || request.builderId===request.reviewerId || !request.approvedAdapters?.includes(client) || receipt.exitCode!==0)
         throw Error('unqualified, unavailable, self-review or malformed client receipt');
+      const timing=validateReceiptTiming({startedAt:receipt.startedAt,completedAt:receipt.completedAt,runId:request.runId,runStartedAt:request.runStartedAt});
+      if(!timing.ok) throw Error(timing.reason);
       const grade=parseVerdict(receipt.stdout,{...request,artifactRoot:resolve(root,request.artifactRoot)});
       const reasonMatches=control.expected==='PASS' || (typeof control.expectedReason==='string' && control.expectedReason.length>0 && grade.reason?.includes(control.expectedReason));
       status=grade.verdict===control.expected && reasonMatches?'PASS':'UNPROVEN';reason=grade.reason??`observed ${grade.verdict}; expected ${control.expected}`;
     } catch(e) {reason=e.message;}
     cells.push({client,control:control.id,status,reason});
   }
-  if(new Set((matrix.records??[]).map(r=>r.receipt)).size!==(matrix.records??[]).length) return {status:'UNPROVEN',reason:'client/control receipts must be distinct files',cells};
-  if((matrix.records??[]).some(r=>!matrix.clients.includes(r.client)||!matrix.controls.some(c=>c.id===r.control))) return {status:'UNPROVEN',reason:'unknown control/client record',cells};
-  return {status:cells.every(c=>c.status==='PASS')?'PASS':'UNPROVEN',cells};
+  const missingClients = expectedClients.filter(c => !matrix.clients.includes(c));
+  const controlIds = matrix.controls.map(c => c.id);
+  const missingControls = expectedControls.filter(c => !controlIds.includes(c));
+  if (missingClients.length || missingControls.length) {
+    const parts = [
+      ...(missingClients.length ? [`missing clients: ${missingClients.join(', ')}`] : []),
+      ...(missingControls.length ? [`missing controls: ${missingControls.join(', ')}`] : []),
+    ];
+    return {status:'UNPROVEN',partial:true,reason:`incomplete matrix (${parts.join('; ')})`,unsignedReceiptNotice:UNSIGNED_NOTICE,cells};
+  }
+  if(new Set((matrix.records??[]).map(r=>r.receipt)).size!==(matrix.records??[]).length) return {status:'UNPROVEN',reason:'client/control receipts must be distinct files',unsignedReceiptNotice:UNSIGNED_NOTICE,cells};
+  if((matrix.records??[]).some(r=>!matrix.clients.includes(r.client)||!matrix.controls.some(c=>c.id===r.control))) return {status:'UNPROVEN',reason:'unknown control/client record',unsignedReceiptNotice:UNSIGNED_NOTICE,cells};
+  return {status:cells.every(c=>c.status==='PASS')?'PASS':'UNPROVEN',unsignedReceiptNotice:UNSIGNED_NOTICE,cells};
 };
 export const main = args => {
   const arg=flag=>{const i=args.indexOf(flag);return i<0?null:args[i+1];};
-  if(arg('--matrix')) {const path=resolve(arg('--matrix'));return validateMatrix(json(path),dirname(path));}
+  if(arg('--matrix')) {const path=resolve(arg('--matrix'));const spec=arg('--expected')?json(resolve(arg('--expected'))):DEFAULT_MATRIX_SPEC;return validateMatrix(json(path),dirname(path),spec);}
   if(!arg('--request')) throw Error('use --request request.json --grade verdict.md, --matrix matrix.json, or --execute --authorized-live --output receipt.json');
   const path=resolve(arg('--request')),request=json(path),options={...request,artifactRoot:resolve(dirname(path),request.artifactRoot)};
   if(arg('--grade')) return parseVerdict(readFileSync(resolve(arg('--grade')),'utf8'),options);

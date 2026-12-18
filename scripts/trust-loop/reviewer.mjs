@@ -21,16 +21,47 @@ export const REVIEWER_ADAPTERS = Object.freeze({
 const defaultWhich = (bin) => spawnSync('which', [bin], { encoding: 'utf8' }).status === 0;
 const defaultExec = (bin, args) => spawnSync(bin, args, { encoding: 'utf8', timeout: 600_000 });
 
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const RUN_ID_RE = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(?:(\d{1,6}))?Z$/;
+
+export const parseIsoMs = (value) => {
+  if (typeof value !== 'string' || !ISO_RE.test(value)) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
+};
+
+export const parseRunMs = (runId) => {
+  const m = typeof runId === 'string' ? RUN_ID_RE.exec(runId) : null;
+  if (!m) return null;
+  const [, y, mo, d, h, mi, s, frac = '0'] = m;
+  const ms = Date.parse(`${y}-${mo}-${d}T${h}:${mi}:${s}.${frac.slice(0, 3).padEnd(3, '0')}Z`);
+  return Number.isFinite(ms) ? ms : null;
+};
+
+export const validateReceiptTiming = ({ startedAt, completedAt, runId, runStartedAt } = {}) => {
+  const start = parseIsoMs(startedAt);
+  const end = parseIsoMs(completedAt);
+  if (start === null || end === null) return { ok: false, reason: 'invalid receipt timestamp' };
+  if (end < start) return { ok: false, reason: 'receipt completedAt predates startedAt' };
+  const runMs = runStartedAt !== undefined ? parseIsoMs(runStartedAt) : parseRunMs(runId);
+  if (runStartedAt !== undefined && runMs === null) return { ok: false, reason: 'invalid run timestamp' };
+  if (runMs !== null && start < runMs) return { ok: false, reason: 'receipt startedAt predates verified run' };
+  return { ok: true };
+};
+
 export const parseVerdict = (text, options) => {
   const { task, runId, commit, expectedCriteria, evidence, artifactRoot, expectedChecks } = options;
   const reject = (reason, verdict = 'UNPROVEN') => ({ ok: false, verdict, reason });
-  const m = /^Verdict: (PASS|FAIL|UNPROVEN)\nTask: ([A-Za-z0-9-]+)\nRun: ([^\n]+)\nCommit: ([a-f0-9]{40})\nIndependent: (yes|no)\n/.exec(String(text ?? '').trim());
+  const raw = String(text ?? '').replace(/\r\n/g, '\n').trim();
+  const m = /^Verdict: (PASS|FAIL|UNPROVEN)\nTask: ([A-Za-z0-9-]+)\nRun: ([^\n]+)\nCommit: ([a-f0-9]{40})\nIndependent: (yes|no)(?:\n|$)/.exec(raw);
   if (!m) return reject('malformed reviewer verdict header');
   const [, verdict, t, r, c, independent] = m;
   if (independent !== 'yes' || t !== task || r !== runId || c !== commit) return reject('candidate binding or independence mismatch');
   if (!Array.isArray(expectedCriteria) || !expectedCriteria.length || expectedCriteria.some(c => !c.id || !Array.isArray(c.evidenceTypes) || !c.evidenceTypes.length || !Array.isArray(c.checkIds) || !c.checkIds.length) || new Set(expectedCriteria.map(c => c.id)).size !== expectedCriteria.length)
     return reject('authoritative unique criteria, evidenceTypes and checkIds required');
-  const lines = String(text).split('\n').filter(l => l.startsWith('|'));
+  const body = raw.slice(m[0].length).replace(/^\n+/, '').replace(/\n+$/, '');
+  const lines = body ? body.split('\n') : [];
+  if (lines.length < 3 || lines.some(l => !l.startsWith('|'))) return reject('unexpected content or ambiguous verdict outside criterion table');
   if (lines[0]?.replace(/\s/g,'') !== '|Criterion|Result|Evidence|' || !/^\|[-: ]+\|[-: ]+\|[-: ]+\|$/.test(lines[1] ?? '')) return reject('malformed criterion table');
   if(lines.slice(2).some(l => !/^\|[^|]+\|[^|]+\|[^|]+\|\s*$/.test(l))) return reject('malformed criterion columns');
   const rows = lines.slice(2).map(l => l.split('|').slice(1,-1).map(s => s.trim()));

@@ -60,4 +60,14 @@ test('G07: qualified read-only adapters bind candidate and reject self-review, m
     which: () => true, exec: () => ({ status: 0, stdout: goodOut.replace('MET', '4/5') }),
   });
   assert.equal(badScale.status, 'UNPROVEN');
+
+  // Contradictory or trailing second verdict rejected
+  for (const extra of ['\nVerdict: FAIL\n', '\nVerdict: UNPROVEN\n', '\nExtra commentary after table\n']) {
+    const dup = runReview({
+      adapterId: 'codex', builderId: 'b', reviewerId: 'r',
+      ...proof, task: 'T1', runId: '20261217T120000Z', commit, prompt: 'grade',
+      which: () => true, exec: () => ({ status: 0, stdout: goodOut + extra }),
+    });
+    assert.equal(dup.status, 'UNPROVEN', extra);
+  }
 });
