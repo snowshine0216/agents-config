@@ -2,6 +2,7 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { createHash } from 'node:crypto';
+import { validateArtifactResult } from './artifact-result.mjs';
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 export const validateEvidence = ({ evidence, artifactRoot, task, runId, commit, expectedChecks, stage = 'full' }) => {
   const problems = [];
@@ -23,7 +24,10 @@ export const validateEvidence = ({ evidence, artifactRoot, task, runId, commit, 
       if (!artifactRoot) throw Error('artifactRoot required');
       const root = realpathSync(artifactRoot), file = realpathSync(resolve(root, check.artifact));
       const rel = relative(root, file);
-      if (rel.startsWith('..') || isAbsolute(rel) || !statSync(file).isFile() || digest(readFileSync(file)) !== check.sha256) throw Error('file missing, outside root, or changed');
+      if (rel.startsWith('..') || isAbsolute(rel) || !statSync(file).isFile()) throw Error('file missing or outside root');
+      const bytes = readFileSync(file);
+      if (digest(bytes) !== check.sha256) throw Error('file changed');
+      validateArtifactResult(bytes, check, { task, runId, commit, stage });
     } catch (e) { problems.push(`check ${check.id}: ${e.message}`); }
   }
   return { ok: !problems.length, problems, checks };

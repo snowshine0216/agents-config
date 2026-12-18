@@ -22,7 +22,11 @@ const makeGoodFixture = () => {
   mkdirSync(join(repo, '.claude/skills/verify-app/features'), { recursive: true });
   writeFileSync(join(repo, 'CLAUDE.md'), '# Repo\n');
   writeFileSync(join(repo, 'AGENTS.md'), 'Read CLAUDE.md\n');
-  writeFileSync(join(repo, 'package.json'), JSON.stringify({ scripts: { test: 'echo ok', 'check:fast': 'echo ok', verify: 'echo ok' } }));
+  writeFileSync(join(repo, 'package.json'), JSON.stringify({ scripts: { test: 'echo ok', 'check:fast': 'echo ok', verify: 'echo ok', gate: 'node grade.mjs' } }));
+  writeFileSync(join(repo, 'grade.mjs'), '// Fixture grader entrypoint; never executed by static doctor.\n');
+  mkdirSync(join(repo, 'verification'));
+  for (const record of ['feature-map.md', 'corrections.md', 'criteria.json']) writeFileSync(join(repo, 'verification', record), 'fixture record');
+  writeFileSync(join(repo, '.claude/skills/verify-app/SKILL.md'), '# Verify app\n');
   writeFileSync(join(repo, '.githooks/pre-push'), '#!/bin/sh\nexit 0\n');
   chmodSync(join(repo, '.githooks/pre-push'), 0o755);
   writeFileSync(join(repo, '.claude/skills/verify-app/features/README.md'), '- [Home](home.md)\n');

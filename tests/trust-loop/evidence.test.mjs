@@ -8,11 +8,12 @@ import { digest } from '../../scripts/trust-loop/evidence.mjs';
 import { parseVerdict } from '../../scripts/trust-loop/reviewer.mjs';
 import { buildCompletionReport } from '../../scripts/trust-loop/report.mjs';
 import { installGlobal, restoreBackup } from '../../scripts/trust-loop/install.mjs';
+const unitResult = 'test_add (test_cli.Test.test_add) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.1s\n\nOK\n';
 const commit='a'.repeat(40);
 const makeProof = t => {
  const artifactRoot=mkdtempSync(join(tmpdir(),'trust-proof-'));t.after(()=>rmSync(artifactRoot,{recursive:true,force:true}));
- writeFileSync(join(artifactRoot,'unit.log'),'passed');
- return {task:'T1',commit,runId:'r1',artifactRoot,expectedChecks:['unit'],expectedCriteria:[{id:'C1',evidenceTypes:['unit'],checkIds:['unit']}],evidence:{task:'T1',commit,runId:'r1',clean:true,stage:'full',checks:[{id:'unit',type:'unit',status:'PASS',artifact:'unit.log',sha256:digest('passed')}]}};
+ writeFileSync(join(artifactRoot,'unit.log'),unitResult);
+ return {task:'T1',commit,runId:'r1',artifactRoot,expectedChecks:['unit'],expectedCriteria:[{id:'C1',evidenceTypes:['unit'],checkIds:['unit']}],evidence:{task:'T1',commit,runId:'r1',clean:true,stage:'full',checks:[{id:'unit',type:'unit',status:'PASS',artifact:'unit.log',sha256:digest(unitResult)}]}};
 };
 const grade=`Verdict: PASS\nTask: T1\nRun: r1\nCommit: ${commit}\nIndependent: yes\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| C1 | MET | unit |`;
 test('G07 strict grade accepts typed exact executed evidence and rejects each falsification',t=>{

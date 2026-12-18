@@ -36,6 +36,11 @@ export const findProjectVerifySkills = (repoDir) => {
 };
 
 export const checkMapParity = ({ mapIds, recipeIds, testIds }) => {
+  const inventories = { mapIds, recipeIds, testIds };
+  const problems = Object.entries(inventories).filter(([, ids]) =>
+    !Array.isArray(ids) || !ids.length || ids.some(id => typeof id !== 'string' || !id.trim()) || new Set(ids).size !== ids.length
+  ).map(([name]) => `${name} must be a nonempty unique inventory of IDs`);
+  if (problems.length) return { ok: false, problems, missingRecipes: [], missingTests: [], orphanRecipes: [], orphanTests: [] };
   const missingRecipes = mapIds.filter((id) => !recipeIds.includes(id));
   const missingTests = mapIds.filter((id) => !testIds.includes(id));
   const orphanRecipes = recipeIds.filter((id) => !mapIds.includes(id));

@@ -4,8 +4,11 @@ export const SAFEGUARD_LAYERS = Object.freeze([
   'architecture', 'types', 'static-check', 'executable-test', 'model-or-runtime', 'prose',
 ]);
 
-export const routeCorrection = ({ kind, executable = true }) => {
-  if (!executable) return { layer: 'prose', reason: 'judgment call that no executable tool can decide' };
+const isExecutable = defect => defect?.executable !== false;
+
+export const routeCorrection = (defect) => {
+  const { kind } = defect;
+  if (!isExecutable(defect)) return { layer: 'prose', reason: 'judgment call that no executable tool can decide' };
   const map = {
     'duplicate-owner': { layer: 'architecture', reason: 'consolidate to one state owner or typed decision boundary' },
     'invalid-state': { layer: 'types', reason: 'make illegal state unrepresentable with strict types or checked constructors' },
@@ -18,12 +21,12 @@ export const routeCorrection = ({ kind, executable = true }) => {
 
 export const validateCorrectionFix = ({ defect, appliedLayer, failedBeforeFix, passedAfterFix, ledgerUpdated }) => {
   const problems = [];
-  if (defect.executable && appliedLayer === 'prose') {
+  if (isExecutable(defect) && appliedLayer === 'prose') {
     problems.push('prose-only fix is rejected for an executable defect; choose architecture, types, static-check, executable-test, or model-or-runtime');
   }
   if (!SAFEGUARD_LAYERS.includes(appliedLayer)) problems.push(`unknown safeguard layer: ${appliedLayer}`);
-  if (defect.executable && !failedBeforeFix) problems.push('must demonstrate failure on the broken behavior before repair');
-  if (defect.executable && !passedAfterFix) problems.push('must demonstrate pass after repair');
-  if (!ledgerUpdated) problems.push('correction ledger must link to the live enforcer');
+  if (isExecutable(defect) && failedBeforeFix !== true) problems.push('must demonstrate failure on the broken behavior before repair');
+  if (isExecutable(defect) && passedAfterFix !== true) problems.push('must demonstrate pass after repair');
+  if (ledgerUpdated !== true) problems.push('correction ledger must link to the live enforcer');
   return { ok: problems.length === 0, problems };
 };

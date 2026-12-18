@@ -20,6 +20,21 @@ const request = {
 };
 ```
 
+Artifact bytes must also parse as a passing result of the declared kind. Preferred JSON format (the identity fields must match the manifest and check exactly):
+
+```json
+{
+  "schema": "trust-loop/check-v1",
+  "task": "T1", "runId": "run-1", "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "stage": "full", "id": "domain.unit", "type": "unit", "status": "PASS",
+  "assertions": [{ "name": "addition persists", "ok": true }]
+}
+```
+
+Assertions must be nonempty, uniquely named and all `ok: true`. Supported kinds are unit, journey, browser, static, mutation, property, replay, live, hosted, release, integration, typecheck and lint. Unknown kinds and arbitrary success prose are UNPROVEN. Producers for other tools must emit the envelope above; generic log text is deliberately not interpreted as success.
+
+For compatibility with retained pilot evidence, `unit` also accepts verbose Python unittest logs with a positive executed count, exactly that many named `... ok` rows and a terminal `OK`. `journey` also accepts a nonempty JSON array of unique named `{name, ok:true}` assertions. These legacy formats carry no internal candidate/check identity; the manifest and file digest provide that binding. They do not authenticate execution or prevent a dishonest producer from relabeling native results. A structured envelope additionally checks internal identity and outcome, but remains unsigned local evidence.
+
 `parseVerdict(text, request)` returns `verdict`, `ok` and a rejection reason. A valid response has this exact header and table shape; evidence cells contain comma-separated check IDs, not free prose, path strings or fuzzy criterion fragments:
 
 ```text
@@ -64,3 +79,11 @@ Receipts and hashes validate recorded identities and coverage, **not provenance 
 Bootstrap detects canonical QA maps/ledgers/criteria before proposing new records; it never adds a parallel criteria registry when an existing QA system is detected. Ambiguous/custom paths require project adaptation rather than silently inventing authority. Check `records`, `created`, and `skipped` from a dry run.
 
 Installer preflights all target paths, rejects symlinks/directories, backs up originals and modes, and atomically writes a prepared recovery manifest before editing targets. A unique backup directory is required. Each target replacement is atomic; a caught interruption restores originals. A killed process leaves the prepared manifest for `install.mjs --restore <backup>`. Restore is repeatable. This is process-interruption recovery, not a multi-file transaction for simultaneous readers or a power-loss durability guarantee. It preserves client-specific settings and never modifies settings files.
+
+## Doctor, map parity and correction safeguards
+
+Doctor requires canonical feature-map, correction-ledger and criterion records using the same discovery paths as bootstrap. It reports absent or empty records, missing verification skill/index files, and broken Markdown recipe links including `./`, nested paths and fragments. For noncanonical record locations adapt the project rather than creating a second registry. Map parity requires three nonempty, unique inventories of nonblank IDs; agreement among empty inventories never proves coverage.
+
+Doctor also requires a discoverable non-placeholder `gate`, `grade`, `grader` or `review` script/Make target. It checks npm/pnpm aliases, alias cycles, command availability and direct interpreter script files without executing graders. This is static configuration inspection, not proof that a configured grader enforces independence or works at runtime. Missing dependencies can therefore produce a missing-grader issue even when a command is configured. Complex shell recipes may require project-specific adaptation.
+
+Correction routing and validation share one rule: only literal `executable: false` selects a judgment-only defect. An omitted or malformed flag remains executable. Closing an executable correction requires literal boolean red/green proof and a ledger update; truthy strings cannot satisfy these fields.

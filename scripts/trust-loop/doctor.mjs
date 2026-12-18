@@ -1,7 +1,9 @@
 // Configuration & repository trust-loop doctor (G03, G2).
 // Reports exact failing resources and concrete remedies; never silently weakens or deletes a rule.
 import { existsSync, readFileSync, readdirSync, statSync, lstatSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, dirname } from 'node:path';
+import { discoverRecords } from './bootstrap.mjs';
+import { hasGraderCommand } from './grader-command.mjs';
 import { spawnSync } from 'node:child_process';
 import { inspectAllClients } from './clients.mjs';
 
@@ -56,6 +58,8 @@ const checkRepoCommandsAndHooks = (repoDir) => {
       if (!new RegExp(`^${target}:`, 'm').test(mk)) issues.push(issue('missing-command', mkPath, `Makefile is missing target "${target}"`, `Add "${target}:" target to ${mkPath}`));
     }
   }
+  if (!existsSync(pkgPath) && !existsSync(mkPath)) issues.push(issue('missing-command', repoDir, 'No package.json or Makefile verification commands', 'Configure native test, fast and full verification runners'));
+  if (!hasGraderCommand(repoDir)) issues.push(issue('missing-grader', repoDir, 'No effective gate/grade/grader/review command found', 'Configure a non-placeholder independent grading command; static discovery does not establish runtime qualification'));
   const hooksDir = join(repoDir, '.githooks');
   if (existsSync(hooksDir)) {
     for (const name of readdirSync(hooksDir)) {
@@ -82,10 +86,15 @@ const checkFeatureRecipes = (repoDir) => {
       const skillPath=join(dir,entry);
       if(lstatSync(skillPath).isSymbolicLink() && !existsSync(skillPath)) {issues.push(issue('broken-skill-link',skillPath,'Verification skill symlink has no target','Restore the linked skill or fix its path'));continue;}
       const readme = join(dir, entry, 'features/README.md');
+      for (const record of [join(skillPath, 'SKILL.md'), readme]) {
+        if (!existsSync(record)) issues.push(issue('missing-skill-record', record, 'Verification skill record is missing', 'Restore the verification skill and feature recipe index'));
+      }
       if (!existsSync(readme)) continue;
       const txt = readFileSync(readme, 'utf8');
-      for (const m of txt.matchAll(/\]\(([-\w]+\.md)\)/g)) {
-        const target = join(dir, entry, 'features', m[1]);
+      for (const m of txt.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+        const link = m[1].split(/[?#]/)[0];
+        if (!link || /^(?:[a-z]+:|\/)/i.test(link) || !link.endsWith('.md')) continue;
+        const target = resolve(dirname(readme), decodeURIComponent(link));
         if (!existsSync(target)) {
           issues.push(issue('missing-recipe', target, `Feature index ${readme} references missing recipe ${m[1]}`, `Create ${target} or fix the entry in ${readme}`));
         }
@@ -95,10 +104,18 @@ const checkFeatureRecipes = (repoDir) => {
   return issues;
 };
 
+const checkRecords = repoDir => Object.entries(discoverRecords(repoDir)).flatMap(([kind, path]) => {
+  const resource = join(repoDir, path);
+  if (!existsSync(resource)) return [issue(`missing-${kind}`, resource, `Mandatory ${kind} record is missing`, `Restore the accepted canonical ${kind} record`)];
+  const nonempty = statSync(resource).isDirectory() ? readdirSync(resource).length > 0 : readFileSync(resource, 'utf8').trim().length > 0;
+  return nonempty ? [] : [issue(`empty-${kind}`, resource, `Mandatory ${kind} record is empty`, 'Populate accepted project coverage before claiming readiness')];
+});
+
 export const diagnose = ({ homeDir, repoDir = null, which } = {}) => {
   const g = homeDir ? checkGlobal(homeDir, which) : { issues: [], clients: [] };
   const repoIssues = repoDir ? [
     ...checkRepoPointers(repoDir),
+    ...checkRecords(repoDir),
     ...checkRepoCommandsAndHooks(repoDir),
     ...checkFeatureRecipes(repoDir),
   ] : [];
