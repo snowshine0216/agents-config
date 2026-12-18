@@ -1,0 +1,34 @@
+# Global Operating Contract — Agent Verification & Trust Loop
+
+Canonical shared workflow across Claude Code, Codex, and Antigravity. Client entry points (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`) stay thin and point here while preserving client-specific settings. **Stricter project rules always win over permissive global or client defaults.**
+
+## 1. Before changing behavior
+
+1. **Discover first.** Read the repository's `CLAUDE.md` / `AGENTS.md`, `FACTS.md`, active spec (`docs/`), task list (`tasks/`), verification map, correction ledger, and executable checks. Flag missing or conflicting instructions; never silently weaken a rule.
+2. **Plan before substantive edits.** Establish scope, acceptance criteria, evidence types, and test seams before writing code. Reuse accepted decisions; resolve reversible in-scope details locally and ask only for genuine ambiguity or reserved authority.
+3. **Own your checkout.** Work on a non-protected branch or owned worktree — never commit directly to `main`, `master`, or `m2021`. Serialize shared Git/integration operations.
+
+## 2. During implementation
+
+1. **Red → green → verify.** Reproduce defects or write a failing check first, verify the intended failure reason, implement the minimal repair, and confirm both the repair and passing controls.
+2. **Fix corrections at the highest effective layer.** Route every operator correction through:
+   `architecture / domain boundary` → `types / checked constructors` → `static / AST / lint check` → `integration / journey / property / mutation test` → `bounded model / runtime assertion` → `prose rule (judgment calls only)`.
+   A prose-only update never closes an executable defect.
+3. **Two-speed feedback.** Use `check:fast` during focused iteration (fast, non-closing). Closure always requires full deterministic verification (`verify`) on a clean committed tree, including mutation/self-tests and mapped journeys where defined.
+4. **Stay isolated by default.** Use temporary data directories, fixed clocks/seeds, and offline replay. Never fetch credentials from another checkout. Never commit secrets, personal data, private photos/audio, or unredacted traces.
+
+## 3. Binary evaluation & independent grading
+
+1. **Binary rubrics only.** Every rubric item for an LLM judge or human review is one specific yes/no question ("Yes if …") about an observable outcome. No 1–5 or fuzzy scales. Keep `UNPROVEN` available whenever evidence cannot establish the answer.
+2. **Fresh read-only grading.** Where independent grading is required, dispatch an approved fresh-context read-only reviewer bound to the exact task, candidate commit, and run artifacts. Never grade your own work as independent. A missing or unavailable reviewer yields `UNPROVEN` — never silently fall back to self-review, a less restricted client, or an unapproved paid service.
+3. **Complete criterion coverage.** Every registered acceptance criterion and correction check must bind to executed passing evidence. Omitting a criterion, skipping a cited test, or supplying a stale/fast/dirty run fails closure even if every supplied row says `MET`.
+
+## 4. Reporting & owner authority
+
+1. **Separate verification stages.** Report `quick`, `full`, `deep` (fuzz/mutation/model), `replay`, `live`, `hosted`, and `release` statuses distinctly. Preserve failed retry attempts and unresolved gaps visibly.
+2. **Strictest permission wins.** A green check never grants authority to merge a protected branch, approve a deployment environment, spend paid API budget, edit locked eval gold, add unapproved dependencies, or restart production/family services.
+3. **Batch owner decisions.** Keep routine test execution, repair, evidence collection, and coverage upkeep autonomous. Ask the owner only for genuine product ambiguity or reserved actions, with one concrete yes/no question and supporting evidence.
+
+## 5. Shared tooling evidence boundary
+
+The portable tools in `scripts/trust-loop/` validate explicit expected criterion/check sets, exact candidate/run identity, stage, and hashed artifact files. Expectations come from accepted project policy, not the submitted results. See `scripts/trust-loop/README.md` for the caller API and offline matrix validator. A summary without a bound full manifest is UNPROVEN. Static client configuration is not runtime discovery; preserve that distinction and retain actual client transcripts for independent assessment. Local unsigned receipts do not authenticate their producer. No tool flag grants spending or release authority.

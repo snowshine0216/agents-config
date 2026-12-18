@@ -1,0 +1,134 @@
+// Configuration & repository trust-loop doctor (G03, G2).
+// Reports exact failing resources and concrete remedies; never silently weakens or deletes a rule.
+import { existsSync, readFileSync, readdirSync, statSync, lstatSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { discoverRecords } from './bootstrap.mjs';
+import { hasGraderCommand } from './grader-command.mjs';
+import { spawnSync } from 'node:child_process';
+import { inspectAllClients } from './clients.mjs';
+
+const issue = (code, resource, problem, remedy) => ({ code, resource, problem, remedy });
+
+const checkGlobal = (homeDir, which) => {
+  const issues = [];
+  const contract = join(homeDir, '.agents/OPERATING-CONTRACT.md');
+  if (!existsSync(contract)) {
+    issues.push(issue('missing-contract', contract, 'Shared OPERATING-CONTRACT.md is missing', 'Install or restore ~/.agents/OPERATING-CONTRACT.md'));
+  }
+  const clients = inspectAllClients({ homeDir, which });
+  for (const c of clients) {
+    if(c.conflicts) issues.push(issue('conflicting-instructions',c.entryPath,'Contract pointer is contradicted','Resolve conflicting instructions explicitly'));
+    for (const ref of c.brokenRefs) {
+      issues.push(issue('broken-pointer', c.entryPath, `References missing ${ref}`, `Remove or update the broken reference to ${ref} in ${c.entryPath}`));
+    }
+    if (c.binaryAvailable && !c.entryExists) {
+      issues.push(issue('missing-client-entry', c.entryPath, `${c.id} CLI is installed but ${c.entryPath} is missing`, `Create thin pointer ${c.entryPath} referencing ~/.agents/OPERATING-CONTRACT.md`));
+    } else if (c.entryExists && !c.pointsToContract) {
+      issues.push(issue('missing-contract-pointer', c.entryPath, `${c.entryPath} does not reference OPERATING-CONTRACT.md`, `Add a pointer to ~/.agents/OPERATING-CONTRACT.md in ${c.entryPath} while preserving client-specific settings`));
+    }
+  }
+  return { issues, clients };
+};
+
+const checkRepoPointers = (repoDir) => {
+  const issues = [];
+  const agents = join(repoDir, 'AGENTS.md');
+  const claude = join(repoDir, 'CLAUDE.md');
+  if (existsSync(agents)) {
+    const txt = readFileSync(agents, 'utf8');
+    if (txt.includes('CLAUDE.md') && !existsSync(claude)) {
+      issues.push(issue('broken-pointer', agents, 'AGENTS.md points to missing CLAUDE.md', 'Restore CLAUDE.md or fix the pointer in AGENTS.md'));
+    }
+  }
+  return issues;
+};
+
+const checkRepoCommandsAndHooks = (repoDir) => {
+  const issues = [];
+  const pkgPath = join(repoDir, 'package.json');
+  const mkPath = join(repoDir, 'Makefile');
+  if (existsSync(pkgPath)) {
+    const scripts = JSON.parse(readFileSync(pkgPath, 'utf8')).scripts ?? {};
+    for (const cmd of ['test', 'check:fast', 'verify']) {
+      if (!scripts[cmd]) issues.push(issue('missing-command', pkgPath, `package.json is missing script "${cmd}"`, `Add "${cmd}" script to ${pkgPath}`));
+    }
+  } else if (existsSync(mkPath)) {
+    const mk = readFileSync(mkPath, 'utf8');
+    for (const target of ['test', 'check-fast', 'verify']) {
+      if (!new RegExp(`^${target}:`, 'm').test(mk)) issues.push(issue('missing-command', mkPath, `Makefile is missing target "${target}"`, `Add "${target}:" target to ${mkPath}`));
+    }
+  }
+  if (!existsSync(pkgPath) && !existsSync(mkPath)) issues.push(issue('missing-command', repoDir, 'No package.json or Makefile verification commands', 'Configure native test, fast and full verification runners'));
+  if (!hasGraderCommand(repoDir)) issues.push(issue('missing-grader', repoDir, 'No effective gate/grade/grader/review command found', 'Configure a non-placeholder independent grading command; static discovery does not establish runtime qualification'));
+  const hooksDir = join(repoDir, '.githooks');
+  if (existsSync(hooksDir)) {
+    for (const name of readdirSync(hooksDir)) {
+      const p = join(hooksDir, name);
+      if (statSync(p).isFile() && (statSync(p).mode & 0o111) === 0) {
+        issues.push(issue('non-executable-hook', p, `Git hook ${name} is not executable`, `Run chmod +x ${p}`));
+      }
+    }
+    if (existsSync(join(repoDir, '.git'))) {
+      const hp = spawnSync('git', ['-C', repoDir, 'config', '--get', 'core.hooksPath'], { encoding: 'utf8' }).stdout.trim();
+      if (!hp || resolve(repoDir,hp) !== resolve(hooksDir)) issues.push(issue('inactive-hooks', hooksDir, `Effective core.hooksPath is ${hp || 'unset'}, expected ${hooksDir}`, 'Inspect existing hooks and configure .githooks for this checkout without changing other worktrees'));
+    }
+  }
+  return issues;
+};
+
+const checkFeatureRecipes = (repoDir) => {
+  const issues = [];
+  for (const base of ['.claude/skills', '.agents/skills']) {
+    const dir = join(repoDir, base);
+    if (!existsSync(dir)) continue;
+    for (const entry of readdirSync(dir)) {
+      if (!entry.startsWith('verify-')) continue;
+      const skillPath=join(dir,entry);
+      if(lstatSync(skillPath).isSymbolicLink() && !existsSync(skillPath)) {issues.push(issue('broken-skill-link',skillPath,'Verification skill symlink has no target','Restore the linked skill or fix its path'));continue;}
+      const readme = join(dir, entry, 'features/README.md');
+      for (const record of [join(skillPath, 'SKILL.md'), readme]) {
+        if (!existsSync(record)) issues.push(issue('missing-skill-record', record, 'Verification skill record is missing', 'Restore the verification skill and feature recipe index'));
+      }
+      if (!existsSync(readme)) continue;
+      const txt = readFileSync(readme, 'utf8');
+      for (const m of txt.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+        const link = m[1].split(/[?#]/)[0];
+        if (!link || /^(?:[a-z]+:|\/)/i.test(link) || !link.endsWith('.md')) continue;
+        const target = resolve(dirname(readme), decodeURIComponent(link));
+        if (!existsSync(target)) {
+          issues.push(issue('missing-recipe', target, `Feature index ${readme} references missing recipe ${m[1]}`, `Create ${target} or fix the entry in ${readme}`));
+        }
+      }
+    }
+  }
+  return issues;
+};
+
+const checkRecords = repoDir => Object.entries(discoverRecords(repoDir)).flatMap(([kind, path]) => {
+  const resource = join(repoDir, path);
+  if (!existsSync(resource)) return [issue(`missing-${kind}`, resource, `Mandatory ${kind} record is missing`, `Restore the accepted canonical ${kind} record`)];
+  const nonempty = statSync(resource).isDirectory() ? readdirSync(resource).length > 0 : readFileSync(resource, 'utf8').trim().length > 0;
+  return nonempty ? [] : [issue(`empty-${kind}`, resource, `Mandatory ${kind} record is empty`, 'Populate accepted project coverage before claiming readiness')];
+});
+
+export const diagnose = ({ homeDir, repoDir = null, which } = {}) => {
+  const g = homeDir ? checkGlobal(homeDir, which) : { issues: [], clients: [] };
+  const repoIssues = repoDir ? [
+    ...checkRepoPointers(repoDir),
+    ...checkRecords(repoDir),
+    ...checkRepoCommandsAndHooks(repoDir),
+    ...checkFeatureRecipes(repoDir),
+  ] : [];
+  const issues = [...g.issues, ...repoIssues];
+  return { ok: issues.length === 0, issues, clients: g.clients };
+};
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const arg = (flag) => { const i = process.argv.indexOf(flag); return i > 0 ? process.argv[i + 1] : null; };
+  const homeDir = arg('--home') ? resolve(arg('--home')) : process.env.HOME;
+  const repoDir = arg('--repo') ? resolve(arg('--repo')) : null;
+  const res = diagnose({ homeDir, repoDir });
+  for (const i of res.issues) console.log(`[${i.code}] ${i.resource}: ${i.problem} -> ${i.remedy}`);
+  console.log(`doctor: ${res.ok ? 'PASS' : 'FAIL'} (${res.issues.length} issue(s))`);
+  process.exit(res.ok ? 0 : 1);
+}
