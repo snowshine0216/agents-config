@@ -31,6 +31,14 @@ test('adapter: schema version, unknown boundary kinds and unresolved edges are c
   assert.match(validateAdapter(adapter({ edges: [{ from: 'decoder', to: 'ghost' }] })).problems.join(), /unresolved edge decoder -> ghost/);
 });
 
+test('plan: an unknown boundary kind adds an adapter gap but never an undefined check class', () => {
+  const odd = adapter();
+  odd.capabilities[1] = { ...odd.capabilities[1], boundaries: ['quantum'] };
+  const plan = derivePlan({ base: odd, candidate: odd, changes: [{ status: 'M', path: 'src/report.js' }] });
+  assert.ok(plan.requiredClasses.every((c) => typeof c === 'string'));
+  assert.ok(plan.gaps.some((g) => g.rule === 'adapter'));
+});
+
 test('plan: a decoder change derives contract, property, fuzz, valid/invalid cases and downstream behaviors once despite a cycle', () => {
   const plan = derivePlan({ base: adapter(), candidate: adapter(), changes: [{ status: 'M', path: 'src/decoder/json.js' }] });
   assert.deepEqual(plan.requiredClasses, ['fuzz', 'integration', 'property', 'static', 'unit']);

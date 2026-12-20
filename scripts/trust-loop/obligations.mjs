@@ -35,8 +35,22 @@ const modelObligations = (cap) => (cap.model
   ? ['model.scope', 'model.freshness'].map((rule) => ({ id: cap.model.id, rule, capability: cap.id, class: 'model' }))
   : []);
 
+const STAGE_OF = { unit: 'full', static: 'full', integration: 'full', browser: 'full', property: 'deep', fuzz: 'deep', model: 'deep', mutation: 'deep', replay: 'replay' };
+const PENDING = { decision: 'pending-authority', checks: [] };
+export const stageDecisions = (classes, anyCode) => {
+  const of = (stage) => classes.filter((c) => STAGE_OF[c] === stage);
+  const decide = (stage) => (of(stage).length ? { decision: 'required', checks: of(stage) } : { decision: 'excluded', checks: [], reason: `no ${stage} obligation derived` });
+  return {
+    quick: anyCode ? { decision: 'optional', checks: of('full').filter((c) => c === 'unit') } : { decision: 'excluded', checks: [], reason: 'no code change' },
+    full: decide('full'), deep: decide('deep'), replay: decide('replay'),
+    live: { ...PENDING, reason: 'paid live probes need owner authorization' },
+    hosted: { ...PENDING, reason: 'needs publication and observed remote CI' },
+    release: { ...PENDING, reason: 'protected merge and release need the owner' },
+  };
+};
+
 const capabilityClasses = (cap, isChanged) => [
-  ...(isChanged ? (cap.boundaries ?? []).flatMap((b) => BOUNDARY_CLASSES[b]) : []),
+  ...(isChanged ? (cap.boundaries ?? []).flatMap((b) => BOUNDARY_CLASSES[b] ?? []) : []),
   ...(cap.checks ?? []),
   ...(cap.model ? ['model'] : []),
 ];
@@ -55,7 +69,10 @@ export const derivePlan = ({ base = null, candidate = null, changes = [] }) => {
 
   const boundaryRows = changed.filter((c) => (c.boundaries ?? []).some((b) => b === 'typed' || b === 'untrusted-input'))
     .flatMap((c) => caseObligations(c, adapter.cases));
+  const correctionObs = adapter.corrections.filter((c) => adapter.newCorrections.includes(c.id))
+    .map((c) => ({ id: c.id, rule: 'correction.proof', class: c.class }));
   const caseObs = [
+    ...correctionObs,
     ...boundaryRows.filter((r) => r.obligation).map((r) => r.obligation),
     ...changed.flatMap((c) => behaviorObligations(c, 'behavior.proof')),
     ...impacted.flatMap((c) => behaviorObligations(c, 'impact.coverage')),
@@ -82,9 +99,12 @@ export const derivePlan = ({ base = null, candidate = null, changes = [] }) => {
     changedCapabilities: sorted(changedIds),
     impactedCapabilities: impactedIds,
     requiredClasses,
+    stages: stageDecisions(requiredClasses, anyCode),
     obligations: [...classObs, ...caseObs].sort(byRuleThenId),
     gaps,
     commands: Object.fromEntries(requiredClasses.filter((c) => adapter.commands[c]).map((c) => [c, adapter.commands[c]])),
+    corrections: adapter.corrections.filter((c) => adapter.newCorrections.includes(c.id)),
+    ledger: adapter.ledger,
     models: Object.fromEntries([...changed, ...impacted].filter((c) => c.model).map((c) => [c.model.id, c.model])),
   };
 };

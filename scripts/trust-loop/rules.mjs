@@ -80,7 +80,14 @@ const evalFreshness = (ob, models, currentModels) => {
     : result('PASS', `inputs match reviewed revision ${declared.reviewed.revision}`);
 };
 
+const evalCorrection = (ob, proofs) => {
+  const proof = proofs[ob.id];
+  if (!proof) return result('UNPROVEN', `no recorded before/after proof for correction ${ob.id}`);
+  return result(proof.verdict, proof.problems.join('; ') || 'ledger row, failing-first case and passing control bound');
+};
+
 const evaluateObligation = (ob, ctx) => {
+  if (ob.rule === 'correction.proof') return evalCorrection(ob, ctx.correctionProofs);
   const envelope = ctx.results.find((r) => r.type === ob.class);
   if (ob.rule === 'check.classes') return evalClass(ob, envelope, ctx.attempts);
   if (ob.rule === 'model.scope') return evalModelScope(ob, envelope, ctx.models);
@@ -88,12 +95,11 @@ const evaluateObligation = (ob, ctx) => {
   return ob.fault ? evalFault(ob, envelope) : evalCase(ob, envelope);
 };
 
-export const evaluatePlan = ({ plan, results = [], attempts = [], currentModels = {}, corrections = [] }) => {
-  const ctx = { results, attempts, currentModels, models: plan.models ?? {} };
+export const evaluatePlan = ({ plan, results = [], attempts = [], currentModels = {}, correctionProofs = {} }) => {
+  const ctx = { results, attempts, currentModels, correctionProofs, models: plan.models ?? {} };
   const rows = [
     ...plan.obligations.map((ob) => ({ rule: ob.rule, id: ob.id, ...evaluateObligation(ob, ctx) })),
     ...plan.gaps.map((g) => ({ rule: g.rule, id: g.id, verdict: 'UNPROVEN', detail: g.reason })),
-    ...corrections.map((c) => ({ rule: 'correction.proof', id: c.id, verdict: c.verdict, detail: c.problems.join('; ') || 'proved' })),
   ];
   const rules = Object.fromEntries(RULE_IDS.map((rule) => {
     const obligations = rows.filter((r) => r.rule === rule).map(({ rule: _r, ...o }) => o);

@@ -42,6 +42,8 @@ export const validateAdapter = (adapter) => {
     ...caps.flatMap(capabilityProblems),
     ...(adapter.edges ?? []).filter((e) => !ids.includes(e.from) || !ids.includes(e.to)).map((e) => `unresolved edge ${e.from} -> ${e.to}`),
     ...Object.entries(adapter.cases ?? {}).filter(([, c]) => !CHECK_CLASSES.includes(c?.class) || !isNonEmptyStrings(c?.assertions)).map(([id]) => `case ${id}: needs a known class and named assertions`),
+    ...(adapter.corrections ?? []).filter((c) => !(c?.id && c.ledger && c.original && CHECK_CLASSES.includes(c.class) && c.assertion && c.expectedFailure && isNonEmptyStrings(c.controls) && isNonEmptyStrings(c.tests)))
+      .map((c) => `correction ${c?.id}: needs id, ledger, original, class, assertion, expectedFailure, controls and tests`),
     ...Object.entries(adapter.commands ?? {}).filter(([k, v]) => !CHECK_CLASSES.includes(k) || typeof v !== 'string' || !/^[\w:.-]+$/.test(v)).map(([k]) => `command ${k}: unknown class or unsafe native command id`),
   ];
   return { ok: problems.length === 0, problems };
@@ -90,6 +92,9 @@ export const mergeAdapters = (base, candidate) => {
     cases: { ...(c.cases ?? {}), ...(b.cases ?? {}) },
     commands: { ...(b.commands ?? {}), ...(c.commands ?? {}) },
     exempt: [...(b.exempt ?? [])],
+    ledger: b.ledger ?? c.ledger ?? null,
+    corrections: [...byId([...(c.corrections ?? []), ...(b.corrections ?? [])]).values()],
+    newCorrections: (c.corrections ?? []).filter((x) => !byId(b.corrections).has(x.id)).map((x) => x.id).sort(),
   };
 };
 
