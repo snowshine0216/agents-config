@@ -38,7 +38,15 @@ const generated = (canon, notes) => {
   return `<!-- trust-loop:generated source-sha256=${digest(canon)} notes-sha256=${digest(notes)} body-sha256=${digest(body)} -->\n${body}`;
 };
 
-const planLinkEntry = (spec, src) => {
+// A reviewed line classification may stand in for exact-text matching, only for the exact bytes it reviewed.
+const classificationProblem = (table, current, canonText) => {
+  if (!table) return 'unique lines need a verified destination (canonical or client notes)';
+  if (table.sourceSha256 !== digest(current)) return 'line classification is stale: the entry changed after review';
+  const unmet = (table.lines ?? []).filter((r) => r.to === 'canonical' && !(r.marker && canonText.includes(r.marker)));
+  return unmet.length ? `classified rules missing from canonical: ${unmet.map((r) => r.marker ?? r.lines).join(', ')}` : null;
+};
+
+const planLinkEntry = (spec, src, table = null) => {
   const st = lst(spec.path), linkText = relative(dirname(spec.path), src.source);
   const notes = spec.notes && existsSync(spec.notes) ? read(spec.notes) : null;
   const base = { client: spec.client, path: spec.path, linkText };
@@ -59,9 +67,11 @@ const planLinkEntry = (spec, src) => {
   }
   const known = new Set([...lines(src.text), ...lines(notes ?? '')]);
   const uniqueLines = current ? lines(MANAGED.reduce((t, re) => t.replace(re, ''), current)).filter((l) => !known.has(l)) : [];
-  if (uniqueLines.length) return { ...base, action: 'blocked', reason: 'unique lines need a verified destination (canonical or client notes)', uniqueLines };
-  if (notes !== null) return { ...base, action: 'generate', next: generated(src.text, notes), mode: st ? st.mode & 0o777 : 0o600 };
-  return { ...base, action: st ? 'replace-with-link' : 'create-link' };
+  const problem = uniqueLines.length ? classificationProblem(table, current, src.text) : null;
+  if (problem) return { ...base, action: 'blocked', reason: problem, uniqueLines };
+  const reviewed = uniqueLines.length ? { classifiedBy: table.sourceSha256 } : {};
+  if (notes !== null) return { ...base, ...reviewed, action: 'generate', next: generated(src.text, notes), mode: st ? st.mode & 0o777 : 0o600 };
+  return { ...base, ...reviewed, action: st ? 'replace-with-link' : 'create-link' };
 };
 
 const planImportEntry = (spec) => {
@@ -85,7 +95,7 @@ const planSkill = (homeDir, name, retire) => {
   return !st ? { ...base, action: 'create-link' } : owned ? { ...base, action: 'ok' } : { ...base, action: 'blocked', reason: `${name} exists and is not owned; left untouched` };
 };
 
-export const planEntries = ({ homeDir, codexHome = null, clients = ['codex', 'claude'], skills = { approve: [], retire: [] } }) => {
+export const planEntries = ({ homeDir, codexHome = null, clients = ['codex', 'claude'], skills = { approve: [], retire: [] }, classifications = {} }) => {
   const h = resolve(homeDir), cx = resolve(codexHome ?? join(h, '.codex'));
   const src = checkSource(h);
   const specs = {
@@ -94,7 +104,7 @@ export const planEntries = ({ homeDir, codexHome = null, clients = ['codex', 'cl
     claude: { client: 'claude', mode: 'import', base: h, rel: '.claude/CLAUDE.md', path: join(h, '.claude/CLAUDE.md') },
   };
   const entries = [
-    ...clients.map((c) => (specs[c].mode === 'link' ? planLinkEntry(specs[c], src) : planImportEntry(specs[c]))),
+    ...clients.map((c) => (specs[c].mode === 'link' ? planLinkEntry(specs[c], src, classifications[c] ?? null) : planImportEntry(specs[c]))),
     ...(redirected(h, '.claude/skills/x') ? [] : [
       ...(skills.approve ?? []).filter((n) => !(skills.retire ?? []).includes(n)).map((n) => planSkill(h, n, false)),
       ...(skills.retire ?? []).map((n) => planSkill(h, n, true)),
@@ -156,12 +166,16 @@ export const restoreEntries = (backupDir) => {
   return { restored: results };
 };
 
+// --classification codex=PATH[,gemini=PATH]
+const readClassifications = (spec) => Object.fromEntries((spec ?? '').split(',').filter(Boolean)
+  .map((pair) => pair.split('=')).map(([client, path]) => [client, JSON.parse(read(resolve(path)))]));
+
 const invokedDirectly = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
 if (invokedDirectly()) {
   const arg = (f) => { const i = process.argv.indexOf(f); return i > 0 ? process.argv[i + 1] : null; };
   if (arg('--restore')) { console.log(JSON.stringify(restoreEntries(resolve(arg('--restore'))), null, 2)); process.exit(0); }
   let plan;
-  try { plan = planEntries({ homeDir: arg('--home') ?? process.env.HOME, codexHome: arg('--codex-home') ?? process.env.CODEX_HOME ?? null, clients: (arg('--clients') ?? 'codex,claude').split(',').filter(Boolean) }); } catch (e) { console.error(`refused: ${e.message}`); process.exit(2); }
+  try { plan = planEntries({ homeDir: arg('--home') ?? process.env.HOME, codexHome: arg('--codex-home') ?? process.env.CODEX_HOME ?? null, clients: (arg('--clients') ?? 'codex,claude').split(',').filter(Boolean), classifications: readClassifications(arg('--classification')) }); } catch (e) { console.error(`refused: ${e.message}`); process.exit(2); }
   const out = process.argv.includes('--apply') ? applyEntries({ plan, backupDir: resolve(arg('--backup-dir') ?? '') }) : plan;
   console.log(JSON.stringify(out, (k, v) => (k === 'next' ? `<${String(v).length} bytes>` : v), 2));
 }

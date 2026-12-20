@@ -1,0 +1,117 @@
+{
+  "source": "~/.codex/AGENTS.md reviewed 2026-12-20 (68 lines; lines 65-68 are the managed contract block the installer replaces)",
+  "sourceSha256": "867c16defcce254f0d71fd4dd0cccad036e38976751ff14d8963990708d5cba0",
+  "destinations": [
+    "canonical",
+    "client-local",
+    "drop"
+  ],
+  "lines": [
+    {
+      "lines": "1",
+      "rule": "file heading",
+      "to": "drop"
+    },
+    {
+      "lines": "2-9",
+      "rule": "engineering defaults (strictest wins: hard size limits)",
+      "to": "canonical",
+      "marker": "modules < 200 lines, functions < 20 lines, nesting ≤ 3"
+    },
+    {
+      "lines": "10-15",
+      "rule": "frontend structure and Playwright evidence",
+      "to": "canonical",
+      "marker": "output/playwright/"
+    },
+    {
+      "lines": "16",
+      "rule": "stale `qa` skill",
+      "to": "drop"
+    },
+    {
+      "lines": "17-19",
+      "rule": "scope, routing, Agent Skills set; Matt route sentence dropped",
+      "to": "canonical",
+      "marker": "routed by `using-agent-skills`"
+    },
+    {
+      "lines": "20-21",
+      "rule": "checkout ownership and owned worktrees",
+      "to": "canonical",
+      "marker": "each worker writes only its registered checkout"
+    },
+    {
+      "lines": "22-24",
+      "rule": "implement and verify",
+      "to": "canonical",
+      "marker": "incremental-implementation"
+    },
+    {
+      "lines": "25-26",
+      "rule": "release and handoff",
+      "to": "canonical",
+      "marker": "a PR is never a release"
+    },
+    {
+      "lines": "27-29",
+      "rule": "autonomy and stop conditions",
+      "to": "canonical",
+      "marker": "Stop only for"
+    },
+    {
+      "lines": "30",
+      "rule": "delegation under registered ownership",
+      "to": "canonical",
+      "marker": "Delegate bounded workers"
+    },
+    {
+      "lines": "31",
+      "rule": "resumable state on disk",
+      "to": "canonical",
+      "marker": "HANDOFF.md"
+    },
+    {
+      "lines": "32",
+      "rule": "blocked work",
+      "to": "canonical",
+      "marker": "AUTONOMY-STOP"
+    },
+    {
+      "lines": "33",
+      "rule": "knowledge capture",
+      "to": "canonical",
+      "marker": "drafts/inbox.md"
+    },
+    {
+      "lines": "34",
+      "rule": "secrets",
+      "to": "canonical",
+      "marker": ".env.example"
+    },
+    {
+      "lines": "35",
+      "rule": "reference docs and templates",
+      "to": "canonical",
+      "marker": "~/.agents/templates/"
+    },
+    {
+      "lines": "36",
+      "rule": "final response",
+      "to": "canonical",
+      "marker": "Lead with the outcome"
+    },
+    {
+      "lines": "37-51",
+      "rule": "Context7 how-to (duplicates the find-docs skill)",
+      "to": "canonical",
+      "marker": "`find-docs`"
+    },
+    {
+      "lines": "52-63",
+      "rule": "home folder layout (source of truth ~/AGENTS.md)",
+      "to": "canonical",
+      "marker": "~/AGENTS.md"
+    }
+  ]
+}

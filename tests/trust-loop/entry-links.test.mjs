@@ -149,3 +149,24 @@ test('skills: approve creates owned relative links, retire removes only owned li
   const again = planEntries({ homeDir: h, clients: [], skills: { approve: ['bootstrap-trust-loop', 'correction-guard'], retire: ['correction-guard', 'correct'] } });
   assert.deepEqual(again.entries.filter((e) => e.action !== 'ok'), []);
 });
+
+test('entries: a reviewed line classification bound to the exact entry bytes unblocks reworded rules; stale or unmet ones stay blocked', async (t) => {
+  const { digest } = await import('../../scripts/trust-loop/evidence.mjs');
+  const { h } = home(t);
+  const codex = join(h, '.codex/AGENTS.md');
+  writeFileSync(codex, 'Plan before substantive edits.\n- Old wording: use the qa skill.\n- Keep I/O at the edges.\n');
+  writeFileSync(join(h, '.agents/AGENTS.md'), `${CANON}- I/O only at the boundaries.\n`);
+  const table = (over = {}) => ({ sourceSha256: digest(readFileSync(codex)), lines: [
+    { lines: '2', to: 'drop' }, { lines: '3', to: 'canonical', marker: 'I/O only at the boundaries' }], ...over });
+  assert.equal(actions(planEntries({ homeDir: h, clients: ['codex'] })).codex, 'blocked');
+  const ok = planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: table() } }).entries[0];
+  assert.equal(ok.action, 'replace-with-link');
+  assert.equal(ok.classifiedBy, table().sourceSha256);
+  const unmet = planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: table({ lines: [{ lines: '3', to: 'canonical', marker: 'missing marker' }] }) } }).entries[0];
+  assert.equal(unmet.action, 'blocked');
+  assert.match(unmet.reason, /missing marker/);
+  writeFileSync(codex, `${readFileSync(codex, 'utf8')}- New unreviewed rule.\n`);
+  const stale = planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: table({ sourceSha256: 'old' }) } }).entries[0];
+  assert.equal(stale.action, 'blocked');
+  assert.match(stale.reason, /stale/);
+});
