@@ -6,6 +6,9 @@ BASE ?= origin/main
 TASK ?= agents-config
 RUN_ID ?= local-$(shell date +%Y%m%d%H%M%S)
 OUT ?= $(shell mktemp -d -t trust-loop-agents)
+# Expand the defaults once so run and verify share them.
+RUN_ID := $(RUN_ID)
+OUT := $(OUT)
 
 .PHONY: unit static integration test plan gate
 
