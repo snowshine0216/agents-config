@@ -66,5 +66,19 @@
     "unit": "unit",
     "static": "static",
     "integration": "integration"
+  },
+  "cases": {
+    "trust-loop-tooling.valid": {
+      "class": "unit",
+      "assertions": [
+        "the repository adapter validates and maps unit, static and integration to Make targets"
+      ]
+    },
+    "trust-loop-tooling.invalid": {
+      "class": "unit",
+      "assertions": [
+        "adapter: schema version, unknown boundary kinds and unresolved edges are configuration gaps"
+      ]
+    }
   }
 }
