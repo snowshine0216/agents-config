@@ -1,5 +1,5 @@
 // Offline result formats. These checks establish content and binding, never producer authenticity.
-const KINDS = new Set(['unit', 'journey', 'browser', 'static', 'mutation', 'property', 'model', 'replay', 'live', 'hosted', 'release', 'integration', 'typecheck', 'lint']);
+const KINDS = new Set(['unit', 'journey', 'browser', 'static', 'mutation', 'property', 'fuzz', 'model', 'replay', 'live', 'hosted', 'release', 'integration', 'typecheck', 'lint']);
 const passingAssertions = rows => Array.isArray(rows) && rows.length > 0 &&
   rows.every(row => row && typeof row.name === 'string' && row.name.trim() && row.ok === true) &&
   new Set(rows.map(row => row.name)).size === rows.length;

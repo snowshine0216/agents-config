@@ -3,7 +3,8 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const context = JSON.parse(process.env.TRUST_LOOP_CONTEXT);
 const mode = process.argv[2];
-const selected = mode === 'combined'
+const target = process.argv[3];
+const selected = mode === 'combined' || mode === 'only'
   ? Object.entries(context.expectedStages).flatMap(([stage, ids]) => ids.filter(id => id !== 'replay').map(id => ({ stage, id })))
   : [{ stage: process.env.TRUST_LOOP_STAGE, id: process.env.TRUST_LOOP_CHECK }];
 for (const { stage, id } of selected) {
@@ -17,6 +18,8 @@ for (const { stage, id } of selected) {
   if (mode === 'stale') result.runId = 'old-run';
   if (mode === 'wrong-type') result.type = 'unit';
   if (mode === 'truthy') result.assertions[0].ok = 'true';
+  if (mode === 'swap') { result.id = target; result.type = target; }
+  if (mode === 'only' && id !== target) continue;
   if (mode === 'missing') continue;
   writeFileSync(join(process.env.TRUST_LOOP_RESULT_DIR, `${stage}-${id}.json`), JSON.stringify(result));
 }

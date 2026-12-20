@@ -31,6 +31,7 @@ const detectRisks = (prompt, paths, extraRisks) => {
   const text = String(prompt ?? '');
   const risks = [...(extraRisks ?? [])];
   if (/\b(?:ui|frontend|view|modal|dialog|layout|mobile|desktop|browser|css|button|form|page|screen|reflect|planner|card)\b/i.test(text) || paths.some(isUiPath)) risks.push('ui');
+  if (/\b(?:untrusted|malformed|hostile|adversarial|decod\w*|user[- ]supplied|uploaded|external input)\b/i.test(text)) risks.push('untrusted-input');
   if (/\b(?:pars\w*|input|unicode|chinese|emoji|export\w*|import\w*|date\w*|calendar|recurring|schedul\w*|transform\w*|serializ\w*)\b/i.test(text) || paths.some(isTransformPath)) risks.push('variable-input');
   if (/\b(?:concurren\w*|two tabs|stale|conflict\w*|retr\w*|lock\w*|state transition\w*|reopen\w*|race\w*|persist\w*|reload\w*|crash\w*|atomic)\b/i.test(text) || paths.some(isStoragePath)) risks.push('concurrency');
   if (/\b(?:privat\w*|privac\w*|secret\w*|redac\w*|invariant\w*|gate|auth\w*|security|permission\w*|never leak|exclud\w*)\b/i.test(text)) risks.push('critical-invariant');
@@ -42,6 +43,7 @@ const deriveCheckClasses = (intent, risks, repo) => {
   if (intent === 'plan-only' || intent === 'clarification' || intent === 'bootstrap') return [];
   if (intent === 'docs') return ['static'];
   const classes = ['unit', 'static'];
+  if (risks.includes('untrusted-input')) classes.push('integration', 'property', 'fuzz');
   if (risks.includes('variable-input')) classes.push('property');
   if (risks.includes('concurrency')) classes.push('model');
   if (risks.includes('critical-invariant') || risks.includes('concurrency')) classes.push('mutation');
@@ -76,8 +78,8 @@ const deriveSkills = (intent, risks, repo) => {
 
 const buildStages = (intent, classes) => {
   const noCode = intent === 'plan-only' || intent === 'clarification' || intent === 'bootstrap';
-  const deepChecks = classes.filter((c) => ['property', 'model', 'mutation'].includes(c));
-  const fullChecks = classes.filter((c) => ['unit', 'static', 'browser'].includes(c));
+  const deepChecks = classes.filter((c) => ['property', 'fuzz', 'model', 'mutation'].includes(c));
+  const fullChecks = classes.filter((c) => ['unit', 'static', 'integration', 'browser'].includes(c));
   const replayChecks = classes.filter((c) => c === 'replay');
   return {
     quick: noCode || intent === 'docs'
@@ -90,7 +92,7 @@ const buildStages = (intent, classes) => {
         : { decision: 'required', checks: fullChecks, reason: 'deterministic full verification required before closure' },
     deep: deepChecks.length && !noCode && intent !== 'docs'
       ? { decision: 'required', checks: deepChecks, reason: `derived from scope risks (${deepChecks.join(', ')})` }
-      : { decision: 'excluded', checks: [], reason: 'no variable-input, state-transition, or critical-invariant risk detected' },
+      : { decision: 'excluded', checks: [], reason: 'no untrusted-input, variable-input, state-transition, or critical-invariant risk detected' },
     replay: replayChecks.length && !noCode && intent !== 'docs'
       ? { decision: 'required', checks: replayChecks, reason: 'external integration or privacy replay boundary in scope' }
       : { decision: 'excluded', checks: [], reason: 'no external integration replay path in scope' },

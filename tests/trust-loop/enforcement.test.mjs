@@ -220,17 +220,17 @@ test('G4: runPolicyChecks executes native project runners, emits hashed artifact
   assert.ok(missingDeep.report.missingProof.some((m) => /deep|mutation/i.test(m)));
 });
 
-test('F3: runPolicyChecks executes dedicated fuzz/model/replay/e2e runners, blocks on failure, and never credits omitted or fallback checks', (t) => {
+test('F3: runPolicyChecks executes dedicated property/model/replay/e2e runners, blocks on failure, and never credits omitted or fallback checks', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'trust-f3-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const pass = 'node -e "process.exit(0)"';
   const fail = 'node -e "process.exit(1)"';
 
-  // 1. Failing fuzz, model, replay must actually run and fail (never fall back to mutate/verify)
+  // 1. Failing property, model, replay must actually run and fail (never fall back to fuzz/mutate/verify)
   const failingRepo = join(root, 'failing');
   mkdirSync(failingRepo, { recursive: true });
   writeFileSync(join(failingRepo, 'package.json'), JSON.stringify({
-    scripts: { test: pass, check: pass, mutate: pass, verify: pass, e2e: pass, fuzz: fail, model: fail, replay: fail },
+    scripts: { test: pass, check: pass, mutate: pass, verify: pass, e2e: pass, fuzz: pass, property: fail, model: fail, replay: fail },
   }));
   const failRes = runPolicyChecks({
     repoDir: failingRepo, artifactRoot: join(root, 'art-fail'),
@@ -238,7 +238,8 @@ test('F3: runPolicyChecks executes dedicated fuzz/model/replay/e2e runners, bloc
     prompt: 'Add calendar input with concurrent saves, a browser view and API replay',
   });
   assert.equal(failRes.report.overall, 'FAIL');
-  assert.equal(failRes.executed.find((e) => e.check === 'property')?.cmd, 'npm run fuzz');
+  assert.equal(failRes.executed.find((e) => e.check === 'property')?.cmd, 'npm run property');
+  assert.equal(failRes.executed.some((e) => e.cmd === 'npm run fuzz'), false);
   assert.equal(failRes.executed.find((e) => e.check === 'property')?.ok, false);
   assert.equal(failRes.executed.find((e) => e.check === 'model')?.cmd, 'npm run model');
   assert.equal(failRes.executed.find((e) => e.check === 'model')?.ok, false);
@@ -327,7 +328,7 @@ test('F7: doctor rejects an unwired policy file with zero callers and reports re
 test('F3: dedicated zero-test commands cannot create passing evidence', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'trust-f3-zero-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const scripts = Object.fromEntries(['test', 'check', 'e2e', 'fuzz', 'model', 'mutate', 'replay'].map(id => [id, 'node -e "process.exit(0)"']));
+  const scripts = Object.fromEntries(['test', 'check', 'e2e', 'property', 'model', 'mutate', 'replay'].map(id => [id, 'node -e "process.exit(0)"']));
   writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts }));
   execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   execFileSync('git', ['add', 'package.json'], { cwd: root });
@@ -368,7 +369,7 @@ test('F3: typed dedicated results require real named unskipped assertions and ex
   installTypedRunner(root);
   const base = { repoDir: root, task: 'F3', commit, prompt: 'Add calendar input with concurrent saves, a browser view and API replay' };
   for (const mode of ['valid', 'empty', 'skipped', 'unrelated', 'stale', 'wrong-type', 'truthy', 'missing']) {
-    const scripts = Object.fromEntries(['test', 'check', 'e2e', 'fuzz', 'model', 'mutate', 'replay'].map(id => [id, `${typedRunner} ${mode}`]));
+    const scripts = Object.fromEntries(['test', 'check', 'e2e', 'property', 'model', 'mutate', 'replay'].map(id => [id, `${typedRunner} ${mode}`]));
     writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts }));
     const result = runPolicyChecks({ ...base, runId: mode, artifactRoot: join(root, mode) });
     assert.equal(result.report.overall === 'LOCAL_PASS', mode === 'valid', mode);

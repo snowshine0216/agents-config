@@ -25,7 +25,9 @@ const pickRunner = (checkClass, runners, combinedRunners = {}) => {
     static: runners.check ?? runners.typecheck ?? null,
     browser: runners.e2e ?? null,
     mutation: runners.mutate ?? null,
-    property: runners.fuzz ?? runners.property ?? null,
+    property: runners.property ?? null,
+    fuzz: runners.fuzz ?? null,
+    integration: runners.integration ?? runners.contract ?? null,
     model: runners.model ?? null,
     replay: runners.replay ?? null,
   }[checkClass] ?? null;

@@ -31,7 +31,7 @@ Artifact bytes must also parse as a passing result of the declared kind. Preferr
 }
 ```
 
-Assertions must be nonempty, uniquely named and all `ok: true`. Supported kinds are unit, journey, browser, static, mutation, property, replay, live, hosted, release, integration, typecheck and lint. Unknown kinds and arbitrary success prose are UNPROVEN. Producers for other tools must emit the envelope above; generic log text is deliberately not interpreted as success.
+Assertions must be nonempty, uniquely named and all `ok: true`. Supported kinds are unit, journey, browser, static, mutation, property, fuzz, model, replay, live, hosted, release, integration, typecheck and lint. Unknown kinds and arbitrary success prose are UNPROVEN. Producers for other tools must emit the envelope above; generic log text is deliberately not interpreted as success.
 
 For compatibility with retained pilot evidence, `unit` also accepts verbose Python unittest logs with a positive executed count, exactly that many named `... ok` rows and a terminal `OK`. `journey` also accepts a nonempty JSON array of unique named `{name, ok:true}` assertions. These legacy formats carry no internal candidate/check identity; the manifest and file digest provide that binding. They do not authenticate execution or prevent a dishonest producer from relabeling native results. A structured envelope additionally checks internal identity and outcome, but remains unsigned local evidence.
 
