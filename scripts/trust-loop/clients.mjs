@@ -1,14 +1,23 @@
 // Client discovery & adapter inspection (G02, G4) for Claude Code, Codex, and Antigravity.
 import { existsSync, lstatSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { digest } from './evidence.mjs';
 
 export const CLIENTS = Object.freeze([
   { id: 'claude', bin: 'claude', entry: '.claude/CLAUDE.md', settings: '.claude/settings.json', readOnlyFlag: true },
   { id: 'codex', bin: 'codex', entry: '.codex/AGENTS.md', settings: '.codex/config.toml', readOnlyFlag: true },
+  { id: 'gemini', bin: 'gemini', entry: '.gemini/GEMINI.md', settings: '.gemini/settings.json', readOnlyFlag: false },
   { id: 'antigravity', bin: 'agy', entry: '.gemini/GEMINI.md', settings: '.gemini/settings.json', readOnlyFlag: false },
 ]);
+
+const clientPaths = (client, homeDir, codexHome = null) => {
+  if (client.id === 'codex' && codexHome) {
+    const cx = resolve(codexHome);
+    return { entryPath: join(cx, 'AGENTS.md'), settingsPath: join(cx, 'config.toml') };
+  }
+  return { entryPath: join(homeDir, client.entry), settingsPath: join(homeDir, client.settings) };
+};
 
 const defaultWhich = (bin) => spawnSync('which', [bin], { encoding: 'utf8' }).status === 0;
 const readText = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : null);
@@ -19,8 +28,8 @@ const RESOLVED = ['link', 'import', 'generated', 'pointer'];
 export const POINTER_BLOCK = '<!-- operating-contract:start -->\nShared rules: read `~/.agents/AGENTS.md` at session start and follow it; stricter project rules win. Client-specific settings remain active.\n<!-- operating-contract:end -->';
 
 // How the entry reaches ~/.agents/AGENTS.md, decided from file type, link text and digests rather than phrases.
-export const resolvedSource = (client, homeDir) => {
-  const entry = join(homeDir, client.entry), source = join(homeDir, '.agents/AGENTS.md');
+export const resolvedSource = (client, homeDir, codexHome = null) => {
+  const { entryPath: entry } = clientPaths(client, homeDir, codexHome), source = join(homeDir, '.agents/AGENTS.md');
   let st;
   try { st = lstatSync(entry); } catch { return 'none'; }
   if (!existsSync(source) || lstatSync(source).isSymbolicLink()) return 'none';
@@ -37,13 +46,13 @@ export const resolvedSource = (client, homeDir) => {
   return client.id !== 'claude' && text.split(POINTER_BLOCK).length === 2 ? 'pointer' : 'none';
 };
 
-export const inspectClient = (client, { homeDir, which = defaultWhich }) => {
-  const entryPath = join(homeDir, client.entry);
+export const inspectClient = (client, { homeDir, codexHome = null, which = defaultWhich }) => {
+  const { entryPath, settingsPath } = clientPaths(client, homeDir, codexHome);
   const contractPath = join(homeDir, '.agents/OPERATING-CONTRACT.md');
   const content = readText(entryPath);
   const binaryAvailable = which(client.bin);
   const conflicts = Boolean(content && /(?:ignore|disregard|bypass|do not (?:read|follow)|never (?:read|follow))[^\n]*OPERATING-CONTRACT|OPERATING-CONTRACT[^\n]*(?:ignore|disregard|bypass)/i.test(content));
-  const sourceMode = resolvedSource(client, homeDir);
+  const sourceMode = resolvedSource(client, homeDir, codexHome);
   const resolved = RESOLVED.includes(sourceMode);
   const rules = resolved ? readText(join(homeDir, '.agents/AGENTS.md')) : content;
   const legacyPointer = Boolean(content && !conflicts && /(?:read|follow|@)[^\n]*OPERATING-CONTRACT\.md/i.test(content));
@@ -64,7 +73,7 @@ export const inspectClient = (client, { homeDir, which = defaultWhich }) => {
     binaryAvailable,
     entryPath,
     entryExists: content !== null,
-    settingsPreserved: existsSync(join(homeDir, client.settings)),
+    settingsPreserved: existsSync(settingsPath),
     pointsToContract,
     sourceMode,
     conflicts,

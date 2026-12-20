@@ -173,13 +173,46 @@ test('entries: a reviewed line classification bound to the exact entry bytes unb
 
 test('entries: a classified rule may live in a reference file next to the canonical source, never outside it', async (t) => {
   const { digest } = await import('../../scripts/trust-loop/evidence.mjs');
-  const { h } = home(t);
+  const { root, h } = home(t);
   const codex = join(h, '.codex/AGENTS.md');
   writeFileSync(codex, 'Plan before substantive edits.\n- Save evidence under output/x.\n');
   mkdirSync(join(h, '.agents/docs'), { recursive: true });
   writeFileSync(join(h, '.agents/docs/engineering.md'), 'Evidence goes to output/x.\n');
   const row = (over) => ({ sourceSha256: digest(readFileSync(codex)), lines: [{ lines: '2', to: 'canonical', marker: 'output/x', ...over }] });
+  // Unreferenced file in AGENTS.md is rejected even if it sits beside canonical.
+  assert.equal(planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: row({ in: 'docs/engineering.md' }) } }).entries[0].action, 'blocked');
+  writeFileSync(join(h, '.agents/AGENTS.md'), `${CANON}See docs/engineering.md.\n`);
   assert.equal(planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: row({ in: 'docs/engineering.md' }) } }).entries[0].action, 'replace-with-link');
   assert.equal(planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: row({}) } }).entries[0].action, 'blocked');
   assert.equal(planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: row({ in: '../.codex/AGENTS.md' }) } }).entries[0].action, 'blocked');
+  // Symlinked reference file is rejected even when AGENTS.md references its name.
+  writeFileSync(join(root, 'outside.md'), 'Evidence goes to output/x.\n');
+  symlinkSync(join(root, 'outside.md'), join(h, '.agents/docs/linked.md'));
+  writeFileSync(join(h, '.agents/AGENTS.md'), `${CANON}See docs/linked.md.\n`);
+  assert.equal(planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: row({ in: 'docs/linked.md' }) } }).entries[0].action, 'blocked');
+});
+
+test('entries: applyEntries creates missing client parent directories', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'entry-links-fresh-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const h = join(root, 'home');
+  mkdirSync(join(h, '.agents'), { recursive: true });
+  writeFileSync(join(h, '.agents/AGENTS.md'), CANON);
+  const plan = planEntries({ homeDir: h, clients: ['codex', 'claude', 'gemini'] });
+  assert.deepEqual(actions(plan), { codex: 'create-link', claude: 'update-import', gemini: 'create-link' });
+  applyEntries({ plan, backupDir: join(root, 'b') });
+  assert.equal(realpathSync(join(h, '.codex/AGENTS.md')), realpathSync(join(h, '.agents/AGENTS.md')));
+  assert.equal(realpathSync(join(h, '.gemini/GEMINI.md')), realpathSync(join(h, '.agents/AGENTS.md')));
+  assert.ok(readFileSync(join(h, '.claude/CLAUDE.md'), 'utf8').includes(CLAUDE_IMPORT));
+});
+
+test('skills: redirected .claude/skills emits explicit blocked entries and warnings instead of dropping them', (t) => {
+  const { root, h } = home(t);
+  rmSync(join(h, '.claude/skills'), { recursive: true });
+  mkdirSync(join(root, 'ext-skills'));
+  symlinkSync(join(root, 'ext-skills'), join(h, '.claude/skills'));
+  const plan = planEntries({ homeDir: h, clients: [], skills: { approve: ['bootstrap-trust-loop'], retire: ['correction-guard'] } });
+  assert.deepEqual(actions(plan), { 'skill:bootstrap-trust-loop': 'blocked', 'skill:correction-guard': 'blocked' });
+  assert.ok(plan.warnings.some((w) => /bootstrap-trust-loop/.test(w) && /link/.test(w)));
+  assert.ok(plan.warnings.some((w) => /correction-guard/.test(w) && /link/.test(w)));
 });

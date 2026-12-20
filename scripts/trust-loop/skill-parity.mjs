@@ -2,9 +2,10 @@
 // Managed third-party skills must equal their pinned upstream folders (.skill-lock.json skillFolderHash),
 // be unambiguous across skill roots, and route only to skills that are installed.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { classifyRegistrations, scanSkillRoots } from './skill-registry.mjs';
 
 const gitIn = (env, args, cwd) => {
@@ -48,9 +49,10 @@ const main = () => {
   const agents = resolve(process.argv[2] ?? join(home, '.agents'));
   const lockFile = join(agents, '.skill-lock.json');
   if (!existsSync(lockFile)) { console.error(`no ${lockFile}`); return 2; }
-  const report = parityReport({ skillsDir: join(agents, 'skills'), lock: JSON.parse(readFileSync(lockFile, 'utf8')), extraRoots: [join(home, '.claude/skills'), join(home, '.codex/skills')] });
+  const report = parityReport({ skillsDir: join(agents, 'skills'), lock: JSON.parse(readFileSync(lockFile, 'utf8')), extraRoots: [join(home, '.claude/skills'), join(home, '.codex/skills'), join(home, '.gemini/config/skills')] });
   console.log(JSON.stringify(report, null, 2));
   return report.ok ? 0 : 1;
 };
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) process.exitCode = main();
+const invokedDirectly = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
+if (invokedDirectly()) process.exitCode = main();

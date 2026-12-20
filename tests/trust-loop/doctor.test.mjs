@@ -60,3 +60,20 @@ test('G03: doctor passes on a clean fixture and diagnoses broken pointer, comman
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('G03: doctor ignores non-local CLAUDE.md paths such as ~/.claude/CLAUDE.md while flagging repo-local CLAUDE.md', () => {
+  const { root, home, repo } = makeGoodFixture();
+  try {
+    rmSync(join(repo, 'CLAUDE.md'));
+    for (const ref of ['~/.claude/CLAUDE.md', 'docs/CLAUDE.md', '../CLAUDE.md']) {
+      writeFileSync(join(repo, 'AGENTS.md'), `Global settings live in \`${ref}\`.\n`);
+      const res = diagnose({ homeDir: home, repoDir: repo, which: () => true });
+      assert.equal(res.issues.some((i) => i.code === 'broken-pointer'), false, ref);
+    }
+    for (const ref of ['CLAUDE.md', './CLAUDE.md']) {
+      writeFileSync(join(repo, 'AGENTS.md'), `Read ${ref}\n`);
+      const res = diagnose({ homeDir: home, repoDir: repo, which: () => true });
+      assert.equal(res.issues.some((i) => i.code === 'broken-pointer'), true, ref);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

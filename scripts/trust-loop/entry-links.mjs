@@ -42,8 +42,10 @@ const generated = (canon, notes) => {
 // A row may name a reference file (`in`) that must sit beside the canonical source.
 const ownerText = (src, rel) => {
   if (!rel) return src.text;
+  if (!src.text.includes(rel)) return '';
   const dir = dirname(src.source), file = resolve(dir, rel);
-  return file.startsWith(`${dir}/`) && existsSync(file) ? read(file) : '';
+  if (!lst(file)?.isFile()) return '';
+  try { return realpathSync(file).startsWith(`${realpathSync(dir)}/`) ? read(file) : ''; } catch { return ''; }
 };
 
 const classificationProblem = (table, current, src) => {
@@ -102,6 +104,15 @@ const planSkill = (homeDir, name, retire) => {
   return !st ? { ...base, action: 'create-link' } : owned ? { ...base, action: 'ok' } : { ...base, action: 'blocked', reason: `${name} exists and is not owned; left untouched` };
 };
 
+const planSkillEntries = (h, skills) => {
+  const approved = (skills.approve ?? []).filter((n) => !(skills.retire ?? []).includes(n));
+  const retired = skills.retire ?? [];
+  if (redirected(h, '.claude/skills/x')) {
+    return [...approved, ...retired].map((n) => ({ client: `skill:${n}`, path: join(h, '.claude/skills', n), action: 'blocked', reason: 'a parent directory is a link' }));
+  }
+  return [...approved.map((n) => planSkill(h, n, false)), ...retired.map((n) => planSkill(h, n, true))];
+};
+
 export const planEntries = ({ homeDir, codexHome = null, clients = ['codex', 'claude'], skills = { approve: [], retire: [] }, classifications = {} }) => {
   const h = resolve(homeDir), cx = resolve(codexHome ?? join(h, '.codex'));
   const src = checkSource(h);
@@ -112,10 +123,7 @@ export const planEntries = ({ homeDir, codexHome = null, clients = ['codex', 'cl
   };
   const entries = [
     ...clients.map((c) => (specs[c].mode === 'link' ? planLinkEntry(specs[c], src, classifications[c] ?? null) : planImportEntry(specs[c]))),
-    ...(redirected(h, '.claude/skills/x') ? [] : [
-      ...(skills.approve ?? []).filter((n) => !(skills.retire ?? []).includes(n)).map((n) => planSkill(h, n, false)),
-      ...(skills.retire ?? []).map((n) => planSkill(h, n, true)),
-    ]),
+    ...planSkillEntries(h, skills),
   ];
   const shadow = clients.includes('codex') && existsSync(specs.codex.override) && read(specs.codex.override).trim();
   const warnings = [
@@ -127,6 +135,7 @@ export const planEntries = ({ homeDir, codexHome = null, clients = ['codex', 'cl
 
 const replace = (e, stage) => {
   if (e.action === 'remove-link') return rmSync(e.path);
+  mkdirSync(dirname(e.path), { recursive: true });
   if (e.next !== undefined) writeFileSync(stage, e.next, { mode: e.mode, flag: 'wx' }); else symlinkSync(e.linkText, stage);
   return renameSync(stage, e.path);
 };

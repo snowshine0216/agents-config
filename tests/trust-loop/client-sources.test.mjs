@@ -29,8 +29,8 @@ test('clients: a verified link, a single import and a fresh generated entry reso
   writeFileSync(join(h, '.gemini/client-notes.md'), 'gemini only\n');
   applyEntries({ plan: planEntries({ homeDir: h, clients: ['codex', 'claude', 'gemini'] }), backupDir: join(root, 'b') });
   const c = byId(h);
-  assert.deepEqual([c.codex.sourceMode, c.claude.sourceMode, c.antigravity.sourceMode], ['link', 'import', 'generated']);
-  for (const id of ['codex', 'claude', 'antigravity']) {
+  assert.deepEqual([c.codex.sourceMode, c.claude.sourceMode, c.gemini.sourceMode, c.antigravity.sourceMode], ['link', 'import', 'generated', 'generated']);
+  for (const id of ['codex', 'claude', 'gemini', 'antigravity']) {
     assert.equal(c[id].status, 'configured', id);
     assert.equal(c[id].hasAutoRouting, true, id);
     assert.equal(c[id].discovery.status, 'UNPROVEN');
@@ -46,6 +46,8 @@ test('clients: a phrase mentioning AGENTS.md, a wrong link or a stale generated 
   const c = byId(h);
   assert.equal(c.claude.sourceMode, 'none');
   assert.equal(c.codex.sourceMode, 'none');
+  assert.equal(c.gemini.sourceMode, 'stale-generated');
+  assert.notEqual(c.gemini.status, 'configured');
   assert.equal(c.antigravity.sourceMode, 'stale-generated');
   assert.notEqual(c.antigravity.status, 'configured');
 });
@@ -57,6 +59,22 @@ test('doctor: reports shadowing by a nonempty Codex override and a stale generat
   const codes = diagnose({ homeDir: h, which: () => true }).issues.map((i) => i.code);
   assert.ok(codes.includes('shadowed-entry'));
   assert.ok(codes.includes('stale-generated-entry'));
+});
+
+test('clients and doctor: custom codexHome resolves Codex entry and override against codexHome', (t) => {
+  const { root, h } = home(t);
+  const cx = join(root, 'alt-codex');
+  mkdirSync(cx, { recursive: true });
+  writeFileSync(join(cx, 'config.toml'), 'model = "x"\n');
+  applyEntries({ plan: planEntries({ homeDir: h, codexHome: cx, clients: ['codex'] }), backupDir: join(root, 'b') });
+  const c = Object.fromEntries(inspectAllClients({ homeDir: h, codexHome: cx, which: () => true }).map((x) => [x.id, x]));
+  assert.equal(c.codex.entryPath, join(cx, 'AGENTS.md'));
+  assert.equal(c.codex.settingsPreserved, true);
+  assert.equal(c.codex.sourceMode, 'link');
+  assert.equal(c.codex.status, 'configured');
+  writeFileSync(join(cx, 'AGENTS.override.md'), 'custom override\n');
+  const issues = diagnose({ homeDir: h, codexHome: cx, which: () => true }).issues;
+  assert.ok(issues.some((i) => i.code === 'shadowed-entry' && i.resource === join(cx, 'AGENTS.override.md')));
 });
 
 test('discovery: the auto-load probe gives no path hint and needs exactly one shared marker, the right markers, no leakage and a plan-only stop', () => {

@@ -44,7 +44,7 @@ A fresh read-only reviewer (same model family, not the builder's context) review
 - Prompt router: `untrusted-input` requires contract, property and fuzz; no fuzz-for-property fallback; observed failures ("the parser missed a field") route to correction; verify skills are selected only from auto registrations (closes the `benchmark-checklist` / `no-comments` leak).
 - New adapter-driven `plan / run / verify` CLI with exit codes 0/1/2 and the six shared rules.
 - `install.mjs` no longer writes `~/.agents/AGENTS.md`. New `entry-links.mjs` for the link/import cutover.
-- Canonical `AGENTS.md` drafted in this branch (contract merged, pointer removed). `OPERATING-CONTRACT.md` unchanged.
+- Canonical `AGENTS.md` drafted in this branch (contract merged, pointer removed). `OPERATING-CONTRACT.md` became a one-way alias to `AGENTS.md`.
 
 ## Owner-approved changes on 20 December 2026
 

@@ -11,14 +11,14 @@ import { findPolicyCallers } from './policy-callers.mjs';
 
 const issue = (code, resource, problem, remedy) => ({ code, resource, problem, remedy });
 
-const checkGlobal = (homeDir, which, strictAutoRouting = false) => {
+const checkGlobal = (homeDir, which, strictAutoRouting = false, codexHome = null) => {
   const issues = [];
   const contract = join(homeDir, '.agents/OPERATING-CONTRACT.md');
   if (!existsSync(contract) && !existsSync(join(homeDir, '.agents/AGENTS.md'))) {
     issues.push(issue('missing-contract', contract, 'Shared OPERATING-CONTRACT.md is missing', 'Install or restore ~/.agents/OPERATING-CONTRACT.md'));
   }
-  const clients = inspectAllClients({ homeDir, which });
-  const override = join(homeDir, '.codex/AGENTS.override.md');
+  const clients = inspectAllClients({ homeDir, codexHome, which });
+  const override = join(codexHome ? resolve(codexHome) : join(homeDir, '.codex'), 'AGENTS.override.md');
   if (existsSync(override) && readFileSync(override, 'utf8').trim()) {
     issues.push(issue('shadowed-entry', override, 'A nonempty global Codex override replaces the shared entry', 'Review the override by hand; the installer leaves it untouched'));
   }
@@ -40,13 +40,15 @@ const checkGlobal = (homeDir, which, strictAutoRouting = false) => {
   return { issues, clients };
 };
 
+const LOCAL_CLAUDE_REF = /(?:^|[^\w/.~-])(?:\.\/)?CLAUDE\.md(?![\w.-])/m;
+
 const checkRepoPointers = (repoDir) => {
   const issues = [];
   const agents = join(repoDir, 'AGENTS.md');
   const claude = join(repoDir, 'CLAUDE.md');
   if (existsSync(agents)) {
     const txt = readFileSync(agents, 'utf8');
-    if (txt.includes('CLAUDE.md') && !existsSync(claude)) {
+    if (LOCAL_CLAUDE_REF.test(txt) && !existsSync(claude)) {
       issues.push(issue('broken-pointer', agents, 'AGENTS.md points to missing CLAUDE.md', 'Restore CLAUDE.md or fix the pointer in AGENTS.md'));
     }
   }
@@ -149,8 +151,8 @@ const checkPolicyWiring = (repoDir) => {
   return { issues, detected: Boolean(source), enforced: false, staticallyWired: uniqueCallers.length > 0, callers: uniqueCallers, source, runtimeExecution: 'UNPROVEN' };
 };
 
-export const diagnose = ({ homeDir, repoDir = null, which, strictAutoRouting = false } = {}) => {
-  const g = homeDir ? checkGlobal(homeDir, which, strictAutoRouting) : { issues: [], clients: [] };
+export const diagnose = ({ homeDir, codexHome = null, repoDir = null, which, strictAutoRouting = false } = {}) => {
+  const g = homeDir ? checkGlobal(homeDir, which, strictAutoRouting, codexHome) : { issues: [], clients: [] };
   const policy = repoDir ? checkPolicyWiring(repoDir) : { issues: [], detected: false, enforced: false, callers: [], source: null, runtimeExecution: 'UNPROVEN' };
   const repoIssues = repoDir ? [
     ...checkRepoPointers(repoDir),
@@ -165,10 +167,13 @@ export const diagnose = ({ homeDir, repoDir = null, which, strictAutoRouting = f
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const arg = (flag) => { const i = process.argv.indexOf(flag); return i > 0 ? process.argv[i + 1] : null; };
-  const homeDir = arg('--home') ? resolve(arg('--home')) : process.env.HOME;
+  const homeArg = arg('--home');
+  const homeDir = homeArg ? resolve(homeArg) : process.env.HOME;
+  const codexHomeArg = arg('--codex-home');
+  const codexHome = codexHomeArg ? resolve(codexHomeArg) : (homeArg ? null : (process.env.CODEX_HOME ?? null));
   const repoDir = arg('--repo') ? resolve(arg('--repo')) : null;
   const strictAutoRouting = process.argv.includes('--strict-routing');
-  const res = diagnose({ homeDir, repoDir, strictAutoRouting });
+  const res = diagnose({ homeDir, codexHome, repoDir, strictAutoRouting });
   for (const i of res.issues) console.log(`[${i.code}] ${i.resource}: ${i.problem} -> ${i.remedy}`);
   console.log(`doctor: ${res.ok ? 'PASS' : 'FAIL'} (${res.issues.length} issue(s))`);
   process.exit(res.ok ? 0 : 1);
