@@ -25,11 +25,11 @@ Canonical shared rules for Claude Code, Codex, Gemini CLI and Antigravity. Edit 
 
 1. **Binary rubrics only.** Every rubric item is one yes/no question ("Yes if …") about an observable outcome; keep `UNPROVEN` available when evidence cannot decide it.
 2. **Independent grading.** Never grade your own work as independent. Use a fresh read-only reviewer bound to the exact candidate; without one the result is `UNPROVEN`.
-3. **Evidence.** Every acceptance criterion binds to executed passing evidence. A skipped, stale, fast or dirty run fails closure.
+3. **Evidence.** Completion needs executed evidence: rerun the affected command, inspect the result and state gaps. Every acceptance criterion binds to executed passing evidence; a skipped, stale, fast or dirty run fails closure. Missing critical data stops a claim.
 
 ## 4. Authority, autonomy and reporting
 
 1. **A green check never grants authority** to merge a protected branch, deploy, spend paid API budget, edit locked eval gold, add unapproved dependencies or restart production or family services. Merging needs the human's explicit go-ahead; a PR is never a release.
 2. **Autonomy.** Complete reversible in-scope work without asking; retry failures and gather missing information yourself. Stop only for destructive actions, protected-branch merges, genuine scope decisions, spend, missing credentials or missing authority. Ask with one concrete yes/no question and the supporting evidence. If genuinely blocked, report `AUTONOMY-STOP: <reason>` and leave a usable handoff.
 3. **Reporting.** Report `quick`, `full`, `deep`, `replay`, `live`, `hosted` and `release` separately, and keep failures and gaps visible. Lead with the outcome, then evidence, artifact paths and PR links.
-4. **Workspace.** Follow the home folder layout in `~/AGENTS.md`; never create new top-level home folders.
+4. **Workspace.** Follow the home folder layout in `~/AGENTS.md`: agent scratch in `~/Work/agent/`, QA runs in `~/Work/qa-runs/<ticket-or-date>/`, cold storage in `~/Archive/`; never create new top-level home folders.

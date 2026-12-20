@@ -1,13 +1,19 @@
 // Every Codex-entry rule classified as canonical must have a surviving owner in AGENTS.md before Codex links to it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const table = JSON.parse(readFileSync(join(ROOT, 'docs/agents/codex-line-classification.json'), 'utf8'));
+const TABLES = readdirSync(join(ROOT, 'docs/agents')).filter((f) => f.endsWith('-line-classification.json'))
+  .map((f) => ({ f, ...JSON.parse(readFileSync(join(ROOT, 'docs/agents', f), 'utf8')) }));
+const table = { destinations: ['canonical', 'client-local', 'drop'], lines: TABLES.flatMap((t) => t.lines.map((r) => ({ ...r, lines: `${t.f}:${r.lines}` }))) };
 const canonical = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8');
+
+test('fold: there are Codex and Claude classifications', () => {
+  assert.deepEqual(TABLES.map((t) => t.f).sort(), ['claude-line-classification.json', 'codex-line-classification.json']);
+});
 
 test('codex fold: every classified line has a known destination and canonical rows name a marker', () => {
   for (const row of table.lines) {
