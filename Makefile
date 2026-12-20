@@ -5,7 +5,7 @@ UNIT_TESTS := $(filter-out tests/trust-loop/portability.test.mjs,$(wildcard test
 BASE ?= origin/main
 TASK ?= agents-config
 RUN_ID ?= local-$(shell date +%Y%m%d%H%M%S)
-OUT ?= $(shell mktemp -d -t trust-loop-agents)
+OUT ?= $(shell mktemp -d "$${TMPDIR:-/tmp}/trust-loop-agents.XXXXXX")
 # Expand the defaults once so run and verify share them.
 RUN_ID := $(RUN_ID)
 OUT := $(OUT)

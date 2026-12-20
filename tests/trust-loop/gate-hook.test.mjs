@@ -64,3 +64,10 @@ test('make gate defaults give run and verify the same output dir and run id', ()
   assert.equal(outVerify, outRun);
   assert.equal(idVerify, idRun);
 });
+
+test('make gate default output dir uses a portable mktemp template (GNU needs XXXXXX)', () => {
+  const make = readFileSync(join(ROOT, 'Makefile'), 'utf8');
+  const line = make.split('\n').find((l) => /^OUT \?=/.test(l));
+  assert.match(line, /mktemp -d [^\n]*XXXXXX/);
+  assert.doesNotMatch(line, /mktemp -d -t /);
+});
