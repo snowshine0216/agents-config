@@ -42,8 +42,8 @@ test('G08 stage readiness requires exact identity full clean manifests and all d
 });
 test('G09 interrupted writes rollback and durable prepared manifests support repeated recovery',t=>{
  const root=mkdtempSync(join(tmpdir(),'trust-recovery-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
- const home=join(root,'home'),backup=join(root,'backup');mkdirSync(join(home,'.agents'),{recursive:true});
- const file=join(home,'.agents/AGENTS.md');writeFileSync(file,'original');chmodSync(file,0o640);
+ const home=join(root,'home'),backup=join(root,'backup');mkdirSync(join(home,'.claude'),{recursive:true});
+ const file=join(home,'.claude/CLAUDE.md');writeFileSync(file,'original');chmodSync(file,0o640);
  assert.throws(()=>installGlobal({homeDir:home,backupDir:backup,afterWrite:()=>{assert.equal(JSON.parse(readFileSync(join(backup,'manifest.json'),'utf8')).state,'prepared');throw Error('interrupted');}}),/interrupted/);
  assert.equal(readFileSync(file,'utf8'),'original');assert.equal(statSync(file).mode & 0o777,0o640);
  assert.equal(existsSync(join(home,'.codex/AGENTS.md')),false);
@@ -53,9 +53,9 @@ test('G09 interrupted writes rollback and durable prepared manifests support rep
 
 test('G09 process death leaves prepared recovery metadata before mutations',t=>{
  const root=mkdtempSync(join(tmpdir(),'trust-process-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
- const home=join(root,'home'),backup=join(root,'backup');mkdirSync(join(home,'.agents'),{recursive:true});writeFileSync(join(home,'.agents/AGENTS.md'),'original');
+ const home=join(root,'home'),backup=join(root,'backup');mkdirSync(join(home,'.claude'),{recursive:true});writeFileSync(join(home,'.claude/CLAUDE.md'),'original');
  const script=`import {installGlobal} from ${JSON.stringify(new URL('../../scripts/trust-loop/install.mjs',import.meta.url).href)};installGlobal({homeDir:${JSON.stringify(home)},backupDir:${JSON.stringify(backup)},afterWrite:()=>process.exit(23)});`;
  const child=spawnSync(process.execPath,['--input-type=module','-e',script]);assert.equal(child.status,23);
  assert.equal(JSON.parse(readFileSync(join(backup,'manifest.json'),'utf8')).state,'prepared');
- restoreBackup(backup);assert.equal(readFileSync(join(home,'.agents/AGENTS.md'),'utf8'),'original');
+ restoreBackup(backup);assert.equal(readFileSync(join(home,'.claude/CLAUDE.md'),'utf8'),'original');
 });

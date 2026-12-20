@@ -36,7 +36,6 @@ const preflight = (home, rel, file = true) => {
 export const installGlobal = ({ homeDir, backupDir, dryRun = false, afterWrite = () => {} }) => {
   const absHome = resolve(homeDir);
   const targets = [
-    { rel: '.agents/AGENTS.md', opts: {} },
     { rel: '.claude/CLAUDE.md', opts: { block: CLAUDE_BLOCK } },
     { rel: '.codex/AGENTS.md', opts: { replaceMatt: true } },
     { rel: '.gemini/GEMINI.md', opts: {} },

@@ -37,6 +37,8 @@ test('G09 / Checkpoint 4a: install updates pointers safely, passes doctor, is id
     assert.match(claudeAfter, /Keep personal prefs/);
     assert.match(claudeAfter, /^@~\/\.agents\/OPERATING-CONTRACT\.md$/m);
     assert.doesNotMatch(readFileSync(join(home, '.codex/AGENTS.md'), 'utf8'), /model-routing\.md/);
+    assert.equal(readFileSync(join(home, '.agents/AGENTS.md'), 'utf8'), origAgents, 'the canonical source is never written by the installer');
+    assert.equal(applied.changes.includes('.agents/AGENTS.md'), false);
     assert.equal(diagnose({ homeDir: home, which: () => true }).ok, true);
 
     // Idempotent second run
