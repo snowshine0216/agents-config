@@ -14,7 +14,9 @@ const defaultWhich = (bin) => spawnSync('which', [bin], { encoding: 'utf8' }).st
 const readText = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : null);
 
 const GENERATED = /^<!-- trust-loop:generated source-sha256=(\w+) notes-sha256=\w+ body-sha256=(\w+) -->\n/;
-const RESOLVED = ['link', 'import', 'generated'];
+const RESOLVED = ['link', 'import', 'generated', 'pointer'];
+// The exact managed block install.mjs writes into a regular entry; a loose phrase never counts.
+export const POINTER_BLOCK = '<!-- operating-contract:start -->\nShared rules: read `~/.agents/AGENTS.md` at session start and follow it; stricter project rules win. Client-specific settings remain active.\n<!-- operating-contract:end -->';
 
 // How the entry reaches ~/.agents/AGENTS.md, decided from file type, link text and digests rather than phrases.
 export const resolvedSource = (client, homeDir) => {
@@ -31,7 +33,8 @@ export const resolvedSource = (client, homeDir) => {
   if (gen && digest(text.slice(gen[0].length)) !== gen[2]) return 'edited-generated';
   if (gen) return gen[1] === digest(readFileSync(source)) ? 'generated' : 'stale-generated';
   const imports = text.split('\n').filter((l) => l.trim() === '@~/.agents/AGENTS.md').length;
-  return client.id === 'claude' && imports === 1 ? 'import' : 'none';
+  if (client.id === 'claude' && imports === 1) return 'import';
+  return client.id !== 'claude' && text.split(POINTER_BLOCK).length === 2 ? 'pointer' : 'none';
 };
 
 export const inspectClient = (client, { homeDir, which = defaultWhich }) => {

@@ -145,7 +145,7 @@ test('G1/G4: installer writes auto-routing blocks, never links retired skills, p
   mkdirSync(join(home, '.claude/skills'), { recursive: true });
   mkdirSync(join(home, '.codex'), { recursive: true });
   mkdirSync(join(home, '.gemini'), { recursive: true });
-  writeFileSync(join(home, '.agents/OPERATING-CONTRACT.md'), '# Contract\n');
+  writeFileSync(join(home, '.agents/AGENTS.md'), '# Shared\nRoute through `using-agent-skills` without waiting for the user to name them. Reassess when scope changes. Plan before substantive edits.\n');
   writeFileSync(join(home, '.claude/CLAUDE.md'), '# Snow prefs\n');
   writeFileSync(join(home, '.codex/AGENTS.md'), '# Codex custom rules\n');
 

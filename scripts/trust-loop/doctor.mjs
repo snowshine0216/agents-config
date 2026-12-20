@@ -30,9 +30,9 @@ const checkGlobal = (homeDir, which, strictAutoRouting = false) => {
       issues.push(issue('broken-pointer', c.entryPath, `References missing ${ref}`, `Remove or update the broken reference to ${ref} in ${c.entryPath}`));
     }
     if (c.binaryAvailable && !c.entryExists) {
-      issues.push(issue('missing-client-entry', c.entryPath, `${c.id} CLI is installed but ${c.entryPath} is missing`, `Create thin pointer ${c.entryPath} referencing ~/.agents/OPERATING-CONTRACT.md`));
+      issues.push(issue('missing-client-entry', c.entryPath, `${c.id} CLI is installed but ${c.entryPath} is missing`, `Run node ~/.agents/scripts/trust-loop/entry-links.mjs --apply to link ${c.entryPath} to ~/.agents/AGENTS.md`));
     } else if (c.entryExists && !c.pointsToContract) {
-      issues.push(issue('missing-contract-pointer', c.entryPath, `${c.entryPath} does not reference OPERATING-CONTRACT.md`, `Add a pointer to ~/.agents/OPERATING-CONTRACT.md in ${c.entryPath} while preserving client-specific settings`));
+      issues.push(issue('missing-contract-pointer', c.entryPath, `${c.entryPath} does not load the shared ~/.agents/AGENTS.md`, `Run node ~/.agents/scripts/trust-loop/entry-links.mjs --apply (link, import or generated entry) while preserving client-specific settings`));
     } else if (strictAutoRouting && c.binaryAvailable && !c.hasAutoRouting) {
       issues.push(issue('missing-auto-routing', c.entryPath, `${c.entryPath} lacks automatic intake routing block`, `Run node ~/.agents/scripts/trust-loop/install.mjs --apply`));
     }

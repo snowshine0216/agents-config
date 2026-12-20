@@ -1,12 +1,13 @@
 // Idempotent, backup-first client entry-point installer & rollback helper (G09, G1/G4).
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, lstatSync, rmSync, renameSync, chmodSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, lstatSync, realpathSync, rmSync, renameSync, chmodSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
+import { POINTER_BLOCK } from './clients.mjs';
 
 const MARK_START = '<!-- operating-contract:start -->';
 const MARK_END = '<!-- operating-contract:end -->';
-const AUTO_ROUTE = 'At task intake, route through `using-agent-skills` and the shared operating contract. Select relevant skills and checks without waiting for the user to name them. Reassess when scope changes, a correction arrives or the diff introduces new risks. Run authorized checks as work proceeds and before claiming completion. Respect planning-only requests, explicit skill restrictions and stricter project permissions. Report missing evidence.';
-const BLOCK = `${MARK_START}\nShared workflow contract: read \`~/.agents/OPERATING-CONTRACT.md\` (plan-first, binary scoring, two-speed checks, independent read-only grading, strictest-rule-wins permissions). Client-specific settings remain active.\n${AUTO_ROUTE}\n${MARK_END}`;
-const CLAUDE_BLOCK = `${MARK_START}\nShared workflow contract (auto-imported; client-specific settings above remain active):\n@~/.agents/OPERATING-CONTRACT.md\n${AUTO_ROUTE}\n${MARK_END}`;
+// Fallback blocks for regular-file entries; entry-links.mjs is the preferred link/import installer and writes the same Claude block.
+const BLOCK = POINTER_BLOCK;
+const CLAUDE_BLOCK = `${MARK_START}\n@~/.agents/AGENTS.md\n${MARK_END}`;
 const MATT_RE = /<!-- matt-model-routing:start -->[\s\S]*?<!-- matt-model-routing:end -->\n?/;
 
 const upsertBlock = (existing, { replaceMatt = false, prepend = false, block = BLOCK } = {}) => {
@@ -24,7 +25,12 @@ const atomicWrite = (dest, text, mode = 0o600) => {
   try { writeFileSync(tmp, text, { flag: 'wx', mode }); chmodSync(tmp,mode); renameSync(tmp, dest); }
   finally { if(present(tmp)) rmSync(tmp); }
 };
+// An entry that already links to the canonical AGENTS.md is installed; leave it alone.
+const linksToCanonical = (home, rel) => {
+  try { return lstatSync(join(home, rel)).isSymbolicLink() && realpathSync(join(home, rel)) === realpathSync(join(home, '.agents/AGENTS.md')); } catch { return false; }
+};
 const preflight = (home, rel, file = true) => {
+  if (file && linksToCanonical(home, rel)) return;
   const parts = rel.split('/');
   for(let i=1;i<=parts.length;i++) {
     const p=join(home,...parts.slice(0,i));
@@ -40,7 +46,7 @@ export const installGlobal = ({ homeDir, backupDir, dryRun = false, afterWrite =
     { rel: '.codex/AGENTS.md', opts: { replaceMatt: true } },
     { rel: '.gemini/GEMINI.md', opts: {} },
   ];
-  const plan = targets.map(t => {
+  const plan = targets.filter(t => !linksToCanonical(absHome, t.rel)).map(t => {
     preflight(absHome,t.rel);
     const path=join(absHome,t.rel), prev=present(path)?readFileSync(path,'utf8'):null;
     return {...t,path,prev,next:upsertBlock(prev,t.opts),mode:prev===null?0o600:lstatSync(path).mode & 0o777};
