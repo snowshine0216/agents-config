@@ -9,8 +9,7 @@ import { digest } from './evidence.mjs';
 import { CLI_VERSION, cliDigestAt } from './trust-loop.mjs';
 
 export const BUNDLE_PATHS = Object.freeze([
-  'AGENTS.md', 'scripts/trust-loop', 'tests/trust-loop',
-  'skills/correct/SKILL.md', 'skills/create-verification-skill/SKILL.md', 'skills/maintain-verification-skill/SKILL.md',
+  'AGENTS.md', 'OPERATING-CONTRACT.md', 'Makefile', '.trust-loop', '.githooks', 'scripts/trust-loop', 'tests/trust-loop',
 ]);
 export const SCHEMAS = Object.freeze({ adapter: 'trust-loop/adapter-v1', plan: 'trust-loop/plan-v1', run: 'trust-loop/run-v1', verdict: 'trust-loop/verdict-v1', check: 'trust-loop/check-v1' });
 
@@ -39,7 +38,7 @@ export const pinRevision = ({ repo, rev = 'HEAD', out }) => {
       revision, schemas: SCHEMAS, node: process.version,
       cli: { version: CLI_VERSION, digest: cliDigestAt(join(src, 'scripts/trust-loop')) },
       bundle: { file: bundle.split('/').pop(), sha256: digest(readFileSync(bundle)), paths: BUNDLE_PATHS },
-      cleanRerun: { personalHome: false, status: res.status, tests: count('tests'), pass: count('pass'), fail: count('fail') },
+      cleanRerun: { personalHome: false, status: res.status, tests: count('tests'), pass: count('pass'), fail: count('fail'), skipped: count('skipped') },
       fixtures: existsSync(report) ? JSON.parse(readFileSync(report, 'utf8')) : null,
     };
     writeFileSync(join(out, 'PIN.json'), `${JSON.stringify(pin, null, 2)}\n`);

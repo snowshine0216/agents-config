@@ -13,7 +13,7 @@ unit:
 	$(NODE) $(TL)/node-check.mjs unit $(UNIT_TESTS)
 
 static:
-	$(NODE) $(TL)/static-check.mjs scripts tests skills .trust-loop .skill-lock.json
+	$(NODE) $(TL)/static-check.mjs $$(git ls-files 'scripts/*' 'tests/*' 'skills/*' '.trust-loop/*' .skill-lock.json)
 
 integration:
 	$(NODE) $(TL)/node-check.mjs integration tests/trust-loop/portability.test.mjs

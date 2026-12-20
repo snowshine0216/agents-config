@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { discoverRunners, findProjectVerifySkills, checkMapParity } from '../../scripts/trust-loop/verify-map.mjs';
@@ -29,9 +29,13 @@ test('G04: discovers native runners, scans both skill locations and flags missin
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('G04: create and maintain verification skills document native runners and dual skill discovery', () => {
-  const c = readFileSync(new URL('../../skills/create-verification-skill/SKILL.md', import.meta.url), 'utf8');
-  const m = readFileSync(new URL('../../skills/maintain-verification-skill/SKILL.md', import.meta.url), 'utf8');
+// Pstack skills are third-party and untracked; a clean clone skips this check visibly instead of failing.
+const PSTACK = ['create-verification-skill', 'maintain-verification-skill'].map((s) => new URL(`../../skills/${s}/SKILL.md`, import.meta.url));
+const pstackMissing = PSTACK.some((u) => !existsSync(u)) && 'third-party pstack skills are not installed in this checkout';
+
+test('G04: create and maintain verification skills document native runners and dual skill discovery', { skip: pstackMissing }, () => {
+  const c = readFileSync(PSTACK[0], 'utf8');
+  const m = readFileSync(PSTACK[1], 'utf8');
   assert.match(c, /check:fast/);
   assert.match(c, /\.agents\/skills\/verify-/);
   assert.match(m, /\.agents\/skills\/verify-/);

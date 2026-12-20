@@ -51,3 +51,8 @@ test('reinstall never resurrects retired skill links and retirement removes only
   for (const n of ['correction-guard', 'correct']) assert.throws(() => lstatSync(join(home, '.claude/skills', n)), /ENOENT/);
   assert.equal(existsSync(join(home, '.agents/skills/correction-guard')), true, 'skill sources are archived separately, not by the link installer');
 });
+
+test('retirement: the pinned bundle ships no skill files, so untracked third-party skills never break a pin', async () => {
+  const { BUNDLE_PATHS } = await import('../../scripts/trust-loop/bundle.mjs');
+  assert.deepEqual(BUNDLE_PATHS.filter((p) => p.startsWith('skills/')), []);
+});
