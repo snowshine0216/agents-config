@@ -6,7 +6,7 @@ this file and `.skill-lock.json` record where to reinstall them from. Git histor
 
 | Skills | Source | Reinstall |
 |---|---|---|
-| 25 Addy skills (api-and-interface-design … using-agent-skills) | addyosmani/agent-skills (commits in `.skill-lock.json`) | `npx skills add addyosmani/agent-skills` |
+| 26 Addy skills (accessibility-engineering … using-agent-skills; accessibility-engineering added 2026-12-20 at 6d9652e) | addyosmani/agent-skills (commits in `.skill-lock.json`) | `npx skills add addyosmani/agent-skills` |
 | find-skills | vercel-labs/skills (`.skill-lock.json`) | `npx skills add vercel-labs/skills` |
 | create-verification-skill, maintain-verification-skill, benchmark-checklist, no-comments | Pstack (`SOURCE.md` in each skill, at 9fa04c9) | copy from the Pstack repo at the recorded commit |
 | clean-code | ClawForge | upstream repo |

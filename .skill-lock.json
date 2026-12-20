@@ -20,6 +20,16 @@
     "claude-code"
   ],
   "skills": {
+    "accessibility-engineering": {
+      "commit": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
+      "installedAt": "2026-12-20T12:33:15.011Z",
+      "skillFolderHash": "6f11b889e66d5d7a680bf4d832990a57c1b2b200",
+      "skillPath": "skills/accessibility-engineering/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/addyosmani/agent-skills.git",
+      "updatedAt": "2026-12-20T12:33:15.011Z"
+    },
     "api-and-interface-design": {
       "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
       "installedAt": "2026-11-14T02:13:03.327Z",
