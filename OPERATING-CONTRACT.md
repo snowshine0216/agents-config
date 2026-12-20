@@ -1,35 +1,35 @@
-# Global Operating Contract — Agent Verification & Trust Loop
+# Shared agent instructions
 
-Canonical shared workflow across Claude Code, Codex, and Antigravity. Client entry points (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`) stay thin and point here while preserving client-specific settings. **Stricter project rules always win over permissive global or client defaults.**
+Canonical shared rules for Claude Code, Codex, Gemini CLI and Antigravity. Edit this file directly; client entries link to it or import it once, and client-only settings stay in each client's own configuration. Repositories own their domain rules and commands. **Stricter project rules always win over these defaults.** Choose the tools and Git approach that fit the task; the safeguards below are not optional.
+
+**Read on demand** (not loaded automatically; open the file when its trigger applies):
+- `~/.agents/docs/closure.md`: read before planning substantive work, choosing which tests to write, handling a correction, grading or claiming completion. It holds the seven-stage policy, test-coverage rules, the correction ladder and evidence rules.
+- `~/.agents/docs/engineering.md`: read before writing or reviewing code, building UI, delegating, releasing, recording knowledge, looking up current library docs or auditing repeated regressions.
 
 ## 1. Before changing behavior
 
-1. **Automatic intake routing.** At task intake, route through `using-agent-skills` and these rules without waiting for the user to name a skill, test strategy, or command. Reassess when scope changes, a user correction arrives, or the diff introduces new risks. Respect plan-only requests, explicit-only skill restrictions (skills registered as manual or disabled; see `scripts/trust-loop/skill-registry.mjs`; `bootstrap-trust-loop`, `correction-guard` and `correct` are retired), and stricter project rules.
-2. **Discover first.** Read the repository's `CLAUDE.md` / `AGENTS.md`, `FACTS.md`, active spec (`docs/`), task list (`tasks/`), verification map, correction ledger, and executable checks. If verification setup is missing, run `node ~/.agents/scripts/trust-loop/bootstrap.mjs --repo . --dry-run` and `node ~/.agents/scripts/trust-loop/doctor.mjs --repo .` first; write records only on an explicit setup request and never duplicate existing QA records. Flag missing or conflicting instructions; never silently weaken a rule.
-3. **Plan & declare stage policy before substantive edits.** Establish scope, acceptance criteria, evidence types, test seams, and explicit decisions (`required`, `optional`, `excluded`, `pending-authority`) for all seven stages (`quick`, `full`, `deep`, `replay`, `live`, `hosted`, `release`) before writing code. Derive minimum required coverage from scope and changed paths (`scripts/trust-loop/routing.mjs`, or `scripts/trust-loop/trust-loop.mjs plan` where a project adapter exists): property tests for variable input or transforms, a contract test plus separate property and fuzz checks for untrusted input, bounded models for consequential state transitions/retries/concurrency, targeted mutations for critical invariants, offline replay for external integrations, and real browser tests for UI changes. Reuse accepted decisions; resolve reversible in-scope details locally and ask only for genuine ambiguity or reserved authority.
-4. **Own your checkout.** Work on a non-protected branch or owned worktree — never commit directly to `main`, `master`, or `m2021`. Serialize shared Git/integration operations.
+1. **Intake.** At task intake, route through `using-agent-skills` and these rules without waiting for the user to name a skill, test or command. Reassess when scope changes, a correction arrives or the diff adds risk. Respect plan-only requests, skills registered as manual or disabled (`bootstrap-trust-loop`, `correction-guard` and `correct` are retired) and stricter project rules.
+2. **Discover first.** Read the repository's `CLAUDE.md` / `AGENTS.md`, `FACTS.md`, active spec, task list, verification map, correction ledger and executable checks. If verification setup is missing, run `node ~/.agents/scripts/trust-loop/bootstrap.mjs --repo . --dry-run` and `doctor.mjs --repo .`; write records only on an explicit setup request. Flag missing or conflicting instructions; never silently weaken a rule.
+3. **Plan before substantive edits.** Establish scope, acceptance criteria, evidence and test seams, and declare the stage policy from `docs/closure.md`. Reuse accepted decisions; decide reversible in-scope details yourself.
+4. **Own your checkout.** Work on a non-protected branch or owned worktree; never commit directly to `main`, `master`, or `m2021`.
 
 ## 2. During implementation
 
-1. **Red → green → verify.** Reproduce defects or write a failing check first, verify the intended failure reason, implement the minimal repair, and confirm both the repair and passing controls.
-2. **Fix corrections at the highest effective layer.** Route every operator correction through:
-   `architecture / domain boundary` → `types / checked constructors` → `static / AST / lint check` → `integration / journey / property / mutation test` → `bounded model / runtime assertion` → `prose rule (judgment calls only)`.
-   A prose-only update never closes an executable defect. Use `debugging-and-error-recovery` with `test-driven-development`; where the project has an adapter, record the correction so `correction.proof` binds its ledger row to a failing-first run at the original revision and a passing control.
-3. **Two-speed feedback.** Use `check:fast` during focused iteration (fast, non-closing). Closure always requires full deterministic verification (`verify`) on a clean committed tree, including mutation/self-tests and mapped journeys where defined. **Blocking gate:** where the repository has `.trust-loop/adapter.json`, closure also requires `node ~/.agents/scripts/trust-loop/trust-loop.mjs run` then `verify` against the reviewed base to exit 0; exit 1 (`FAIL`) or 2 (`UNPROVEN`) blocks completion, and its printed `next` command is the repair path.
-4. **Stay isolated by default.** Use temporary data directories, fixed clocks/seeds, and offline replay. Never fetch credentials from another checkout. Never commit secrets, personal data, private photos/audio, or unredacted traces.
+1. **Red → green → verify.** Write or reproduce a failing check first, confirm it fails for the intended reason, make the minimal repair, then confirm the repair and the passing controls.
+2. **Corrections.** Fix at the highest effective layer (architecture, types, static check, test, runtime assertion, then prose). A prose-only update never closes an executable defect.
+3. **Two-speed feedback.** `check:fast` is for iteration only. Closure needs full verification on a clean committed tree. **Blocking gate:** where the repository has `.trust-loop/adapter.json`, closure also requires `node ~/.agents/scripts/trust-loop/trust-loop.mjs run` then `verify` against the reviewed base to exit 0; exit 1 (`FAIL`) or 2 (`UNPROVEN`) blocks completion, and its printed `next` command is the repair path.
+4. **Isolation and secrets.** Prefer temporary data, fixed seeds and offline replay. Never commit secrets, personal data or unredacted traces. Pasted credentials go only in gitignored `.env` files with `.env.example` placeholders. Never pass webhook URLs or tokens as CLI positional arguments.
+5. **Code limits.** Pure functions with I/O at the edges; modules < 200 lines, functions < 20 lines, nesting ≤ 3 (hard limits).
 
-## 3. Binary evaluation & independent grading
+## 3. Evaluation and grading
 
-1. **Binary rubrics only.** Every rubric item for an LLM judge or human review is one specific yes/no question ("Yes if …") about an observable outcome. No 1–5 or fuzzy scales. Keep `UNPROVEN` available whenever evidence cannot establish the answer.
-2. **Fresh read-only grading.** Where independent grading is required, dispatch an approved fresh-context read-only reviewer bound to the exact task, candidate commit, and run artifacts. Never grade your own work as independent. A missing or unavailable reviewer yields `UNPROVEN` — never silently fall back to self-review, a less restricted client, or an unapproved paid service.
-3. **Complete criterion coverage.** Every registered acceptance criterion and correction check must bind to executed passing evidence. Omitting a criterion, skipping a cited test, or supplying a stale/fast/dirty run fails closure even if every supplied row says `MET`.
+1. **Binary rubrics only.** Every rubric item is one yes/no question ("Yes if …") about an observable outcome; keep `UNPROVEN` available when evidence cannot decide it.
+2. **Independent grading.** Never grade your own work as independent. Use a fresh read-only reviewer bound to the exact candidate; without one the result is `UNPROVEN`.
+3. **Evidence.** Every acceptance criterion binds to executed passing evidence. A skipped, stale, fast or dirty run fails closure.
 
-## 4. Reporting & owner authority
+## 4. Authority, autonomy and reporting
 
-1. **Separate verification stages.** Report `quick`, `full`, `deep` (fuzz/mutation/model), `replay`, `live`, `hosted`, and `release` statuses distinctly. Preserve failed retry attempts and unresolved gaps visibly.
-2. **Strictest permission wins.** A green check never grants authority to merge a protected branch, approve a deployment environment, spend paid API budget, edit locked eval gold, add unapproved dependencies, or restart production/family services.
-3. **Batch owner decisions.** Keep routine test execution, repair, evidence collection, and coverage upkeep autonomous. Ask the owner only for genuine product ambiguity or reserved actions, with one concrete yes/no question and supporting evidence.
-
-## 5. Shared tooling evidence boundary
-
-The portable tools in `scripts/trust-loop/` validate explicit expected criterion/check sets, exact candidate/run identity, stage, and hashed artifact files. Expectations come from accepted project policy, not the submitted results. See `scripts/trust-loop/README.md` for the caller API and offline matrix validator. A summary without a bound full manifest is UNPROVEN. Static client configuration is not runtime discovery; preserve that distinction and retain actual client transcripts for independent assessment. Local unsigned receipts do not authenticate their producer. No tool flag grants spending or release authority.
+1. **A green check never grants authority** to merge a protected branch, deploy, spend paid API budget, edit locked eval gold, add unapproved dependencies or restart production or family services. Merging needs the human's explicit go-ahead; a PR is never a release.
+2. **Autonomy.** Complete reversible in-scope work without asking; retry failures and gather missing information yourself. Stop only for destructive actions, protected-branch merges, genuine scope decisions, spend, missing credentials or missing authority. Ask with one concrete yes/no question and the supporting evidence. If genuinely blocked, report `AUTONOMY-STOP: <reason>` and leave a usable handoff.
+3. **Reporting.** Report `quick`, `full`, `deep`, `replay`, `live`, `hosted` and `release` separately, and keep failures and gaps visible. Lead with the outcome, then evidence, artifact paths and PR links.
+4. **Workspace.** Follow the home folder layout in `~/AGENTS.md`; never create new top-level home folders.

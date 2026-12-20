@@ -39,10 +39,17 @@ const generated = (canon, notes) => {
 };
 
 // A reviewed line classification may stand in for exact-text matching, only for the exact bytes it reviewed.
-const classificationProblem = (table, current, canonText) => {
+// A row may name a reference file (`in`) that must sit beside the canonical source.
+const ownerText = (src, rel) => {
+  if (!rel) return src.text;
+  const dir = dirname(src.source), file = resolve(dir, rel);
+  return file.startsWith(`${dir}/`) && existsSync(file) ? read(file) : '';
+};
+
+const classificationProblem = (table, current, src) => {
   if (!table) return 'unique lines need a verified destination (canonical or client notes)';
   if (table.sourceSha256 !== digest(current)) return 'line classification is stale: the entry changed after review';
-  const unmet = (table.lines ?? []).filter((r) => r.to === 'canonical' && !(r.marker && canonText.includes(r.marker)));
+  const unmet = (table.lines ?? []).filter((r) => r.to === 'canonical' && !(r.marker && ownerText(src, r.in).includes(r.marker)));
   return unmet.length ? `classified rules missing from canonical: ${unmet.map((r) => r.marker ?? r.lines).join(', ')}` : null;
 };
 
@@ -67,7 +74,7 @@ const planLinkEntry = (spec, src, table = null) => {
   }
   const known = new Set([...lines(src.text), ...lines(notes ?? '')]);
   const uniqueLines = current ? lines(MANAGED.reduce((t, re) => t.replace(re, ''), current)).filter((l) => !known.has(l)) : [];
-  const problem = uniqueLines.length ? classificationProblem(table, current, src.text) : null;
+  const problem = uniqueLines.length ? classificationProblem(table, current, src) : null;
   if (problem) return { ...base, action: 'blocked', reason: problem, uniqueLines };
   const reviewed = uniqueLines.length ? { classifiedBy: table.sourceSha256 } : {};
   if (notes !== null) return { ...base, ...reviewed, action: 'generate', next: generated(src.text, notes), mode: st ? st.mode & 0o777 : 0o600 };

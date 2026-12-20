@@ -16,9 +16,12 @@ test('codex fold: every classified line has a known destination and canonical ro
   }
 });
 
-test('codex fold: each canonical rule survives in AGENTS.md', () => {
-  const missing = table.lines.filter((r) => r.to === 'canonical' && !canonical.includes(r.marker)).map((r) => `${r.lines} ${r.rule}`);
+const owner = (r) => (r.in ? readFileSync(join(ROOT, r.in), 'utf8') : canonical);
+
+test('codex fold: each canonical rule survives in AGENTS.md or a reference file AGENTS.md tells agents to read', () => {
+  const missing = table.lines.filter((r) => r.to === 'canonical' && !owner(r).includes(r.marker)).map((r) => `${r.lines} ${r.rule}`);
   assert.deepEqual(missing, []);
+  for (const r of table.lines.filter((x) => x.in)) assert.ok(canonical.includes(`~/.agents/${r.in}`), `AGENTS.md never references ${r.in}`);
 });
 
 test('codex fold: dropped rules stay dropped (no stale qa skill, no Matt route)', () => {

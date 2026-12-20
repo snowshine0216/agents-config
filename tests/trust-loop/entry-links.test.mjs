@@ -170,3 +170,16 @@ test('entries: a reviewed line classification bound to the exact entry bytes unb
   assert.equal(stale.action, 'blocked');
   assert.match(stale.reason, /stale/);
 });
+
+test('entries: a classified rule may live in a reference file next to the canonical source, never outside it', async (t) => {
+  const { digest } = await import('../../scripts/trust-loop/evidence.mjs');
+  const { h } = home(t);
+  const codex = join(h, '.codex/AGENTS.md');
+  writeFileSync(codex, 'Plan before substantive edits.\n- Save evidence under output/x.\n');
+  mkdirSync(join(h, '.agents/docs'), { recursive: true });
+  writeFileSync(join(h, '.agents/docs/engineering.md'), 'Evidence goes to output/x.\n');
+  const row = (over) => ({ sourceSha256: digest(readFileSync(codex)), lines: [{ lines: '2', to: 'canonical', marker: 'output/x', ...over }] });
+  assert.equal(planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: row({ in: 'docs/engineering.md' }) } }).entries[0].action, 'replace-with-link');
+  assert.equal(planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: row({}) } }).entries[0].action, 'blocked');
+  assert.equal(planEntries({ homeDir: h, clients: ['codex'], classifications: { codex: row({ in: '../.codex/AGENTS.md' }) } }).entries[0].action, 'blocked');
+});

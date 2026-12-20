@@ -22,7 +22,8 @@
       "lines": "10-15",
       "rule": "frontend structure and Playwright evidence",
       "to": "canonical",
-      "marker": "output/playwright/"
+      "marker": "output/playwright/",
+      "in": "docs/engineering.md"
     },
     {
       "lines": "16",
@@ -33,19 +34,22 @@
       "lines": "17-19",
       "rule": "scope, routing, Agent Skills set; Matt route sentence dropped",
       "to": "canonical",
-      "marker": "routed by `using-agent-skills`"
+      "marker": "routed by `using-agent-skills`",
+      "in": "docs/engineering.md"
     },
     {
       "lines": "20-21",
       "rule": "checkout ownership and owned worktrees",
       "to": "canonical",
-      "marker": "each worker writes only its registered checkout"
+      "marker": "each worker writes only its registered checkout",
+      "in": "docs/engineering.md"
     },
     {
       "lines": "22-24",
       "rule": "implement and verify",
       "to": "canonical",
-      "marker": "incremental-implementation"
+      "marker": "incremental-implementation",
+      "in": "docs/engineering.md"
     },
     {
       "lines": "25-26",
@@ -63,13 +67,15 @@
       "lines": "30",
       "rule": "delegation under registered ownership",
       "to": "canonical",
-      "marker": "Delegate bounded workers"
+      "marker": "Delegate bounded workers",
+      "in": "docs/engineering.md"
     },
     {
       "lines": "31",
       "rule": "resumable state on disk",
       "to": "canonical",
-      "marker": "HANDOFF.md"
+      "marker": "HANDOFF.md",
+      "in": "docs/engineering.md"
     },
     {
       "lines": "32",
@@ -81,7 +87,8 @@
       "lines": "33",
       "rule": "knowledge capture",
       "to": "canonical",
-      "marker": "drafts/inbox.md"
+      "marker": "drafts/inbox.md",
+      "in": "docs/engineering.md"
     },
     {
       "lines": "34",
@@ -93,7 +100,8 @@
       "lines": "35",
       "rule": "reference docs and templates",
       "to": "canonical",
-      "marker": "~/.agents/templates/"
+      "marker": "~/.agents/templates/",
+      "in": "docs/engineering.md"
     },
     {
       "lines": "36",
@@ -105,7 +113,8 @@
       "lines": "37-51",
       "rule": "Context7 how-to (duplicates the find-docs skill)",
       "to": "canonical",
-      "marker": "`find-docs`"
+      "marker": "`find-docs`",
+      "in": "docs/engineering.md"
     },
     {
       "lines": "52-63",
