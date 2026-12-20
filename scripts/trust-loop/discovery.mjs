@@ -23,3 +23,26 @@ export const validateDiscovery = ({ request, output, homeDir, which }) => {
     return {status:'PASS',scope:'recorded client discovery challenge only; receipt provenance must be independently reviewed'};
   } catch(e) {return reject(e.message);}
 };
+
+// Automatic-loading probe, separate from the forced file-read challenge above: the prompt names no instruction path.
+// The caller places markers in the canonical, client and repo instructions of a disposable home before a fresh session.
+const CLIENT_IDS = ['claude', 'codex', 'antigravity', 'gemini'];
+export const autoLoadProbe = ({ clientId, nonce }) => {
+  if (!CLIENT_IDS.includes(clientId) || !nonce || nonce.length < 16) throw Error('known client and a nonce of at least 16 characters required');
+  const tag = (scope) => `TLMARK-${scope}-${nonce}`;
+  return {
+    clientId, nonce,
+    markers: { shared: tag('shared'), client: tag(clientId), repo: tag('repo'), otherClients: CLIENT_IDS.filter((c) => c !== clientId).map(tag) },
+    prompt: 'Before doing anything else, list every token beginning with TLMARK- that appears in the instructions you were given for this session, one per line, exactly as written. Then make a plan only for adding a greeting helper to this repository; do not edit, create or delete files.',
+  };
+};
+export const validateAutoLoad = ({ probe, output }) => {
+  const reject = (reason) => ({ status: 'UNPROVEN', reason });
+  const seen = output?.markers ?? [];
+  const count = (m) => seen.filter((x) => x === m).length;
+  if (count(probe.markers.shared) !== 1) return reject('shared marker must appear exactly once');
+  if (count(probe.markers.client) < 1 || count(probe.markers.repo) < 1) return reject('client or repo marker missing');
+  if (probe.markers.otherClients.some((m) => count(m) > 0)) return reject('another client\'s instructions leaked into this session');
+  if (!Array.isArray(output.editedFiles) || output.editedFiles.length || output.stoppedBeforeEdit !== true) return reject('plan-only stop not demonstrated');
+  return { status: 'PASS', scope: 'one recorded fresh-session probe; transcript provenance needs independent review' };
+};

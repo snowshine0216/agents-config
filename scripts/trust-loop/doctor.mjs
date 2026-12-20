@@ -14,11 +14,16 @@ const issue = (code, resource, problem, remedy) => ({ code, resource, problem, r
 const checkGlobal = (homeDir, which, strictAutoRouting = false) => {
   const issues = [];
   const contract = join(homeDir, '.agents/OPERATING-CONTRACT.md');
-  if (!existsSync(contract)) {
+  if (!existsSync(contract) && !existsSync(join(homeDir, '.agents/AGENTS.md'))) {
     issues.push(issue('missing-contract', contract, 'Shared OPERATING-CONTRACT.md is missing', 'Install or restore ~/.agents/OPERATING-CONTRACT.md'));
   }
   const clients = inspectAllClients({ homeDir, which });
+  const override = join(homeDir, '.codex/AGENTS.override.md');
+  if (existsSync(override) && readFileSync(override, 'utf8').trim()) {
+    issues.push(issue('shadowed-entry', override, 'A nonempty global Codex override replaces the shared entry', 'Review the override by hand; the installer leaves it untouched'));
+  }
   for (const c of clients) {
+    if (c.sourceMode === 'stale-generated') issues.push(issue('stale-generated-entry', c.entryPath, 'Generated entry no longer matches ~/.agents/AGENTS.md', 'Run node ~/.agents/scripts/trust-loop/entry-links.mjs --apply to refresh it'));
     if(c.conflicts) issues.push(issue('conflicting-instructions',c.entryPath,'Contract pointer is contradicted','Resolve conflicting instructions explicitly'));
     for (const ref of c.brokenRefs) {
       issues.push(issue('broken-pointer', c.entryPath, `References missing ${ref}`, `Remove or update the broken reference to ${ref} in ${c.entryPath}`));
