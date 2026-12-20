@@ -1,9 +1,10 @@
 // Pin a tested revision: build an offline bundle with `git archive`, rerun the suite from a clean extraction
 // with a throwaway HOME (no personal home, global skills or hooks) and record PIN.json.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { digest } from './evidence.mjs';
 import { CLI_VERSION, cliDigestAt } from './trust-loop.mjs';
 
@@ -46,7 +47,8 @@ export const pinRevision = ({ repo, rev = 'HEAD', out }) => {
   } finally { rmSync(work, { recursive: true, force: true }); }
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const invokedDirectly = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
+if (invokedDirectly()) {
   const arg = (f) => { const i = process.argv.indexOf(f); return i > 0 ? process.argv[i + 1] : null; };
   const res = pinRevision({ repo: resolve(arg('--repo') ?? process.cwd()), rev: arg('--rev') ?? 'HEAD', out: resolve(arg('--out') ?? 'trust-loop-pin') });
   console.log(JSON.stringify({ ok: res.ok, out: res.out, revision: res.pin.revision, cleanRerun: res.pin.cleanRerun, bundle: res.pin.bundle }, null, 2));

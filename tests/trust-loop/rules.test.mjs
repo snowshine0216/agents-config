@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluatePlan, RULE_IDS } from '../../scripts/trust-loop/rules.mjs';
+import { evaluatePlan as evaluateStrict, RULE_IDS } from '../../scripts/trust-loop/rules.mjs';
+import { CHECK_CLASSES } from '../../scripts/trust-loop/adapter.mjs';
+
+// Every class completed with exit 0 unless a test supplies its own attempts.
+const evaluatePlan = (args) => evaluateStrict({ attempts: CHECK_CLASSES.map((c) => ({ class: c, status: 0 })), ...args });
 import { validateCorrectionProof } from '../../scripts/trust-loop/correct-check.mjs';
 
 const ok = (name) => ({ name, ok: true, skipped: false });

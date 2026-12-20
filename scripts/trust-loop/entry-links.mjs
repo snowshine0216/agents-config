@@ -2,6 +2,7 @@
 // a Claude import, or a generated entry (canonical + client notes). Never writes through a link.
 import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { digest } from './evidence.mjs';
 
 export const CLAUDE_IMPORT = '@~/.agents/AGENTS.md';
@@ -109,7 +110,7 @@ export const planEntries = ({ homeDir, codexHome = null, clients = ['codex', 'cl
 
 const replace = (e, stage) => {
   if (e.action === 'remove-link') return rmSync(e.path);
-  if (e.next !== undefined) writeFileSync(stage, e.next, { mode: e.mode }); else symlinkSync(e.linkText, stage);
+  if (e.next !== undefined) writeFileSync(stage, e.next, { mode: e.mode, flag: 'wx' }); else symlinkSync(e.linkText, stage);
   return renameSync(stage, e.path);
 };
 
@@ -149,13 +150,14 @@ export const restoreEntries = (backupDir) => {
     const stage = `${r.path}.trust-restore-${process.pid}`;
     if (r.before.type === 'absent') rmSync(r.path);
     else if (r.before.type === 'link') { symlinkSync(r.before.text, stage); renameSync(stage, r.path); }
-    else { writeFileSync(stage, readFileSync(join(backupDir, `${i}.bak`)), { mode: r.before.mode }); renameSync(stage, r.path); }
+    else { writeFileSync(stage, readFileSync(join(backupDir, `${i}.bak`)), { mode: r.before.mode, flag: 'wx' }); renameSync(stage, r.path); }
     return `${r.client}: restored`;
   });
   return { restored: results };
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const invokedDirectly = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
+if (invokedDirectly()) {
   const arg = (f) => { const i = process.argv.indexOf(f); return i > 0 ? process.argv[i + 1] : null; };
   if (arg('--restore')) { console.log(JSON.stringify(restoreEntries(resolve(arg('--restore'))), null, 2)); process.exit(0); }
   let plan;

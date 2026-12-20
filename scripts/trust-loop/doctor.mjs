@@ -24,6 +24,7 @@ const checkGlobal = (homeDir, which, strictAutoRouting = false) => {
   }
   for (const c of clients) {
     if (c.sourceMode === 'stale-generated') issues.push(issue('stale-generated-entry', c.entryPath, 'Generated entry no longer matches ~/.agents/AGENTS.md', 'Run node ~/.agents/scripts/trust-loop/entry-links.mjs --apply to refresh it'));
+    if (c.sourceMode === 'edited-generated') issues.push(issue('stale-generated-entry', c.entryPath, 'Generated entry body was edited by hand; its header no longer vouches for it', 'Move local text to client-notes.md, then regenerate with entry-links.mjs'));
     if(c.conflicts) issues.push(issue('conflicting-instructions',c.entryPath,'Contract pointer is contradicted','Resolve conflicting instructions explicitly'));
     for (const ref of c.brokenRefs) {
       issues.push(issue('broken-pointer', c.entryPath, `References missing ${ref}`, `Remove or update the broken reference to ${ref} in ${c.entryPath}`));

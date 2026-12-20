@@ -4,7 +4,10 @@ import { BOUNDARY_CLASSES, mergeAdapters, matchesAny, validateAdapter } from './
 
 export const PLAN_SCHEMA = 'trust-loop/plan-v1';
 export const BASELINE_CLASSES = Object.freeze(['unit', 'static']);
-const EXECUTABLE = /\.(?:[cm]?[jt]sx?|py|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|sh|sql|vue|svelte)$|(?:^|\/)(?:Makefile|Dockerfile)$/;
+// Everything except prose and the adapter itself needs a capability: code, manifests, lockfiles, CI and build files.
+const PROSE = /\.(?:md|markdown|txt|rst|adoc)$|(?:^|\/)(?:LICENSE|NOTICE|AUTHORS|CHANGELOG)(?:\.\w+)?$/i;
+const POLICY = /^\.trust-loop\//;
+const needsClass = (p) => !PROSE.test(p) && !POLICY.test(p);
 const sorted = (list) => [...new Set(list)].sort();
 const byRuleThenId = (a, b) => `${a.rule}\u0000${a.id}`.localeCompare(`${b.rule}\u0000${b.id}`);
 
@@ -65,7 +68,7 @@ export const derivePlan = ({ base = null, candidate = null, changes = [] }) => {
   const changedIds = changed.map((c) => c.id);
   const impactedIds = reachable(changedIds, adapter.edges);
   const impacted = caps.filter((c) => impactedIds.includes(c.id));
-  const unclassified = paths.filter((p) => EXECUTABLE.test(p) && !caps.some((c) => matchesAny(p, c.paths)) && !matchesAny(p, adapter.exempt));
+  const unclassified = paths.filter((p) => needsClass(p) && !caps.some((c) => matchesAny(p, c.paths)) && !matchesAny(p, adapter.exempt));
 
   const boundaryRows = changed.filter((c) => (c.boundaries ?? []).some((b) => b === 'typed' || b === 'untrusted-input'))
     .flatMap((c) => caseObligations(c, adapter.cases));
@@ -78,7 +81,7 @@ export const derivePlan = ({ base = null, candidate = null, changes = [] }) => {
     ...impacted.flatMap((c) => behaviorObligations(c, 'impact.coverage')),
     ...[...changed, ...impacted].flatMap(modelObligations),
   ];
-  const anyCode = changed.length > 0 || unclassified.length > 0 || paths.some((p) => EXECUTABLE.test(p));
+  const anyCode = changed.length > 0 || paths.some(needsClass);
   const requiredClasses = sorted([
     ...(anyCode ? BASELINE_CLASSES : []),
     ...changed.flatMap((c) => capabilityClasses(c, true)),
@@ -89,7 +92,7 @@ export const derivePlan = ({ base = null, candidate = null, changes = [] }) => {
   const gaps = [
     ...configGaps,
     ...boundaryRows.filter((r) => r.gap).map((r) => r.gap),
-    ...unclassified.map((p) => ({ id: p, rule: 'classification', reason: 'executable path matches no capability; classify it in the adapter' })),
+    ...unclassified.map((p) => ({ id: p, rule: 'classification', reason: 'changed path matches no capability; classify or exempt it in the reviewed adapter' })),
     ...impacted.filter((c) => !(c.behaviors ?? []).length && !c.model).map((c) => ({ id: c.id, rule: 'impact.coverage', reason: 'affected consumer declares no behavior to test' })),
     ...requiredClasses.filter((cls) => !adapter.commands[cls]).map((cls) => ({ id: cls, rule: 'check.classes', reason: `no native command mapped for ${cls}` })),
   ].sort(byRuleThenId);

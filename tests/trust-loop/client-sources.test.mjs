@@ -7,6 +7,9 @@ import { inspectAllClients } from '../../scripts/trust-loop/clients.mjs';
 import { diagnose } from '../../scripts/trust-loop/doctor.mjs';
 import { planEntries, applyEntries } from '../../scripts/trust-loop/entry-links.mjs';
 import { autoLoadProbe, validateAutoLoad } from '../../scripts/trust-loop/discovery.mjs';
+import { digest } from '../../scripts/trust-loop/evidence.mjs';
+
+const STALE = `<!-- trust-loop:generated source-sha256=${'0'.repeat(64)} notes-sha256=x body-sha256=${digest('old\n')} -->\nold\n`;
 
 const CANON = '# Shared\nAt task intake, route through `using-agent-skills`. Select relevant skills and checks without waiting for the user to name them.\n';
 const home = (t) => {
@@ -39,7 +42,7 @@ test('clients: a phrase mentioning AGENTS.md, a wrong link or a stale generated 
   writeFileSync(join(h, '.claude/CLAUDE.md'), 'Please read ~/.agents/AGENTS.md when convenient.\n');
   writeFileSync(join(h, 'other.md'), CANON);
   symlinkSync(join(h, 'other.md'), join(h, '.codex/AGENTS.md'));
-  writeFileSync(join(h, '.gemini/GEMINI.md'), `<!-- trust-loop:generated source-sha256=${'0'.repeat(64)} notes-sha256=x body-sha256=y -->\nold\n`);
+  writeFileSync(join(h, '.gemini/GEMINI.md'), STALE);
   const c = byId(h);
   assert.equal(c.claude.sourceMode, 'none');
   assert.equal(c.codex.sourceMode, 'none');
@@ -50,7 +53,7 @@ test('clients: a phrase mentioning AGENTS.md, a wrong link or a stale generated 
 test('doctor: reports shadowing by a nonempty Codex override and a stale generated entry', (t) => {
   const { h } = home(t);
   writeFileSync(join(h, '.codex/AGENTS.override.md'), 'override\n');
-  writeFileSync(join(h, '.gemini/GEMINI.md'), `<!-- trust-loop:generated source-sha256=${'0'.repeat(64)} notes-sha256=x body-sha256=y -->\nold\n`);
+  writeFileSync(join(h, '.gemini/GEMINI.md'), STALE);
   const codes = diagnose({ homeDir: h, which: () => true }).issues.map((i) => i.code);
   assert.ok(codes.includes('shadowed-entry'));
   assert.ok(codes.includes('stale-generated-entry'));

@@ -2,6 +2,7 @@
 // Classification comes from the files themselves (SKILL.md frontmatter, agents/openai.yaml, Codex config), never from a name list alone.
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Fallback when no catalog is supplied: names known to be manual, disabled or explicit-only on this machine.
 export const KNOWN_NON_AUTO = Object.freeze([
@@ -75,7 +76,8 @@ export const parseCodexDisabled = (toml) => toml
   .map((block) => /^\s*path\s*=\s*"([^"]+)"/m.exec(block)?.[1])
   .filter(Boolean);
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const invokedDirectly = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
+if (invokedDirectly()) {
   const home = process.env.HOME;
   const codexConfig = join(home, '.codex/config.toml');
   const disabledPaths = existsSync(codexConfig) ? parseCodexDisabled(readFileSync(codexConfig, 'utf8')) : [];

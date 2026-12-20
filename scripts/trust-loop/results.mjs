@@ -30,7 +30,11 @@ export const integrityProblems = (root, recorded, rels) => [
   ...rels.filter((p) => !recorded.some((f) => f.path === p)).map((p) => `${p}: not recorded by the run`),
 ];
 
-export const listResultFiles = (root, sub) => listJson(join(root, sub)).map((f) => `${sub}/${f}`);
+// Every JSON file under an attempt except its receipt, as paths relative to the attempt.
+export const listAttemptFiles = (root, sub = '') => (existsSync(join(root, sub)) ? readdirSync(join(root, sub), { withFileTypes: true }) : [])
+  .flatMap((d) => (d.isDirectory() ? listAttemptFiles(root, sub ? `${sub}/${d.name}` : d.name)
+    : (d.name.endsWith('.json') && !(sub === '' && d.name === 'receipt.json') ? [sub ? `${sub}/${d.name}` : d.name] : [])))
+  .sort();
 
 export const ledgerIds = (text) => [...String(text ?? '').matchAll(/^\|\s*([A-Za-z][\w.-]*)\s*\|/gm)]
   .map((m) => m[1]).filter((id) => !/^(?:id|row|ref)$/i.test(id));

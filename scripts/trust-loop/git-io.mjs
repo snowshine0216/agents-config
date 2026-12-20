@@ -15,16 +15,26 @@ export const resolveRev = (repo, rev) => git(repo, ['rev-parse', '--verify', `${
 export const isClean = (repo) => git(repo, ['status', '--porcelain', '--untracked-files=normal']).trim() === '';
 export const readAt = (repo, rev, path) => git(repo, ['show', `${rev}:${path}`], { allowFail: true });
 
-const parseNameStatus = (text) => text.split('\n').filter(Boolean).map((line) => {
-  const [code, a, b] = line.split('\t');
-  return code.startsWith('R') || code.startsWith('C') ? { status: code[0], from: a, path: b } : { status: code[0], path: a };
-});
+// NUL-separated output keeps non-ASCII, tab and quote characters in paths unquoted.
+const parseNameStatusZ = (text) => {
+  const parts = text.split('\0');
+  const rows = [];
+  for (let i = 0; i < parts.length && parts[i];) {
+    const code = parts[i];
+    const renamed = code[0] === 'R' || code[0] === 'C';
+    rows.push(renamed ? { status: code[0], from: parts[i + 1], path: parts[i + 2] } : { status: code[0], path: parts[i + 1] });
+    i += renamed ? 3 : 2;
+  }
+  return rows;
+};
 
+// Diff from the merge base so commits that land on base later never count as candidate changes.
 // Committed diff for closure; with worktree also staged, unstaged and new non-ignored files during iteration.
 export const changedFiles = (repo, base, { worktree = false } = {}) => {
-  if (!worktree) return parseNameStatus(git(repo, ['diff', '--name-status', '-M', base, 'HEAD']));
-  const tracked = parseNameStatus(git(repo, ['diff', '--name-status', '-M', base]));
-  const untracked = git(repo, ['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean).map((path) => ({ status: 'A', path }));
+  const from = git(repo, ['merge-base', base, 'HEAD']).trim();
+  if (!worktree) return parseNameStatusZ(git(repo, ['diff', '--name-status', '-z', '-M', from, 'HEAD']));
+  const tracked = parseNameStatusZ(git(repo, ['diff', '--name-status', '-z', '-M', from]));
+  const untracked = git(repo, ['ls-files', '-z', '--others', '--exclude-standard']).split('\0').filter(Boolean).map((path) => ({ status: 'A', path }));
   return [...tracked, ...untracked];
 };
 

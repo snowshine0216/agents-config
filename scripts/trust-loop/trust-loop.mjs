@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Shared runner CLI: plan | run | verify. Exit 0 proved, 1 demonstrated violation, 2 insufficient evidence or configuration.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { derivePlan } from './obligations.mjs';
@@ -8,7 +8,7 @@ import { evaluatePlan } from './rules.mjs';
 import { validateCorrectionProof } from './correct-check.mjs';
 import { digest } from './evidence.mjs';
 import { changedFiles, execIsolated, headCommit, isClean, readAt, resolveNative, resolveRev, withCheckoutAt } from './git-io.mjs';
-import { canonicalJson, integrityProblems, ledgerIds, listResultFiles, loadResults, recordFiles } from './results.mjs';
+import { canonicalJson, integrityProblems, ledgerIds, listAttemptFiles, loadResults, recordFiles } from './results.mjs';
 
 export const CLI_VERSION = '1.0.0';
 export const ADAPTER_PATH = '.trust-loop/adapter.json';
@@ -63,26 +63,29 @@ export const runCommand = ({ repo, base, task, runId, out }) => {
   const context = { task, runId, commit: plan.identity.commit };
   const clean = isClean(repo);
   const attempts = plan.requiredClasses.filter((cls) => plan.commands[cls]).map((cls) => runClass({
-    dir: repo, cls, command: plan.commands[cls], context, seed: plan.seed, resultDir: join(attemptDir, 'results'), logPath: join(attemptDir, 'logs', `${cls}.log`),
+    dir: repo, cls, command: plan.commands[cls], context, seed: plan.seed, resultDir: join(attemptDir, 'results', cls), logPath: join(attemptDir, 'logs', `${cls}.log`),
   }));
   const correctionAttempts = plan.corrections.flatMap((c) => runCorrection({ repo, c, plan, task, runId, attemptDir }));
-  const files = [...listResultFiles(attemptDir, 'results'), ...plan.corrections.flatMap((c) => ['before', 'after'].flatMap((p) => listResultFiles(attemptDir, `corrections/${c.id}/${p}`)))];
+  const files = listAttemptFiles(attemptDir);
   const receipt = { schema: 'trust-loop/run-v1', cli: cliIdentity(), task, runId, attempt: attemptDir.split('-').pop(), base: plan.identity.base, commit: plan.identity.commit, clean, seed: plan.seed, planSha256: digest(canonicalJson(plan)), attempts: [...attempts, ...correctionAttempts], files: recordFiles(attemptDir, files) };
   writeFileSync(join(attemptDir, 'receipt.json'), canonicalJson(receipt));
-  const all = receipt.attempts;
+  // A correction's before-phase is expected to fail; that failure is the proof, not a violation.
+  const all = receipt.attempts.filter((a) => a.phase !== 'before');
   const code = all.some((a) => a.status !== 0 && a.status !== null) ? 1 : (all.some((a) => a.status === null) || plan.gaps.length ? 2 : 0);
   return { code, receipt, attemptDir };
 };
 
-const readEnvelope = (dir, { task, runId }) => {
-  const file = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')).sort()[0] : null;
-  const env = file ? JSON.parse(readFileSync(join(dir, file), 'utf8')) : null;
-  return env && env.task === task && env.runId === runId ? env : null;
+// Correction envelopes are read by their exact expected name; anything unparsable counts as absent.
+const readEnvelope = (dir, cls, { task, runId }) => {
+  const file = join(dir, `${STAGE[cls] ?? 'deep'}-${cls}.json`);
+  let env = null;
+  try { env = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null; } catch { env = null; }
+  return env && env.task === task && env.runId === runId && env.type === cls ? env : null;
 };
 
 const correctionProofs = ({ repo, plan, attemptDir, task, runId }) => Object.fromEntries(plan.corrections.map((c) => {
   const sub = join(attemptDir, 'corrections', c.id);
-  const [b, a] = ['before', 'after'].map((p) => readEnvelope(join(sub, p), { task, runId }));
+  const [b, a] = ['before', 'after'].map((p) => readEnvelope(join(sub, p), c.class, { task, runId }));
   return [c.id, validateCorrectionProof({
     correction: c, candidate: plan.identity.commit, ledgerIds: ledgerIds(plan.ledger ? readAt(repo, 'HEAD', plan.ledger) : ''),
     before: { revision: b?.commit, result: b }, after: { revision: a?.commit, result: a },
@@ -95,7 +98,9 @@ const evidenceProblems = ({ repo, plan, receipt, attemptDir, task, runId }) => [
   ...(receipt.commit === plan.identity.commit ? [] : [`stale: results are for ${receipt.commit}, candidate is ${plan.identity.commit}`]),
   ...(receipt.clean ? [] : ['run executed on a dirty tree']),
   ...(receipt.cli?.digest === plan.identity.cli.digest ? [] : ['results came from a different runner revision']),
-  ...integrityProblems(attemptDir, receipt.files ?? [], listResultFiles(attemptDir, 'results')),
+  ...(receipt.base === plan.identity.base ? [] : [`receipt base ${receipt.base} differs from ${plan.identity.base}`]),
+  ...(receipt.planSha256 === digest(canonicalJson(plan)) ? [] : ['receipt plan differs from the plan recomputed now']),
+  ...integrityProblems(attemptDir, receipt.files ?? [], listAttemptFiles(attemptDir)),
 ];
 
 const nextCommand = (overall, args) => (overall === 'PASS' ? 'none — proved'
@@ -109,7 +114,8 @@ export const verifyCommand = ({ repo, base, task, runId, out }) => {
   if (!attempts.length) return { code: 2, verdict: { overall: 'UNPROVEN', mismatches: ['no recorded run'], next: nextCommand('UNPROVEN', args) } };
   const attemptDir = join(runDir, attempts.at(-1));
   const receipt = JSON.parse(readFileSync(join(attemptDir, 'receipt.json'), 'utf8'));
-  const loaded = loadResults(join(attemptDir, 'results'), { task, runId, commit: plan.identity.commit }, plan.requiredClasses);
+  const loaded = plan.requiredClasses.map((cls) => loadResults(join(attemptDir, 'results', cls), { task, runId, commit: plan.identity.commit }, [cls]))
+    .reduce((acc, r) => ({ results: [...acc.results, ...r.results], mismatches: [...acc.mismatches, ...r.mismatches] }), { results: [], mismatches: [] });
   const currentModels = Object.fromEntries(Object.entries(plan.models).map(([id, m]) => [id, { events: m.events, files: Object.fromEntries(m.files.map((p) => [p, digest(readAt(repo, 'HEAD', p) ?? '')])) }]));
   const evaluation = evaluatePlan({ plan, results: loaded.results, attempts: receipt.attempts.filter((a) => !a.correction), currentModels, correctionProofs: correctionProofs({ repo, plan, attemptDir, task, runId }) });
   const mismatches = [...evidenceProblems({ repo, plan, receipt, attemptDir, task, runId }), ...loaded.mismatches];
@@ -120,7 +126,8 @@ export const verifyCommand = ({ repo, base, task, runId, out }) => {
   return { code: EXIT[overall], verdict };
 };
 
-if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+const invokedDirectly = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
+if (invokedDirectly()) {
   const [cmd, ...rest] = process.argv.slice(2);
   const arg = (f) => { const i = rest.indexOf(f); return i >= 0 ? rest[i + 1] : null; };
   const common = { repo: resolve(arg('--repo') ?? process.cwd()), base: arg('--base') ?? 'origin/HEAD' };

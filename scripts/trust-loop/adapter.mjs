@@ -79,7 +79,8 @@ const mergeCapability = (b, c) => {
 
 const edgeKey = (e) => `${e.from}\u0000${e.to}`;
 
-// Requirements are the union of the reviewed base and the candidate. Exemptions and model review records come from base only.
+// Requirements are the union of the reviewed base and the candidate. Exemptions, model review records and existing
+// command mappings come from base only; a candidate may only map classes the base leaves unmapped.
 export const mergeAdapters = (base, candidate) => {
   const b = base ?? {}, c = candidate ?? {};
   const bCaps = byId(b.capabilities), cCaps = byId(c.capabilities);
@@ -90,7 +91,7 @@ export const mergeAdapters = (base, candidate) => {
     capabilities: ids.map((id) => mergeCapability(bCaps.get(id), cCaps.get(id))),
     edges: [...edges.values()].sort((x, y) => edgeKey(x).localeCompare(edgeKey(y))),
     cases: { ...(c.cases ?? {}), ...(b.cases ?? {}) },
-    commands: { ...(b.commands ?? {}), ...(c.commands ?? {}) },
+    commands: { ...(c.commands ?? {}), ...(b.commands ?? {}) },
     exempt: [...(b.exempt ?? [])],
     ledger: b.ledger ?? c.ledger ?? null,
     corrections: [...byId([...(c.corrections ?? []), ...(b.corrections ?? [])]).values()],
@@ -100,9 +101,11 @@ export const mergeAdapters = (base, candidate) => {
 
 const globToRegExp = (glob) => new RegExp(`^${glob
   .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-  .replace(/\*\*\/?/g, '\u0000')
+  .replace(/\*\*\//g, '\u0001')
+  .replace(/\*\*/g, '\u0000')
   .replace(/\*/g, '[^/]*')
   .replace(/\?/g, '[^/]')
+  .replace(/\u0001/g, '(?:.*/)?')
   .replace(/\u0000/g, '.*')}$`);
 
 export const matchesAny = (path, globs) => (globs ?? []).some((g) => globToRegExp(g).test(path));

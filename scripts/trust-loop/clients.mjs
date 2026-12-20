@@ -13,7 +13,7 @@ export const CLIENTS = Object.freeze([
 const defaultWhich = (bin) => spawnSync('which', [bin], { encoding: 'utf8' }).status === 0;
 const readText = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : null);
 
-const GENERATED = /^<!-- trust-loop:generated source-sha256=(\w+) /;
+const GENERATED = /^<!-- trust-loop:generated source-sha256=(\w+) notes-sha256=\w+ body-sha256=(\w+) -->\n/;
 const RESOLVED = ['link', 'import', 'generated'];
 
 // How the entry reaches ~/.agents/AGENTS.md, decided from file type, link text and digests rather than phrases.
@@ -28,6 +28,7 @@ export const resolvedSource = (client, homeDir) => {
   if (!st.isFile()) return 'none';
   const text = readFileSync(entry, 'utf8');
   const gen = GENERATED.exec(text);
+  if (gen && digest(text.slice(gen[0].length)) !== gen[2]) return 'edited-generated';
   if (gen) return gen[1] === digest(readFileSync(source)) ? 'generated' : 'stale-generated';
   const imports = text.split('\n').filter((l) => l.trim() === '@~/.agents/AGENTS.md').length;
   return client.id === 'claude' && imports === 1 ? 'import' : 'none';
@@ -52,7 +53,7 @@ export const inspectClient = (client, { homeDir, which = defaultWhich }) => {
   }
   const status = !binaryAvailable
     ? 'unavailable'
-    : (!content ? 'missing-entry' : (conflicts ? 'conflicting' : (brokenRefs.length || sourceMode === 'stale-generated') ? 'drifted'
+    : (!content ? 'missing-entry' : (conflicts ? 'conflicting' : (brokenRefs.length || ['stale-generated', 'edited-generated'].includes(sourceMode)) ? 'drifted'
       : (resolved || (legacyPointer && existsSync(contractPath)) ? 'configured' : 'legacy')));
   return {
     id: client.id,

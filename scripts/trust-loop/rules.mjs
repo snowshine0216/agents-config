@@ -17,8 +17,10 @@ const rowVerdict = (row) => {
 };
 
 const evalClass = (ob, envelope, attempts) => {
-  const failed = attempts.find((a) => a.class === ob.class && a.status !== 0 && a.status !== null);
-  if (failed) return result('FAIL', `${ob.class} command exited ${failed.status}`);
+  const attempt = attempts.findLast((a) => a.class === ob.class);
+  if (!attempt) return result('UNPROVEN', `no recorded ${ob.class} attempt`);
+  if (attempt.status === null || attempt.signal || attempt.error) return result('UNPROVEN', `${ob.class} attempt did not complete (${attempt.signal ?? attempt.error ?? 'no exit status'})`);
+  if (attempt.status !== 0) return result('FAIL', `${ob.class} command exited ${attempt.status}`);
   if (!envelope) return result('UNPROVEN', `no typed ${ob.class} result`);
   const rows = envelope.assertions ?? [];
   if (!rows.length) return result('UNPROVEN', `${ob.class} result has zero cases`);
