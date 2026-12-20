@@ -65,7 +65,7 @@ The owner approved retiring the three skills and turning the checks on as a bloc
 
 ## Pending owner decisions
 
-1. **Push and merge** `feat/agents-1a-live` in `~/.agents` to `origin/main` (needs go-ahead; first push bypasses the bootstrap gap).
-2. **Canonical cutover** (`entry-links.mjs --apply --backup-dir <new dir>`): fold the classified `~/.codex/AGENTS.md` lines into canonical `AGENTS.md`, then link Codex and switch Claude's import. Not run.
-3. **Live client probes** (fresh sessions; may spend): `autoLoadProbe` per client. Not run; all clients remain UNPROVEN.
+1. **Merge PR #16** (`feat/agents-1a-live` → `main`). Its CI gate is UNPROVEN by design until `main` has an adapter; the full suite must be green.
+2. **Install `accessibility-engineering`** from Addy 0.6.20 so the upstream router's reference resolves (adds one third-party skill).
+3. **Live client probes, then cutover** (rows above).
 4. **Tutor binding** of the gate (its own adapter) is plan "Tutor next", outside 1A.
