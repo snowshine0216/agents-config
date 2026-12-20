@@ -6,11 +6,11 @@ Source plan: Tutor checkout `tasks/plan-global-verification.md` (20 December 202
 
 | Field | Value |
 |---|---|
-| Revision | `52e67c9b7de7f6ccdd4b87ae005e4eeee452549f` (earlier pin: `81c5be1`) |
-| Bundle | `trust-loop-52e67c9b7de7.tar.gz`, sha256 `d53022c740c59153731afc3f8e0f47334578fde4ac53670f7876bdfe8b4672ef`; ships no skill files |
+| Revision | `37d3b336891e32adc70f11852d81a56de1e89fbc` (earlier pins: `52e67c9`, `81c5be1`) |
+| Bundle | `trust-loop-37d3b336891e.tar.gz`, sha256 `e943b833566e070d8213c206fe020278d9b5aa893ac186f4df2af9f7f9264c43`; ships no skill files |
 | Schemas | `trust-loop/adapter-v1`, `plan-v1`, `run-v1`, `verdict-v1`, `check-v1` |
 | CLI | `1.0.0`, digest in `PIN.json` |
-| Clean rerun | 133 passed, 1 skipped (Pstack content check: no skills in the bundle), 0 failed from the extracted bundle, throwaway `HOME`, no global skills or hooks (Node v24.14.1) |
+| Clean rerun | 152 passed, 1 skipped (Pstack content check: no skills in the bundle), 0 failed from the extracted bundle, no global skills or hooks (Node v24.14.1) |
 | Evidence | `~/Work/agent/trust-loop-1a-pin/<revision>/` (`PIN.json`, `test-output.txt`, `fixture-report.json`, bundle) |
 
 This proves the shared mechanism in fixtures only. Real cross-project portability still needs the two repository pilots below.
