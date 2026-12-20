@@ -38,11 +38,20 @@ A fresh read-only reviewer (same model family, not the builder's context) review
 - `install.mjs` no longer writes `~/.agents/AGENTS.md`. New `entry-links.mjs` for the link/import cutover.
 - Canonical `AGENTS.md` drafted in this branch (contract merged, pointer removed). `OPERATING-CONTRACT.md` unchanged.
 
-## Pending owner decisions (nothing below was done)
+## Owner-approved changes on 20 December 2026
 
-1. **Integrate the branch into `~/.agents`.** That checkout is dirty on `fix/trust-workflow-audit`; this branch already contains its trust-loop sources. Choose merge, rebase or replacement there.
-2. **Classify the unique lines in `~/.codex/AGENTS.md`** (59 against today's 8-line `AGENTS.md`; recount against the merged file with `node scripts/trust-loop/entry-links.mjs --home ~ --clients codex,claude,gemini`, once the canonical file is live). Each line goes to canonical, `~/.codex/client-notes.md`, reviewed `developer_instructions`, or is dropped (for example stale `qa` references). Inventory `~/.claude/AGENTS.md` the same way.
-3. **Live client probes** (fresh authorized sessions; may spend): forced file-read challenge and `autoLoadProbe` per client, Gemini CLI separately from Antigravity.
-4. **Cutover** of verified entries with `entry-links.mjs --apply --backup-dir <new dir>`, keeping backups outside discovery paths.
-5. **Pilots before retirement or activation.** Bind Tutor (plan "Tutor next") and a second stack (plan 1B) in report-only mode; only then retire `bootstrap-trust-loop`, `correction-guard` and `correct` and make the CLI a blocking gate.
-6. **Addy parity** (migration step 2): move the custom trigger table out of `using-agent-skills` into shared policy and compare pinned upstream digests.
+The owner approved retiring the three skills and turning the checks on as a blocking gate directly, without pilots, with backups.
+
+- **Backups:** `~/Archive/agents-pre-1a-20261220/`: `agents-dir.tgz` (all of `~/.agents`, dirty tree included), `client-entries.tgz` (Claude/Codex/Gemini entry files, `~/.claude/skills` links, `~/.codex/config.toml`), `codex-skills.tgz`, `using-agent-skills.SKILL.local.md`, `retired-skills/`. Branch `backup/pre-1a-20261220` in `~/.agents` points at `20bf647`.
+- **Retired:** `bootstrap-trust-loop`, `correction-guard`, `correct`: moved to `retired-skills/`, their three `~/.claude/skills` links removed, router and contract point at `bootstrap.mjs --dry-run` + `doctor.mjs` and debugging + TDD + `correction.proof`. `tests/trust-loop/retirement.test.mjs`.
+- **Third-party skills untracked** in `~/.agents` (`.gitignore` allowlists `codebase-analysis`, `quiz-me`, `daily-activity-summary`); files stay on disk. Provenance: `.skill-lock.json`, `docs/third-party-skills.md`. History still contains them.
+- **Addy parity:** 25 of 26 Addy/vercel skills matched upstream byte for byte; `using-agent-skills/SKILL.md` carried the local routing table, now restored to upstream `57d90c8` (local copy archived).
+- **Blocking gate for `~/.agents`:** `.trust-loop/adapter.json`, `Makefile` (`unit`, `static`, `integration`, `test`, `gate`), `node-check.mjs` + `node-reporter.mjs` (node:test to check-v1), `static-check.mjs`, `.githooks/pre-push` (`core.hooksPath .githooks`), `.github/workflows/trust-loop.yml`. Gate on the integrated tree against `037f6df` (first commit with an adapter): exit 0, PASS (132 unit, 76 static, 4 integration, 3 behaviors, 2 boundary cases). Against the pre-1A base: exit 2, `adapter` UNPROVEN (no base adapter), as designed.
+- **Bootstrap consequence:** until a commit with the adapter is on `origin/main`, the pre-push hook (base `origin/main`) and CI exit 2 for this branch. The first push needs the owner's explicit `--no-verify`, or a merge decision.
+
+## Pending owner decisions
+
+1. **Push and merge** `feat/agents-1a-live` in `~/.agents` to `origin/main` (needs go-ahead; first push bypasses the bootstrap gap).
+2. **Canonical cutover** (`entry-links.mjs --apply --backup-dir <new dir>`): fold the classified `~/.codex/AGENTS.md` lines into canonical `AGENTS.md`, then link Codex and switch Claude's import. Not run.
+3. **Live client probes** (fresh sessions; may spend): `autoLoadProbe` per client. Not run; all clients remain UNPROVEN.
+4. **Tutor binding** of the gate (its own adapter) is plan "Tutor next", outside 1A.

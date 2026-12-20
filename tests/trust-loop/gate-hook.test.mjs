@@ -52,3 +52,15 @@ test('the repository adapter validates and maps unit, static and integration to 
   const make = readFileSync(join(ROOT, 'Makefile'), 'utf8');
   for (const target of Object.values(adapter.commands)) assert.match(make, new RegExp(`^${target}:`, 'm'));
 });
+
+test('make gate defaults give run and verify the same output dir and run id', () => {
+  const res = spawnSync('make', ['-n', 'gate', 'BASE=HEAD'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr);
+  const lines = res.stdout.split('\n').filter((l) => /trust-loop\.mjs (run|verify)/.test(l));
+  const pick = (flag) => lines.map((l) => new RegExp(`${flag} (\\S+)`).exec(l)?.[1]);
+  assert.equal(lines.length, 2);
+  const [outRun, outVerify] = pick('--out'), [idRun, idVerify] = pick('--run-id');
+  assert.ok(outRun && idRun);
+  assert.equal(outVerify, outRun);
+  assert.equal(idVerify, idRun);
+});
