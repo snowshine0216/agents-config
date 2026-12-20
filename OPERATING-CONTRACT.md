@@ -4,9 +4,10 @@ Canonical shared workflow across Claude Code, Codex, and Antigravity. Client ent
 
 ## 1. Before changing behavior
 
-1. **Discover first.** Read the repository's `CLAUDE.md` / `AGENTS.md`, `FACTS.md`, active spec (`docs/`), task list (`tasks/`), verification map, correction ledger, and executable checks. Flag missing or conflicting instructions; never silently weaken a rule.
-2. **Plan before substantive edits.** Establish scope, acceptance criteria, evidence types, and test seams before writing code. Reuse accepted decisions; resolve reversible in-scope details locally and ask only for genuine ambiguity or reserved authority.
-3. **Own your checkout.** Work on a non-protected branch or owned worktree — never commit directly to `main`, `master`, or `m2021`. Serialize shared Git/integration operations.
+1. **Automatic intake routing.** At task intake, route through `using-agent-skills` and this contract without waiting for the user to name a skill, test strategy, or command. Reassess when scope changes, a user correction arrives, or the diff introduces new risks. Respect plan-only requests, explicit-only skill restrictions (`correct`, `create-verification-skill`, `maintain-verification-skill`), and stricter project rules.
+2. **Discover first.** Read the repository's `CLAUDE.md` / `AGENTS.md`, `FACTS.md`, active spec (`docs/`), task list (`tasks/`), verification map, correction ledger, and executable checks. If verification setup is missing, run `bootstrap-trust-loop` in dry-run/diagnosis mode first without duplicating existing QA records. Flag missing or conflicting instructions; never silently weaken a rule.
+3. **Plan & declare stage policy before substantive edits.** Establish scope, acceptance criteria, evidence types, test seams, and explicit decisions (`required`, `optional`, `excluded`, `pending-authority`) for all seven stages (`quick`, `full`, `deep`, `replay`, `live`, `hosted`, `release`) before writing code. Derive minimum required coverage from scope and changed paths (`scripts/trust-loop/routing.mjs`): property/fuzz tests for variable input or transforms, bounded models for consequential state transitions/retries/concurrency, targeted mutations for critical invariants, offline replay for external integrations, and real browser tests for UI changes. Reuse accepted decisions; resolve reversible in-scope details locally and ask only for genuine ambiguity or reserved authority.
+4. **Own your checkout.** Work on a non-protected branch or owned worktree — never commit directly to `main`, `master`, or `m2021`. Serialize shared Git/integration operations.
 
 ## 2. During implementation
 
