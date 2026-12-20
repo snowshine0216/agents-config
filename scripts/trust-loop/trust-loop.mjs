@@ -14,7 +14,8 @@ export const CLI_VERSION = '1.0.0';
 export const ADAPTER_PATH = '.trust-loop/adapter.json';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SOURCES = ['adapter', 'obligations', 'rules', 'correct-check', 'evidence', 'artifact-result', 'git-io', 'results', 'trust-loop'];
-export const cliIdentity = () => ({ version: CLI_VERSION, digest: digest(SOURCES.map((s) => readFileSync(join(HERE, `${s}.mjs`), 'utf8')).join('\u0000')) });
+export const cliDigestAt = (dir) => digest(SOURCES.map((s) => readFileSync(join(dir, `${s}.mjs`), 'utf8')).join('\u0000'));
+export const cliIdentity = () => ({ version: CLI_VERSION, digest: cliDigestAt(HERE) });
 const EXIT = { PASS: 0, FAIL: 1, UNPROVEN: 2 };
 
 const parseAdapter = (text, side) => {
