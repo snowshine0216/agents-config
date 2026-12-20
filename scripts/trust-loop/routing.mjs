@@ -56,7 +56,7 @@ const deriveCheckClasses = (intent, risks, repo) => {
 const deriveSkills = (intent, risks, repo) => {
   const verifySkills = selectAutoSkills(repo?.verifySkills ?? [], repo?.skillCatalog ?? null).selected;
   const skills = ['using-agent-skills'];
-  if (intent === 'bootstrap') return uniq([...skills, 'bootstrap-trust-loop']);
+  if (intent === 'bootstrap') return skills;
   if (intent === 'clarification') return skills;
   if (intent === 'docs') return uniq([...skills, 'documentation-and-adrs']);
   if (intent === 'plan-only') {
@@ -65,7 +65,7 @@ const deriveSkills = (intent, risks, repo) => {
     return uniq(skills);
   }
   if (intent === 'correction') {
-    skills.push('correction-guard', 'test-driven-development');
+    skills.push('debugging-and-error-recovery', 'test-driven-development');
   } else if (intent === 'bug') {
     skills.push('debugging-and-error-recovery', 'test-driven-development');
   } else if (intent === 'closure') {
@@ -111,6 +111,9 @@ const toExpectedStages = (stages) => Object.fromEntries(
     .map((s) => [s, [...stages[s].checks]]),
 );
 
+export const BOOTSTRAP_COMMANDS = Object.freeze(['node ~/.agents/scripts/trust-loop/bootstrap.mjs --repo . --dry-run', 'node ~/.agents/scripts/trust-loop/doctor.mjs --repo .']);
+const SETUP_REQUEST = /\b(?:set ?up|bootstrap|scaffold|initiali[sz]e|create|add)\b[^.]*\b(?:verification|records?|trust[- ]loop|feature map|ledger|criteria)\b/i;
+
 export const deriveWorkflowPlan = ({ prompt = '', intent = null, changedPaths = [], risks = [], repoCapabilities = {} } = {}) => {
   const paths = uniq(changedPaths);
   const resolvedIntent = detectIntent(prompt, paths, intent, repoCapabilities);
@@ -121,6 +124,8 @@ export const deriveWorkflowPlan = ({ prompt = '', intent = null, changedPaths = 
   const stages = buildStages(resolvedIntent, requiredCheckClasses);
   return {
     intent: resolvedIntent,
+    ...(resolvedIntent === 'bootstrap' ? { commands: [...BOOTSTRAP_COMMANDS], writesAllowed: SETUP_REQUEST.test(String(prompt)) } : {}),
+    correctionProof: resolvedIntent === 'correction',
     stopBeforeCode: resolvedIntent === 'plan-only' || resolvedIntent === 'clarification',
     risks: detectedRisks,
     autoSkills,
@@ -162,6 +167,7 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
   return {
     ...initialPlan,
     intent: deltaIntent,
+    correctionProof: initialPlan.correctionProof === true || next.correctionProof,
     stopBeforeCode: stayStopped || next.stopBeforeCode,
     risks: uniq([...initialPlan.risks, ...next.risks]),
     autoSkills: uniq([...initialPlan.autoSkills, ...next.autoSkills]).filter((s) => !MANUAL_ONLY_SKILLS.includes(s)),

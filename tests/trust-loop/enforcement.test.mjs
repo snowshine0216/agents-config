@@ -135,7 +135,7 @@ test('G3/correct: replays C10/C11/C22 omissions and C15/C23 invalid evidence con
   }).ok, false);
 });
 
-test('G1/G4: installer writes auto-routing blocks, links correction-guard, preserves client settings, and doctor strictAutoRouting checks them', (t) => {
+test('G1/G4: installer writes auto-routing blocks, never links retired skills, preserves client settings, and doctor strictAutoRouting checks them', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'trust-g4-home-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const home = join(root, 'home');
@@ -150,7 +150,7 @@ test('G1/G4: installer writes auto-routing blocks, links correction-guard, prese
   writeFileSync(join(home, '.codex/AGENTS.md'), '# Codex custom rules\n');
 
   const applied = installGlobal({ homeDir: home, backupDir: backup, dryRun: false });
-  assert.ok(applied.changes.includes('.claude/skills/correction-guard'));
+  assert.equal(applied.changes.includes('.claude/skills/correction-guard'), false);
   const clients = inspectAllClients({ homeDir: home, which: () => true });
   for (const c of clients) {
     assert.equal(c.status, 'configured');

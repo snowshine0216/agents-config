@@ -5,8 +5,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Fallback when no catalog is supplied: names known to be manual, disabled or explicit-only on this machine.
+// Retired 20 December 2026: replaced by bootstrap.mjs --dry-run + doctor.mjs, debugging + TDD with correction.proof,
+// and explicitly scoped history reviews. Never selectable, whatever a catalog or repo says.
+export const RETIRED_SKILLS = Object.freeze(['bootstrap-trust-loop', 'correction-guard', 'correct']);
 export const KNOWN_NON_AUTO = Object.freeze([
-  'correct', 'create-verification-skill', 'maintain-verification-skill', 'benchmark-checklist', 'no-comments',
+  ...RETIRED_SKILLS, 'create-verification-skill', 'maintain-verification-skill', 'benchmark-checklist', 'no-comments',
   'grill-me', 'grill-with-docs', 'grilling',
 ]);
 const RECIPE_NAME = /^verify-[a-z0-9-]+$/;
@@ -57,7 +60,8 @@ const fallbackStatus = (name) => {
 
 export const selectAutoSkills = (requested = [], catalog = null) => {
   const names = [...new Set(requested.map((r) => (typeof r === 'string' ? r : r?.name)).filter(Boolean))];
-  const rows = names.map((name) => ({ name, status: catalog ? (catalog[name]?.status ?? 'unknown') : fallbackStatus(name) }));
+  const statusOf = (name) => (RETIRED_SKILLS.includes(name) ? 'retired' : catalog ? (catalog[name]?.status ?? 'unknown') : fallbackStatus(name));
+  const rows = names.map((name) => ({ name, status: statusOf(name) }));
   return {
     selected: rows.filter((r) => r.status === 'auto').map((r) => r.name),
     rejected: rows.filter((r) => r.status !== 'auto').map((r) => ({ name: r.name, reason: r.status })),

@@ -26,7 +26,7 @@ test('G09 / Checkpoint 4a: install updates pointers safely, passes doctor, is id
 
     // Dry-run changes nothing
     const dry = installGlobal({ homeDir: home, backupDir: backup, dryRun: true });
-    assert.ok(dry.changes.length >= 4);
+    assert.deepEqual(dry.changes, ['.claude/CLAUDE.md', '.codex/AGENTS.md', '.gemini/GEMINI.md'], 'three managed entries; retired skill links are never created');
     assert.equal(existsSync(join(home, '.gemini/GEMINI.md')), false);
 
     // Apply

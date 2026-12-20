@@ -45,7 +45,7 @@ export const installGlobal = ({ homeDir, backupDir, dryRun = false, afterWrite =
     const path=join(absHome,t.rel), prev=present(path)?readFileSync(path,'utf8'):null;
     return {...t,path,prev,next:upsertBlock(prev,t.opts),mode:prev===null?0o600:lstatSync(path).mode & 0o777};
   }).filter(t=>t.prev!==t.next);
-  const skillNames = ['bootstrap-trust-loop', 'correction-guard'];
+  const skillNames = []; // bootstrap-trust-loop and correction-guard are retired; never recreate their links
   preflight(absHome,'.claude/skills',false);
   const addLinks = present(join(absHome,'.claude/skills'))
     ? skillNames
