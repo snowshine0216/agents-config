@@ -6,11 +6,11 @@ Source plan: Tutor checkout `tasks/plan-global-verification.md` (20 December 202
 
 | Field | Value |
 |---|---|
-| Revision | PIN_REVISION |
-| Bundle | PIN_BUNDLE |
+| Revision | `81c5be121d81509ffe8eefe5e3f545216b675959` |
+| Bundle | `trust-loop-81c5be121d81.tar.gz`, sha256 `9d77aa2b0c728ba3ab8f53dd69383912c7801cc1c15bb9fc36b0aeef679f81c5` |
 | Schemas | `trust-loop/adapter-v1`, `plan-v1`, `run-v1`, `verdict-v1`, `check-v1` |
 | CLI | `1.0.0`, digest in `PIN.json` |
-| Clean rerun | PIN_RERUN, throwaway `HOME`, no global skills or hooks |
+| Clean rerun | 119/119 passed from the extracted bundle, throwaway `HOME`, no global skills or hooks (Node v24.14.1) |
 | Evidence | `~/Work/agent/trust-loop-1a-pin/<revision>/` (`PIN.json`, `test-output.txt`, `fixture-report.json`, bundle) |
 
 This proves the shared mechanism in fixtures only. Real cross-project portability still needs the two repository pilots below.
@@ -26,6 +26,10 @@ This proves the shared mechanism in fixtures only. Real cross-project portabilit
 | Repeat install and restore preserve user changes; per-client discovery, routing and refusal evidence | Installer MET in temp homes; clients UNPROVEN | `entry-links.test.mjs` (idempotence, exact restore, interrupted install, concurrent edits). `autoLoadProbe` exists but no live client session was run |
 | Without Pstack, six rules pass positive and reject negative controls in both fixtures; path or command changes need only adapter edits | MET | 17 portability controls, identical verdicts and exit codes on npm and Make; layouts differ only in adapter and native files |
 | No new custom skill duplicates a working check; unproven clients listed | MET | No new `SKILL.md`. Unproven: Claude, Codex, Gemini CLI, Antigravity auto-loading and routing |
+
+## Independent review
+
+A fresh read-only reviewer (same model family, not the builder's context) reviewed `3ac55a4..3e10f6b`. It confirmed two bypasses to PASS without evidence (non-ASCII paths dropped every requirement; killed or timed-out checks counted as passing and one command could supply another class's evidence) and five lesser issues. All were fixed in `12f11c2` with failing-first regressions in `tests/trust-loop/review-findings.test.mjs`. A recheck reran the original probes (all FIXED) and found three regressions from the fixes (over-broad prose exemption, whole `.trust-loop/` exempt, unchecked correction attempt status), fixed in `81c5be1`. The recheck of `81c5be1` itself was not run; treat it as self-verified.
 
 ## What changed in behavior
 
