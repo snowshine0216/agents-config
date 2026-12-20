@@ -15,17 +15,25 @@ Source plan: Tutor checkout `tasks/plan-global-verification.md` (20 December 202
 
 This proves the shared mechanism in fixtures only. Real cross-project portability still needs the two repository pilots below.
 
-## Status against the 1A review criteria (updated 20 December 2026)
+## Status against the 1A review criteria (updated 20 December 2026, after cutover)
 
 | Criterion | Status | Evidence or gap |
 |---|---|---|
-| Unmapped decoder triggers classification; once classified, property and fuzz cases are required; planning writes nothing | Mechanism MET; agent behavior UNPROVEN | `obligations.test.mjs`, portability `plan` test. Whether an agent writes the missing tests unprompted needs a live client probe |
-| Local verification and CI reject removing a required check from policy and results; restoring passes; rerun adds no duplicates | Local MET; CI wired, UNPROVEN on GitHub | Portability control exits 2 on npm and Make. `trust-loop.yml` runs on PR #16, but `main` has no adapter yet, so the hosted gate is UNPROVEN until it merges. Not a required status check (branch protection not configured) |
-| Addy-owned files and references match the pinned source; a one-byte override and an ambiguous duplicate fail | Mechanism MET; live FAIL on one reference | `skill-parity.mjs` + `skill-parity.test.mjs`. Live (`make parity`): 26/26 managed skills equal their pinned `skillFolderHash`, none ambiguous; upstream `using-agent-skills` routes to `accessibility-engineering`, which upstream 0.6.20 ships but is not installed here |
-| Every removed rule has one surviving owner and a passing behavior check; no client permission weakened | MET for Codex lines and retired skills; Claude-only file pending | `docs/agents/codex-line-classification.json` + `codex-fold.test.mjs`; `retirement.test.mjs`; `contract-parity.test.mjs`. `~/.claude/AGENTS.md` not inventoried (readers unknown) |
-| Repeat install and restore preserve user changes; per-client discovery, routing and refusal evidence | Installer MET in temp homes; Codex discovery MET offline; routing and refusal UNPROVEN | `entry-links.test.mjs`. Offline Codex 0.179.0 probe of the post-cutover layout (temp HOME, link, trusted repo): shared and blocking-gate markers once as user text from root and subdirectory, project marker once (`~/Work/agent/trust-loop-1a-pin/probes/codex-offline-20261220/`). Claude, Gemini CLI, Antigravity: not probed |
+| Unmapped decoder triggers classification; once classified, property and fuzz cases are required; planning writes nothing | Mechanism MET; plan-only stop MET live; unprompted test creation UNPROVEN | `obligations.test.mjs`, portability `plan` test; live plan-only probes (Claude, Codex) wrote nothing. No live probe of an agent adding property/fuzz cases unprompted |
+| Local verification and CI reject removing a required check from policy and results; restoring passes; rerun adds no duplicates | Local MET; hosted UNPROVEN | Portability control exits 2 on npm and Make. `trust-loop.yml` runs on PR #16; its gate is UNPROVEN until `main` has an adapter. Not a required status check |
+| Addy-owned files and references match the pinned source; a one-byte override and an ambiguous duplicate fail | MET | `skill-parity.mjs` + tests; live `make parity`: 27/27 managed skills equal their pinned hashes, none ambiguous, no missing routed skill (`accessibility-engineering` installed at `6d9652e`) |
+| Every removed rule has one surviving owner and a passing behavior check; no client permission weakened | MET | `rule-inventory.json` + `context-budget.test.mjs` (53 rules, each in core or a referenced file); `codex-line-classification.json`, `claude-line-classification.json` + `codex-fold.test.mjs`; `retirement.test.mjs`; `contract-parity.test.mjs` |
+| Repeat install and restore preserve user changes; per-client discovery, routing and refusal evidence | Claude and Codex MET (one run each); Gemini CLI and Antigravity UNPROVEN | `entry-links.test.mjs`, `install.test.mjs`; offline Codex input probe; live probes in `~/Work/agent/trust-loop-1a-pin/probes/live-20261220/SUMMARY.md` |
 | Without Pstack, six rules pass positive and reject negative controls in both fixtures; path or command changes need only adapter edits | MET | 17 portability controls; bundle rerun without skills |
-| No new custom skill duplicates a working check; unproven clients listed | MET | No new `SKILL.md`. Unproven: Claude, Gemini CLI, Antigravity loading; every client's routing and refusal |
+| No new custom skill duplicates a working check; unproven clients listed | MET | No new `SKILL.md`. Unproven: Gemini CLI, Antigravity |
+
+## Cutover, 20 December 2026
+
+- Always-loaded instructions: Claude 7,675 bytes (`CLAUDE.md` 2,467 + core 5,208; was 11,099), Codex 5,208 (was 6,800). Budget 6,800 for the core, enforced by `context-budget.test.mjs`.
+- Core `AGENTS.md` holds every non-negotiable; `docs/closure.md` (stage policy, coverage rules, correction ladder, evidence, grading) and `docs/engineering.md` (code, UI, workflow, delegation, knowledge, recurring-regression review) are read on demand when their trigger applies.
+- `entry-links.mjs --apply --classification codex=docs/agents/codex-line-classification.json` linked Codex and switched Claude's import; backups and manifest in `~/Archive/agents-pre-1a-20261220/entry-cutover/`. Originals before the Claude trim: `claude-CLAUDE.before-cutover.md`, `codex-AGENTS.before-cutover.md` in the same archive. `~/.claude/AGENTS.md` removed (archived as `claude-AGENTS.md`).
+- `OPERATING-CONTRACT.md` is a one-way alias to `AGENTS.md` for Gemini/Antigravity, which still point at it.
+- `install.mjs` writes the canonical import/pointer and leaves canonical links alone; `doctor.mjs` and `clients.mjs` accept the exact installer pointer block, never a loose phrase. Live doctor: PASS, Claude `import`, Codex `link`.
 
 ## Independent review
 
@@ -53,19 +61,14 @@ The owner approved retiring the three skills and turning the checks on as a bloc
 
 | Plan item | State | Blocker |
 |---|---|---|
-| Cutover (`entry-links.mjs --apply --backup-dir <dir> --classification codex=docs/agents/codex-line-classification.json`, clients `codex,claude`) | Ready; dry run plans `replace-with-link` (Codex) and `update-import` (Claude) | Owner go-ahead; plan step 4 asks for client probes first |
-| Live client probes (fresh sessions, plan-only stop, refusal, no hint about source path) | Codex offline input assembly only | Fresh Claude/Codex sessions use the owner's model quota; Gemini CLI is not on PATH; Antigravity untested |
-| Retire `OPERATING-CONTRACT.md` | Synced and parity-tested while it has readers | After cutover and probes: delete it (or leave a one-line pointer to `AGENTS.md`), update the legacy-path detection in `install.mjs`, `doctor.mjs`, `discovery.mjs`, `clients.mjs`, `entry-links.mjs` and their tests in the same change, rerun `codex-fold` and `contract-parity` (which then skips visibly) |
-| Gemini / Antigravity entry | Dry run would link | Separate probes per client (plan); `~/.gemini/config/skills` absent, so no same-name override today |
-| `~/.claude/AGENTS.md` inventory and stale `qa` line | Not touched | Readers unknown; a Claude probe decides whether it loads |
-| Tooling-checkout override (`~/.agents/AGENTS.override.md`, machine-local) | Not created | Only after verified global loading (plan); avoids the canonical text loading twice inside `~/.agents` |
-| Required status check for `trust-loop` on `main` | Not configured | Branch-protection change on GitHub (owner) |
-| Two repository pilots | Not run | Owner chose direct activation; real cross-project portability stays UNPROVEN until Tutor and a second stack bind adapters |
-| Always-loaded context budget (~4 KB core) | Proposed only | Canonical grew to ~12.7 KB with the fold; trim before or with cutover |
+| Gemini CLI / Antigravity entries | Still a regular `GEMINI.md` reading the contract alias | Gemini CLI not on PATH; Antigravity probe not run. Then link with `entry-links.mjs --clients gemini` and delete the alias plus the legacy-path detection in the tooling |
+| Tooling-checkout override (`~/.agents/AGENTS.override.md`, machine-local) | Not created | Optional: inside `~/.agents` Codex loads the canonical text as both global and project file |
+| Required status check for `trust-loop` on `main` | Not configured | GitHub branch-protection change (owner) |
+| Two repository pilots | Not run | Owner chose direct activation; cross-project portability stays UNPROVEN until Tutor and a second stack bind adapters |
+| Skill catalog trim (large rarely used descriptions) | Proposed only | Not requested in this round |
 
 ## Pending owner decisions
 
 1. **Merge PR #16** (`feat/agents-1a-live` → `main`). Its CI gate is UNPROVEN by design until `main` has an adapter; the full suite must be green.
-2. **Install `accessibility-engineering`** from Addy 0.6.20 so the upstream router's reference resolves (adds one third-party skill).
-3. **Live client probes, then cutover** (rows above).
-4. **Tutor binding** of the gate (its own adapter) is plan "Tutor next", outside 1A.
+2. **Gemini / Antigravity probe and switch** (row above).
+3. **Tutor binding** of the gate (its own adapter) is plan "Tutor next", outside 1A.

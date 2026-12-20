@@ -167,3 +167,7 @@ Exit codes: `0` proved, `1` demonstrated violation (`FAIL`), `2` insufficient ev
 ## Blocking gate for this repository
 
 `~/.agents` binds itself through `.trust-loop/adapter.json` and `Makefile`. `node-check.mjs <class> <files…>` runs node:test files and writes a check-v1 envelope (`node-reporter.mjs` collects named assertions); `static-check.mjs <paths…>` checks module syntax, JSON and adapter validity. `make gate BASE=<rev>` runs `trust-loop.mjs run` then `verify`; `verify`'s exit (0 proved, 1 FAIL, 2 UNPROVEN) is the gate's. `.githooks/pre-push` (enabled with `git config core.hooksPath .githooks`) runs the gate against `origin/main` on a clean tree, and `.github/workflows/trust-loop.yml` runs it in CI. A base without an adapter is UNPROVEN by design. Third-party skills are untracked, so the Pstack content check skips visibly in a clean clone.
+
+## Canonical instructions and cutover (20 December 2026)
+
+`~/.agents/AGENTS.md` is the always-loaded core (≤ 6,800 bytes, `context-budget.test.mjs`); `docs/closure.md` and `docs/engineering.md` are read on demand. Codex links to the core and Claude imports it once (`entry-links.mjs`, with `--classification client=docs/agents/<client>-line-classification.json` binding a reviewed line classification to the entry's exact bytes). `OPERATING-CONTRACT.md` is a one-way alias for clients not yet switched. `skill-parity.mjs` (`make parity`) checks managed skills against `.skill-lock.json`.
