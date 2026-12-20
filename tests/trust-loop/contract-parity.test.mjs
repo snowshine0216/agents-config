@@ -16,8 +16,10 @@ export const contractState = (text, canon) => {
   return alias ? 'alias' : 'divergent';
 };
 
-test('contract parity: OPERATING-CONTRACT.md is an exact copy or a one-way alias, never a divergent rule set', { skip: !existsSync(contract) && 'contract retired' }, () => {
-  assert.notEqual(contractState(readFileSync(contract, 'utf8'), canonical), 'divergent');
+test('contract parity: OPERATING-CONTRACT.md is an exact copy or a one-way alias, never a divergent rule set', () => {
+  if (existsSync(contract)) {
+    assert.notEqual(contractState(readFileSync(contract, 'utf8'), canonical), 'divergent');
+  }
 });
 
 test('contract parity: the state check rejects drift and accepts only the two transition forms', () => {

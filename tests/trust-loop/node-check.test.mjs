@@ -40,7 +40,23 @@ test('node-check reports FAIL with the failing assertion and exits nonzero', () 
   assert.equal(env.status, 'FAIL');
   const broken = env.assertions.find((a) => a.name === 'breaks');
   assert.equal(broken.ok, false);
+  assert.equal(broken.failure.kind, 'assertion');
   assert.match(broken.failure.message, /boom/);
+});
+
+test('node-check classifies import, syntax and hook errors as setup failures', () => {
+  const cases = {
+    'missing-import.test.mjs': "import './does-not-exist.mjs';\nimport test from 'node:test';\ntest('unreachable', () => {});\n",
+    'syntax.test.mjs': 'const broken = (\n',
+    'hook.test.mjs': "import test, { before } from 'node:test';\nbefore(() => { throw new Error('hook boom'); });\ntest('blocked', () => {});\n",
+  };
+  for (const [file, body] of Object.entries(cases)) {
+    const { res, env } = runCheck({ [file]: body });
+    assert.notEqual(res.status, 0, file);
+    const failed = env.assertions.filter((a) => !a.ok);
+    assert.ok(failed.length > 0, file);
+    assert.ok(failed.every((a) => a.failure.kind === 'setup'), `${file}: ${JSON.stringify(failed)}`);
+  }
 });
 
 test('node-check refuses an unknown class and an empty file list', () => {

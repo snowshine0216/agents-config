@@ -36,14 +36,22 @@ const evalCase = (ob, envelope) => {
   return result(v, missing.length ? `missing or skipped assertion(s): ${missing.join(', ')}` : `named assertion(s) ${v}`);
 };
 
-const evalFault = (ob, envelope) => {
-  const fault = (envelope?.faults ?? []).find((f) => f.behavior === ob.fault);
-  if (!fault || !fault.variant) return result('UNPROVEN', `no fault variant recorded for safeguard ${ob.fault}`);
+const evalFaultVariant = (fault, assertions) => {
+  if (!fault.variant) return result('UNPROVEN', 'fault variant name missing');
   if (fault.killed === false) return result('FAIL', `fault variant ${fault.variant} survived`);
-  const named = (fault.killedBy ?? []).some((n) => ob.assertions.includes(n));
+  const named = (fault.killedBy ?? []).some((n) => assertions.includes(n));
   return fault.killed === true && named
     ? result('PASS', `variant ${fault.variant} killed by ${fault.killedBy.join(', ')}`)
     : result('UNPROVEN', `variant ${fault.variant} not killed by a declared assertion`);
+};
+
+const evalFault = (ob, envelope) => {
+  const faults = (envelope?.faults ?? []).filter((f) => f.behavior === ob.fault);
+  if (!faults.length) return result('UNPROVEN', `no fault variant recorded for safeguard ${ob.fault}`);
+  const evaluated = faults.map((f) => evalFaultVariant(f, ob.assertions));
+  const v = worst(evaluated.map((r) => r.verdict));
+  const issues = evaluated.filter((r) => r.verdict !== 'PASS').map((r) => r.detail);
+  return result(v, issues.length ? issues.join('; ') : `${faults.length} variant(s) killed`);
 };
 
 const modelProblems = (run, declared) => [
@@ -62,8 +70,9 @@ const evalModelScope = (ob, envelope, models) => {
   if (run.holds === false) return result('FAIL', `invariant violated: ${JSON.stringify(run.counterexample ?? [])}`);
   if (run.brokenVariant?.rejected === false) return result('FAIL', `verifier accepts broken variant ${run.brokenVariant.id}`);
   const problems = modelProblems(run, models[ob.id]);
-  if (problems.length || run.holds !== true || run.brokenVariant.counterexample.length === 0) {
-    return result('UNPROVEN', problems.join('; ') || 'model did not report holds:true with a counterexample for the broken variant');
+  if (problems.length || run.holds !== true || run.brokenVariant?.rejected !== true || run.brokenVariant.counterexample.length === 0) {
+    const extra = run.brokenVariant?.rejected !== true ? 'broken variant must report rejected:true' : 'model did not report holds:true with a counterexample for the broken variant';
+    return result('UNPROVEN', problems.join('; ') || extra);
   }
   const label = run.kind === 'bounded' ? `bounded check, not a proof (${JSON.stringify(run.bounds)})` : 'proof';
   return result('PASS', `${label}; ${run.statesExplored} states; broken variant ${run.brokenVariant.id} rejected`);

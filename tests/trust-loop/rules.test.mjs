@@ -52,6 +52,22 @@ test('behavior.proof: a new safeguard needs fault evidence that its assertion ki
   assert.equal(verdict(evaluatePlan({ plan: plan(ob), results: [unit, mutation([{ behavior: 'g', variant: 'drop guard', killed: false, killedBy: [] }])] }), 'behavior.proof'), 'FAIL');
   assert.equal(verdict(evaluatePlan({ plan: plan(ob), results: [unit, mutation([{ behavior: 'g', variant: 'drop guard', killed: true, killedBy: ['unrelated'] }])] }), 'behavior.proof'), 'UNPROVEN');
   assert.equal(verdict(evaluatePlan({ plan: plan(ob), results: [unit, mutation([])] }), 'behavior.proof'), 'UNPROVEN');
+  assert.equal(verdict(evaluatePlan({ plan: plan(ob), results: [unit, mutation([
+    { behavior: 'g', variant: 'drop guard', killed: true, killedBy: ['blocks leak'] },
+    { behavior: 'g', variant: 'weaken bound', killed: false, killedBy: [] },
+  ])] }), 'behavior.proof'), 'FAIL');
+  assert.equal(verdict(evaluatePlan({ plan: plan(ob), results: [unit, mutation([
+    { behavior: 'g', variant: 'drop guard', killed: true, killedBy: ['blocks leak'] },
+    { behavior: 'g', variant: 'weaken bound', killed: true, killedBy: ['unrelated'] },
+  ])] }), 'behavior.proof'), 'UNPROVEN');
+  assert.equal(verdict(evaluatePlan({ plan: plan(ob), results: [unit, mutation([
+    { behavior: 'g', variant: 'drop guard', killed: true, killedBy: ['blocks leak'] },
+    { behavior: 'g', variant: '', killed: true, killedBy: ['blocks leak'] },
+  ])] }), 'behavior.proof'), 'UNPROVEN');
+  assert.equal(verdict(evaluatePlan({ plan: plan(ob), results: [unit, mutation([
+    { behavior: 'g', variant: 'drop guard', killed: true, killedBy: ['blocks leak'] },
+    { behavior: 'g', variant: 'weaken bound', killed: true, killedBy: ['blocks leak'] },
+  ])] }), 'behavior.proof'), 'PASS');
 });
 
 const modelOb = [{ id: 'm', rule: 'model.scope', class: 'model' }];
@@ -64,7 +80,10 @@ test('model.scope: checks invariant, symbols, assumptions, bounds, search and a 
   for (const [over, expected] of [
     [{ statesExplored: 0 }, 'UNPROVEN'], [{ bounds: {} }, 'UNPROVEN'], [{ bounds: undefined }, 'UNPROVEN'],
     [{ coveredSymbols: ['extra'] }, 'UNPROVEN'], [{ invariant: 'something weaker' }, 'UNPROVEN'], [{ assumptions: undefined }, 'UNPROVEN'],
-    [{ brokenVariant: { id: 'no-lock', rejected: false, counterexample: [] } }, 'FAIL'], [{ brokenVariant: undefined }, 'UNPROVEN'], [{ holds: false }, 'FAIL'],
+    [{ brokenVariant: { id: 'no-lock', rejected: false, counterexample: [] } }, 'FAIL'], [{ brokenVariant: undefined }, 'UNPROVEN'],
+    [{ brokenVariant: { id: 'no-lock', counterexample: ['post'] } }, 'UNPROVEN'],
+    [{ brokenVariant: { id: 'no-lock', rejected: 'yes', counterexample: ['post'] } }, 'UNPROVEN'],
+    [{ holds: false }, 'FAIL'],
   ]) assert.equal(verdict(evaluatePlan({ plan: plan(modelOb), results: [modelRun(over)] }), 'model.scope'), expected, JSON.stringify(over));
   assert.equal(verdict(evaluatePlan({ plan: plan(modelOb), results: [modelRun({ kind: 'proof', bounds: undefined })] }), 'model.scope'), 'PASS');
 });
