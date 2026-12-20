@@ -83,12 +83,14 @@ const readEnvelope = (dir, cls, { task, runId }) => {
   return env && env.task === task && env.runId === runId && env.type === cls ? env : null;
 };
 
-const correctionProofs = ({ repo, plan, attemptDir, task, runId }) => Object.fromEntries(plan.corrections.map((c) => {
+const correctionProofs = ({ repo, plan, attemptDir, task, runId, receipt }) => Object.fromEntries(plan.corrections.map((c) => {
+  const attempt = (phase) => receipt.attempts.findLast((a) => a.correction === c.id && a.phase === phase);
   const sub = join(attemptDir, 'corrections', c.id);
   const [b, a] = ['before', 'after'].map((p) => readEnvelope(join(sub, p), c.class, { task, runId }));
   return [c.id, validateCorrectionProof({
     correction: c, candidate: plan.identity.commit, ledgerIds: ledgerIds(plan.ledger ? readAt(repo, 'HEAD', plan.ledger) : ''),
     before: { revision: b?.commit, result: b }, after: { revision: a?.commit, result: a },
+    attempts: { before: attempt('before'), after: attempt('after') },
   })];
 }));
 
@@ -117,7 +119,7 @@ export const verifyCommand = ({ repo, base, task, runId, out }) => {
   const loaded = plan.requiredClasses.map((cls) => loadResults(join(attemptDir, 'results', cls), { task, runId, commit: plan.identity.commit }, [cls]))
     .reduce((acc, r) => ({ results: [...acc.results, ...r.results], mismatches: [...acc.mismatches, ...r.mismatches] }), { results: [], mismatches: [] });
   const currentModels = Object.fromEntries(Object.entries(plan.models).map(([id, m]) => [id, { events: m.events, files: Object.fromEntries(m.files.map((p) => [p, digest(readAt(repo, 'HEAD', p) ?? '')])) }]));
-  const evaluation = evaluatePlan({ plan, results: loaded.results, attempts: receipt.attempts.filter((a) => !a.correction), currentModels, correctionProofs: correctionProofs({ repo, plan, attemptDir, task, runId }) });
+  const evaluation = evaluatePlan({ plan, results: loaded.results, attempts: receipt.attempts.filter((a) => !a.correction), currentModels, correctionProofs: correctionProofs({ repo, plan, attemptDir, task, runId, receipt }) });
   const mismatches = [...evidenceProblems({ repo, plan, receipt, attemptDir, task, runId }), ...loaded.mismatches];
   const overall = evaluation.overall === 'FAIL' ? 'FAIL' : (mismatches.length ? 'UNPROVEN' : evaluation.overall);
   const history = attempts.map((d) => ({ attempt: d, attempts: JSON.parse(readFileSync(join(runDir, d, 'receipt.json'), 'utf8')).attempts.map((a) => ({ class: a.class, status: a.status, phase: a.phase ?? null })) }));

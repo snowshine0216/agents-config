@@ -73,8 +73,15 @@ const controlProblems = (c, before, after) => {
     .map((n) => `control ${n} must pass before and after the fix`);
 };
 
-export const validateCorrectionProof = ({ correction: c, before, after, candidate, ledgerIds = [] }) => {
+const completed = (a) => a && Number.isInteger(a.status) && !a.signal && !a.error;
+const attemptProblems = (attempts) => [
+  ...(completed(attempts?.before) ? [] : ['before-run attempt did not complete (killed, timed out or unrecorded)']),
+  ...(completed(attempts?.after) && attempts.after.status === 0 ? [] : ['after-run attempt did not complete with exit 0']),
+];
+
+export const validateCorrectionProof = ({ correction: c, before, after, candidate, attempts, ledgerIds = [] }) => {
   const problems = [
+    ...attemptProblems(attempts),
     ...(ledgerIds.includes(c.ledger) ? [] : [`ledger row ${c.ledger} not found`]),
     ...(before?.result?.type === c.class && after?.result?.type === c.class ? [] : [`results must come from the ${c.class} runner`]),
     ...beforeProblems(c, before),

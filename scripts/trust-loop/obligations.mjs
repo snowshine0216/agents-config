@@ -4,9 +4,9 @@ import { BOUNDARY_CLASSES, mergeAdapters, matchesAny, validateAdapter } from './
 
 export const PLAN_SCHEMA = 'trust-loop/plan-v1';
 export const BASELINE_CLASSES = Object.freeze(['unit', 'static']);
-// Everything except prose and the adapter itself needs a capability: code, manifests, lockfiles, CI and build files.
-const PROSE = /\.(?:md|markdown|txt|rst|adoc)$|(?:^|\/)(?:LICENSE|NOTICE|AUTHORS|CHANGELOG)(?:\.\w+)?$/i;
-const POLICY = /^\.trust-loop\//;
+// Everything except prose (markdown-family docs, bare licence-style files) and the adapter itself needs a capability: code, manifests, lockfiles, CI and build files.
+const PROSE = /\.(?:md|markdown|rst|adoc)$|(?:^|\/)(?:LICENSE|NOTICE|AUTHORS|CHANGELOG)(?:\.(?:md|txt))?$/;
+const POLICY = /^\.trust-loop\/adapter\.json$/;
 const needsClass = (p) => !PROSE.test(p) && !POLICY.test(p);
 const sorted = (list) => [...new Set(list)].sort();
 const byRuleThenId = (a, b) => `${a.rule}\u0000${a.id}`.localeCompare(`${b.rule}\u0000${b.id}`);

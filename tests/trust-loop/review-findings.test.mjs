@@ -166,3 +166,30 @@ test('notes: entry-links and skill-registry CLIs run from a path that needs URL 
   assert.match(reg.stdout, /"counts"/);
   void LAYOUTS;
 });
+
+// Recheck of 12f11c2: regressions introduced by the first round of fixes.
+test('recheck 1-2: only real prose and the adapter file skip classification', () => {
+  const adapter = { schema: ADAPTER_SCHEMA, capabilities: [{ id: 'a', paths: ['src/**'] }], commands: { unit: 'test', static: 'check' } };
+  for (const path of ['requirements.txt', 'CMakeLists.txt', 'lib/changelog.mjs', 'src2/notice.py', '.trust-loop/runner.mjs']) {
+    const plan = derivePlan({ base: adapter, candidate: adapter, changes: [{ status: 'M', path }] });
+    assert.ok(plan.gaps.some((g) => g.rule === 'classification' && g.id === path), path);
+  }
+  for (const path of ['README.md', 'docs/a.rst', 'LICENSE', 'CHANGELOG.md', 'NOTICE.txt', '.trust-loop/adapter.json']) {
+    assert.deepEqual(derivePlan({ base: adapter, candidate: adapter, changes: [{ status: 'M', path }] }).gaps, [], path);
+  }
+});
+
+test('recheck 3: a correction needs completed attempts: exit 0 after the fix and a real exit before it', async () => {
+  const { validateCorrectionProof } = await import('../../scripts/trust-loop/correct-check.mjs');
+  const c = { id: 'R1', ledger: 'R1', original: 'aaa', class: 'unit', assertion: 'keeps', controls: ['ctl'], expectedFailure: 'lost', kind: 'behavior-regression' };
+  const row = (name, ok, message) => ({ name, ok, skipped: false, ...(ok ? {} : { failure: { kind: 'assertion', message } }) });
+  const proof = (attempts) => validateCorrectionProof({
+    correction: c, candidate: 'bbb', ledgerIds: ['R1'], attempts,
+    before: { revision: 'aaa', result: { type: 'unit', assertions: [row('keeps', false, 'lost id'), row('ctl', true)] } },
+    after: { revision: 'bbb', result: { type: 'unit', assertions: [row('keeps', true), row('ctl', true)] } },
+  });
+  assert.equal(proof({ before: { status: 1 }, after: { status: 0 } }).ok, true);
+  assert.equal(proof({ before: { status: 1 }, after: { status: null, error: 'ENOBUFS' } }).ok, false);
+  assert.equal(proof({ before: { status: null, signal: 'SIGKILL' }, after: { status: 0 } }).ok, false);
+  assert.equal(proof(undefined).ok, false, 'attempts are required');
+});

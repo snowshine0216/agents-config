@@ -96,7 +96,7 @@ test('gaps make their rule UNPROVEN and the whole verdict UNPROVEN', () => {
 
 const correction = { id: 'R7', ledger: 'R7', original: 'aaa', class: 'unit', assertion: 'keeps the field', controls: ['parses an empty object'], expectedFailure: 'field missing', kind: 'behavior-regression', layer: 'executable-test' };
 const proof = (beforeRows, afterRows, over = {}) => ({
-  correction, ledgerIds: ['R6', 'R7'], candidate: 'bbb',
+  correction, ledgerIds: ['R6', 'R7'], candidate: 'bbb', attempts: { before: { status: 1 }, after: { status: 0 } },
   before: { revision: 'aaa', result: env('unit', beforeRows) },
   after: { revision: 'bbb', result: env('unit', afterRows) }, ...over,
 });
