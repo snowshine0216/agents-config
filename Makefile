@@ -10,7 +10,7 @@ OUT ?= $(shell mktemp -d "$${TMPDIR:-/tmp}/trust-loop-agents.XXXXXX")
 RUN_ID := $(RUN_ID)
 OUT := $(OUT)
 
-.PHONY: unit static integration test plan gate
+.PHONY: unit static integration test plan gate parity
 
 unit:
 	$(NODE) $(TL)/node-check.mjs unit $(UNIT_TESTS)
@@ -23,6 +23,10 @@ integration:
 
 test:
 	$(NODE) --test tests/trust-loop/*.test.mjs tests/diagnosis/evals/test/*.test.mjs
+
+# Machine check (skills are untracked, so not in CI): managed skills equal their pins and route only to installed skills.
+parity:
+	$(NODE) $(TL)/skill-parity.mjs
 
 plan:
 	$(NODE) $(TL)/trust-loop.mjs plan --repo . --base $(BASE)
