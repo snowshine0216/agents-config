@@ -1,0 +1,90 @@
+// Shared obligation planner: from a diff and the merged adapter, derive every required check and named case.
+// Pure: no file system or Git access. The CLI supplies changes and adapters.
+import { BOUNDARY_CLASSES, mergeAdapters, matchesAny, validateAdapter } from './adapter.mjs';
+
+export const PLAN_SCHEMA = 'trust-loop/plan-v1';
+export const BASELINE_CLASSES = Object.freeze(['unit', 'static']);
+const EXECUTABLE = /\.(?:[cm]?[jt]sx?|py|go|rs|rb|java|kt|swift|c|cc|cpp|h|hpp|sh|sql|vue|svelte)$|(?:^|\/)(?:Makefile|Dockerfile)$/;
+const sorted = (list) => [...new Set(list)].sort();
+const byRuleThenId = (a, b) => `${a.rule}\u0000${a.id}`.localeCompare(`${b.rule}\u0000${b.id}`);
+
+const reachable = (start, edges) => {
+  const seen = new Set(start);
+  const queue = [...start];
+  while (queue.length) {
+    const from = queue.shift();
+    for (const e of edges) if (e.from === from && !seen.has(e.to)) { seen.add(e.to); queue.push(e.to); }
+  }
+  return sorted([...seen].filter((id) => !start.includes(id)));
+};
+
+const caseObligations = (cap, cases) => ['valid', 'invalid'].map((suffix) => {
+  const id = `${cap.id}.${suffix}`;
+  const c = cases[id];
+  return c
+    ? { obligation: { id, rule: 'boundary.validity', capability: cap.id, class: c.class, assertions: [...c.assertions] } }
+    : { gap: { id, rule: 'boundary.validity', reason: `boundary ${cap.id} needs a named ${suffix}-example case` } };
+});
+
+const behaviorObligations = (cap, rule) => (cap.behaviors ?? []).flatMap((b) => {
+  const base = { id: b.id, rule, capability: cap.id, class: b.class ?? 'unit', assertions: [...b.assertions] };
+  return b.safeguard ? [base, { id: `${b.id}#fault`, rule, capability: cap.id, class: 'mutation', fault: b.id, assertions: [...b.assertions] }] : [base];
+});
+
+const modelObligations = (cap) => (cap.model
+  ? ['model.scope', 'model.freshness'].map((rule) => ({ id: cap.model.id, rule, capability: cap.id, class: 'model' }))
+  : []);
+
+const capabilityClasses = (cap, isChanged) => [
+  ...(isChanged ? (cap.boundaries ?? []).flatMap((b) => BOUNDARY_CLASSES[b]) : []),
+  ...(cap.checks ?? []),
+  ...(cap.model ? ['model'] : []),
+];
+
+export const derivePlan = ({ base = null, candidate = null, changes = [] }) => {
+  const adapter = mergeAdapters(base, candidate);
+  const configGaps = [['base', base], ['candidate', candidate]].filter(([, a]) => a)
+    .flatMap(([side, a]) => validateAdapter(a).problems.map((reason) => ({ id: side, rule: 'adapter', reason })));
+  const paths = sorted(changes.flatMap((c) => [c.path, c.from]).filter(Boolean));
+  const caps = adapter.capabilities;
+  const changed = caps.filter((cap) => paths.some((p) => matchesAny(p, cap.paths)));
+  const changedIds = changed.map((c) => c.id);
+  const impactedIds = reachable(changedIds, adapter.edges);
+  const impacted = caps.filter((c) => impactedIds.includes(c.id));
+  const unclassified = paths.filter((p) => EXECUTABLE.test(p) && !caps.some((c) => matchesAny(p, c.paths)) && !matchesAny(p, adapter.exempt));
+
+  const boundaryRows = changed.filter((c) => (c.boundaries ?? []).some((b) => b === 'typed' || b === 'untrusted-input'))
+    .flatMap((c) => caseObligations(c, adapter.cases));
+  const caseObs = [
+    ...boundaryRows.filter((r) => r.obligation).map((r) => r.obligation),
+    ...changed.flatMap((c) => behaviorObligations(c, 'behavior.proof')),
+    ...impacted.flatMap((c) => behaviorObligations(c, 'impact.coverage')),
+    ...[...changed, ...impacted].flatMap(modelObligations),
+  ];
+  const anyCode = changed.length > 0 || unclassified.length > 0 || paths.some((p) => EXECUTABLE.test(p));
+  const requiredClasses = sorted([
+    ...(anyCode ? BASELINE_CLASSES : []),
+    ...changed.flatMap((c) => capabilityClasses(c, true)),
+    ...impacted.flatMap((c) => capabilityClasses(c, false)),
+    ...caseObs.map((o) => o.class),
+  ]);
+  const classObs = requiredClasses.map((cls) => ({ id: cls, rule: 'check.classes', class: cls }));
+  const gaps = [
+    ...configGaps,
+    ...boundaryRows.filter((r) => r.gap).map((r) => r.gap),
+    ...unclassified.map((p) => ({ id: p, rule: 'classification', reason: 'executable path matches no capability; classify it in the adapter' })),
+    ...impacted.filter((c) => !(c.behaviors ?? []).length && !c.model).map((c) => ({ id: c.id, rule: 'impact.coverage', reason: 'affected consumer declares no behavior to test' })),
+    ...requiredClasses.filter((cls) => !adapter.commands[cls]).map((cls) => ({ id: cls, rule: 'check.classes', reason: `no native command mapped for ${cls}` })),
+  ].sort(byRuleThenId);
+  return {
+    schema: PLAN_SCHEMA,
+    changedPaths: paths,
+    changedCapabilities: sorted(changedIds),
+    impactedCapabilities: impactedIds,
+    requiredClasses,
+    obligations: [...classObs, ...caseObs].sort(byRuleThenId),
+    gaps,
+    commands: Object.fromEntries(requiredClasses.filter((c) => adapter.commands[c]).map((c) => [c, adapter.commands[c]])),
+    models: Object.fromEntries([...changed, ...impacted].filter((c) => c.model).map((c) => [c.model.id, c.model])),
+  };
+};
