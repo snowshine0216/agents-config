@@ -26,7 +26,7 @@ test('G09 / Checkpoint 4a: install updates pointers safely, passes doctor, is id
 
     // Dry-run changes nothing
     const dry = installGlobal({ homeDir: home, backupDir: backup, dryRun: true });
-    assert.ok(dry.changes.length >= 4);
+    assert.deepEqual(dry.changes, ['.claude/CLAUDE.md', '.codex/AGENTS.md', '.gemini/GEMINI.md'], 'three managed entries; retired skill links are never created');
     assert.equal(existsSync(join(home, '.gemini/GEMINI.md')), false);
 
     // Apply
@@ -37,6 +37,8 @@ test('G09 / Checkpoint 4a: install updates pointers safely, passes doctor, is id
     assert.match(claudeAfter, /Keep personal prefs/);
     assert.match(claudeAfter, /^@~\/\.agents\/OPERATING-CONTRACT\.md$/m);
     assert.doesNotMatch(readFileSync(join(home, '.codex/AGENTS.md'), 'utf8'), /model-routing\.md/);
+    assert.equal(readFileSync(join(home, '.agents/AGENTS.md'), 'utf8'), origAgents, 'the canonical source is never written by the installer');
+    assert.equal(applied.changes.includes('.agents/AGENTS.md'), false);
     assert.equal(diagnose({ homeDir: home, which: () => true }).ok, true);
 
     // Idempotent second run

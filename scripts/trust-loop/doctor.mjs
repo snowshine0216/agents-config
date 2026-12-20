@@ -6,17 +6,25 @@ import { discoverRecords } from './bootstrap.mjs';
 import { hasGraderCommand } from './grader-command.mjs';
 import { spawnSync } from 'node:child_process';
 import { inspectAllClients } from './clients.mjs';
+import { validatePlanPolicy } from './routing.mjs';
+import { findPolicyCallers } from './policy-callers.mjs';
 
 const issue = (code, resource, problem, remedy) => ({ code, resource, problem, remedy });
 
-const checkGlobal = (homeDir, which) => {
+const checkGlobal = (homeDir, which, strictAutoRouting = false) => {
   const issues = [];
   const contract = join(homeDir, '.agents/OPERATING-CONTRACT.md');
-  if (!existsSync(contract)) {
+  if (!existsSync(contract) && !existsSync(join(homeDir, '.agents/AGENTS.md'))) {
     issues.push(issue('missing-contract', contract, 'Shared OPERATING-CONTRACT.md is missing', 'Install or restore ~/.agents/OPERATING-CONTRACT.md'));
   }
   const clients = inspectAllClients({ homeDir, which });
+  const override = join(homeDir, '.codex/AGENTS.override.md');
+  if (existsSync(override) && readFileSync(override, 'utf8').trim()) {
+    issues.push(issue('shadowed-entry', override, 'A nonempty global Codex override replaces the shared entry', 'Review the override by hand; the installer leaves it untouched'));
+  }
   for (const c of clients) {
+    if (c.sourceMode === 'stale-generated') issues.push(issue('stale-generated-entry', c.entryPath, 'Generated entry no longer matches ~/.agents/AGENTS.md', 'Run node ~/.agents/scripts/trust-loop/entry-links.mjs --apply to refresh it'));
+    if (c.sourceMode === 'edited-generated') issues.push(issue('stale-generated-entry', c.entryPath, 'Generated entry body was edited by hand; its header no longer vouches for it', 'Move local text to client-notes.md, then regenerate with entry-links.mjs'));
     if(c.conflicts) issues.push(issue('conflicting-instructions',c.entryPath,'Contract pointer is contradicted','Resolve conflicting instructions explicitly'));
     for (const ref of c.brokenRefs) {
       issues.push(issue('broken-pointer', c.entryPath, `References missing ${ref}`, `Remove or update the broken reference to ${ref} in ${c.entryPath}`));
@@ -25,6 +33,8 @@ const checkGlobal = (homeDir, which) => {
       issues.push(issue('missing-client-entry', c.entryPath, `${c.id} CLI is installed but ${c.entryPath} is missing`, `Create thin pointer ${c.entryPath} referencing ~/.agents/OPERATING-CONTRACT.md`));
     } else if (c.entryExists && !c.pointsToContract) {
       issues.push(issue('missing-contract-pointer', c.entryPath, `${c.entryPath} does not reference OPERATING-CONTRACT.md`, `Add a pointer to ~/.agents/OPERATING-CONTRACT.md in ${c.entryPath} while preserving client-specific settings`));
+    } else if (strictAutoRouting && c.binaryAvailable && !c.hasAutoRouting) {
+      issues.push(issue('missing-auto-routing', c.entryPath, `${c.entryPath} lacks automatic intake routing block`, `Run node ~/.agents/scripts/trust-loop/install.mjs --apply`));
     }
   }
   return { issues, clients };
@@ -111,23 +121,54 @@ const checkRecords = repoDir => Object.entries(discoverRecords(repoDir)).flatMap
   return nonempty ? [] : [issue(`empty-${kind}`, resource, `Mandatory ${kind} record is empty`, 'Populate accepted project coverage before claiming readiness')];
 });
 
-export const diagnose = ({ homeDir, repoDir = null, which } = {}) => {
-  const g = homeDir ? checkGlobal(homeDir, which) : { issues: [], clients: [] };
+const checkPolicyWiring = (repoDir) => {
+  const issues = [];
+  const policyFile = join(repoDir, 'verification/policy.json');
+  const gatePolicyFile = join(repoDir, 'scripts/gate-policy.mjs');
+  const hasPolicyFile = existsSync(policyFile);
+  const hasGatePolicy = existsSync(gatePolicyFile);
+  if (hasPolicyFile) {
+    try {
+      const parsed = JSON.parse(readFileSync(policyFile, 'utf8'));
+      const valid = validatePlanPolicy(parsed);
+      if (!valid.ok) issues.push(issue('invalid-policy', policyFile, valid.problems.join('; '), 'Declare valid decisions for all 7 stages in verification/policy.json'));
+    } catch (e) {
+      issues.push(issue('invalid-policy', policyFile, `Unparseable policy JSON: ${e.message}`, 'Fix JSON syntax in verification/policy.json'));
+    }
+  }
+  const source = hasGatePolicy ? 'scripts/gate-policy.mjs' : (hasPolicyFile ? 'verification/policy.json' : null);
+  const callers = [
+    ...(hasGatePolicy ? findPolicyCallers(repoDir, gatePolicyFile) : []),
+    ...(hasPolicyFile ? findPolicyCallers(repoDir, policyFile) : []),
+    ...findPolicyCallers(repoDir, join(repoDir, 'scripts/trust-loop/run-policy-checks.mjs')),
+  ];
+  const uniqueCallers = [...new Set(callers)];
+  if (source && !uniqueCallers.length) {
+    issues.push(issue('unwired-policy', join(repoDir, source), `Policy file ${source} is not referenced by any gate, verify script, hook or CI workflow`, `Import or invoke ${source} from your native gate/verify runner so policy checks actually execute`));
+  }
+  return { issues, detected: Boolean(source), enforced: false, staticallyWired: uniqueCallers.length > 0, callers: uniqueCallers, source, runtimeExecution: 'UNPROVEN' };
+};
+
+export const diagnose = ({ homeDir, repoDir = null, which, strictAutoRouting = false } = {}) => {
+  const g = homeDir ? checkGlobal(homeDir, which, strictAutoRouting) : { issues: [], clients: [] };
+  const policy = repoDir ? checkPolicyWiring(repoDir) : { issues: [], detected: false, enforced: false, callers: [], source: null, runtimeExecution: 'UNPROVEN' };
   const repoIssues = repoDir ? [
     ...checkRepoPointers(repoDir),
     ...checkRecords(repoDir),
     ...checkRepoCommandsAndHooks(repoDir),
     ...checkFeatureRecipes(repoDir),
+    ...policy.issues,
   ] : [];
   const issues = [...g.issues, ...repoIssues];
-  return { ok: issues.length === 0, issues, clients: g.clients };
+  return { ok: issues.length === 0, issues, clients: g.clients, policyWiring: { detected: policy.detected, enforced: policy.enforced, staticallyWired: policy.staticallyWired ?? false, callers: policy.callers, source: policy.source, runtimeExecution: policy.runtimeExecution } };
 };
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const arg = (flag) => { const i = process.argv.indexOf(flag); return i > 0 ? process.argv[i + 1] : null; };
   const homeDir = arg('--home') ? resolve(arg('--home')) : process.env.HOME;
   const repoDir = arg('--repo') ? resolve(arg('--repo')) : null;
-  const res = diagnose({ homeDir, repoDir });
+  const strictAutoRouting = process.argv.includes('--strict-routing');
+  const res = diagnose({ homeDir, repoDir, strictAutoRouting });
   for (const i of res.issues) console.log(`[${i.code}] ${i.resource}: ${i.problem} -> ${i.remedy}`);
   console.log(`doctor: ${res.ok ? 'PASS' : 'FAIL'} (${res.issues.length} issue(s))`);
   process.exit(res.ok ? 0 : 1);

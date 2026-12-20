@@ -1,0 +1,84 @@
+{
+  "schema": "trust-loop/adapter-v1",
+  "capabilities": [
+    {
+      "id": "trust-loop-tooling",
+      "paths": [
+        "scripts/trust-loop/**",
+        "tests/trust-loop/**"
+      ],
+      "boundaries": [
+        "typed"
+      ],
+      "behaviors": [
+        {
+          "id": "portable-verdicts",
+          "class": "integration",
+          "assertions": [
+            "portability: npm and Make fixtures give identical rule verdicts and exit codes for every control"
+          ]
+        },
+        {
+          "id": "retries-stay-visible",
+          "class": "integration",
+          "assertions": [
+            "portability: retries keep earlier failed attempts visible in the verdict"
+          ]
+        },
+        {
+          "id": "no-empty-green-plan",
+          "class": "integration",
+          "assertions": [
+            "portability: plan is deterministic and a new unclassified boundary cannot yield an empty green plan"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diagnosis-evals",
+      "paths": [
+        "tests/diagnosis/**"
+      ]
+    },
+    {
+      "id": "skills",
+      "paths": [
+        "skills/**"
+      ]
+    },
+    {
+      "id": "repo-config",
+      "paths": [
+        "Makefile",
+        ".gitignore",
+        ".gitconfig",
+        ".skill-lock.json",
+        ".githooks/**",
+        ".github/**",
+        "scripts/git-credential-self-github",
+        "docs/**",
+        "templates/**",
+        "references/**"
+      ]
+    }
+  ],
+  "commands": {
+    "unit": "unit",
+    "static": "static",
+    "integration": "integration"
+  },
+  "cases": {
+    "trust-loop-tooling.valid": {
+      "class": "unit",
+      "assertions": [
+        "the repository adapter validates and maps unit, static and integration to Make targets"
+      ]
+    },
+    "trust-loop-tooling.invalid": {
+      "class": "unit",
+      "assertions": [
+        "adapter: schema version, unknown boundary kinds and unresolved edges are configuration gaps"
+      ]
+    }
+  }
+}
