@@ -25,6 +25,7 @@ plan:
 	$(NODE) $(TL)/trust-loop.mjs plan --repo . --base $(BASE)
 
 # Blocking gate: exit 0 proved, 1 FAIL, 2 UNPROVEN. Requires a clean committed tree.
+# verify always runs and re-evaluates the run's receipt; its exit code is the gate's.
 gate:
-	$(NODE) $(TL)/trust-loop.mjs run --repo . --base $(BASE) --task $(TASK) --run-id $(RUN_ID) --out $(OUT)
+	-$(NODE) $(TL)/trust-loop.mjs run --repo . --base $(BASE) --task $(TASK) --run-id $(RUN_ID) --out $(OUT)
 	$(NODE) $(TL)/trust-loop.mjs verify --repo . --base $(BASE) --task $(TASK) --run-id $(RUN_ID) --out $(OUT)
