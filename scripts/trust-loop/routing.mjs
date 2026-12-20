@@ -1,8 +1,9 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
+import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
 
 export const STAGE_DECISIONS = Object.freeze(['required', 'optional', 'excluded', 'pending-authority']);
-export const MANUAL_ONLY_SKILLS = Object.freeze(['correct', 'create-verification-skill', 'maintain-verification-skill']);
+export const MANUAL_ONLY_SKILLS = KNOWN_NON_AUTO;
 
 const uniq = (list) => [...new Set(list.filter(Boolean))];
 const isDocPath = (p) => /(?:^|\/)(?:README|CHANGELOG|HANDOFF|FACTS|LICENSE)(?:\.\w+)?$|\.(?:md|txt)$/i.test(p);
@@ -19,7 +20,7 @@ const detectIntent = (prompt, paths, explicitIntent, repo) => {
   if (planningRestriction(text)) return 'plan-only';
   if (explicitIntent) return explicitIntent;
   if (repo?.missingVerificationSetup) return 'bootstrap';
-  if (/\b(?:you missed|you forgot|mistake|wrong behavior|still fails|broke the|regression in|not caught|defect)\b/i.test(text)) return 'correction';
+  if (/\b(?:you missed|you forgot|missed|omitted|forgot|regressed|mistake|wrong behavior|still fails|broke the|regression in|not caught|defect)\b/i.test(text)) return 'correction';
   if (/^\s*(?:why|how|what|where|when|does|do|is|are|can you explain)\b/i.test(text) && !/\b(?:implement|add|fix|build|create|change|update|enhance)\b/i.test(text)) return 'clarification';
   if (paths.length > 0 && paths.every(isDocPath) && !/\b(?:code|script|ui|server|test|bug|fix behavior)\b/i.test(text)) return 'docs';
   if (/\b(?:fix|bug|broken|crash|error|failing test|doesn't work|does not work)\b/i.test(text)) return 'bug';
@@ -53,7 +54,7 @@ const deriveCheckClasses = (intent, risks, repo) => {
 };
 
 const deriveSkills = (intent, risks, repo) => {
-  const verifySkills = (repo?.verifySkills ?? []).filter((s) => !MANUAL_ONLY_SKILLS.includes(s));
+  const verifySkills = selectAutoSkills(repo?.verifySkills ?? [], repo?.skillCatalog ?? null).selected;
   const skills = ['using-agent-skills'];
   if (intent === 'bootstrap') return uniq([...skills, 'bootstrap-trust-loop']);
   if (intent === 'clarification') return skills;
@@ -116,12 +117,14 @@ export const deriveWorkflowPlan = ({ prompt = '', intent = null, changedPaths = 
   const detectedRisks = detectRisks(prompt, paths, risks);
   const requiredCheckClasses = deriveCheckClasses(resolvedIntent, detectedRisks, repoCapabilities);
   const autoSkills = deriveSkills(resolvedIntent, detectedRisks, repoCapabilities);
+  const skillRejections = selectAutoSkills(repoCapabilities.verifySkills ?? [], repoCapabilities.skillCatalog ?? null).rejected;
   const stages = buildStages(resolvedIntent, requiredCheckClasses);
   return {
     intent: resolvedIntent,
     stopBeforeCode: resolvedIntent === 'plan-only' || resolvedIntent === 'clarification',
     risks: detectedRisks,
     autoSkills,
+    skillRejections,
     requiredCheckClasses,
     stages,
     expectedStages: toExpectedStages(stages),
@@ -162,6 +165,8 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
     stopBeforeCode: stayStopped || next.stopBeforeCode,
     risks: uniq([...initialPlan.risks, ...next.risks]),
     autoSkills: uniq([...initialPlan.autoSkills, ...next.autoSkills]).filter((s) => !MANUAL_ONLY_SKILLS.includes(s)),
+    skillRejections: [...(initialPlan.skillRejections ?? []), ...next.skillRejections]
+      .filter((r, i, all) => all.findIndex((o) => o.name === r.name) === i),
     requiredCheckClasses: uniq([...initialPlan.requiredCheckClasses, ...next.requiredCheckClasses]),
     stages,
     expectedStages: toExpectedStages(stages),
