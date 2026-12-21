@@ -57,8 +57,8 @@ const withoutJsComments = (text) => {
 };
 
 const jsEval = (text) => {
-  const visible = withoutJsComments(text);
-  return /\(?\s*\beval\s*\)?\s*\(/i.test(visible) || /\bjavascript\s+eval\b/i.test(visible);
+  const visible = unquoted(withoutJsComments(text));
+  return /\(*\beval\b\)*\(/i.test(visible.replace(/\s+/g, '')) || /\bjavascript\s+eval\b/i.test(visible);
 };
 
 const isNegative = (text) => jsEval(text)
@@ -73,7 +73,7 @@ const asksHow = (text) => howToAsk(text) || /[?？]\s*$/.test(text);
 const hasQuestion = (text) => /[?？]/.test(text);
 
 const pendingAuthority = (text) => /\b(?:wait(?:ing)?(?:\s+(?:for|until))?|once|after|until|when|without|if|get|give|need|require|ask(?:ing)?|before|only with)\b[\s\S]{0,48}\b(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
-  || /\b(?:approv(?:e|es|ed|ing|al)|permissions?)\s+first\b/i.test(text)
+  || /\b(?:approv(?:e|es|ed|ing|al)|permissions?)\s+(?:first|(?:is\s+|are\s+)?required)\b/i.test(text)
   || /\black(?:s|ing)? approval\b/i.test(text)
   || /(?:等|待|未经).{0,12}(?:许可|同意)|批准/.test(text);
 
@@ -139,7 +139,7 @@ const planningDirective = (text) => {
     || /\bplan(?:ning)?\s+(?:it|this|that|first|only|instead)\b/i.test(visible)
     || /\bplan\s+(?:an?\s+|the\s+)?evals?\b/i.test(visible)
     || /(?:^|[.!?]\s+)plan\b/i.test(visible)
-    || /\b(?:remain|stay|keep)\s+in\s+planning\b/i.test(visible)
+    || /\b(?:remain|stay|keep)\s+in\s+plan(?:ning)?(?:\s+mode)?\b/i.test(visible)
     || /计划|规划/.test(visible);
 };
 

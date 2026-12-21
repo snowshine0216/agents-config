@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { deriveWorkflowPlan, reassessPlan } from '../../scripts/trust-loop/routing.mjs';
+
+const route = (prompt, extra = {}) => deriveWorkflowPlan({ prompt, ...extra });
+
+const assertPlanCommand = (plan, label) => {
+  assert.equal(plan.intent, 'eval', label);
+  assert.equal(plan.evalMode, 'plan', label);
+  assert.equal(plan.writesAllowed, false, label);
+  assert.equal(plan.stopBeforeCode, true, label);
+  assert.ok(plan.commands.some((command) => command.includes('--mode plan')), label);
+  assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false, label);
+  assert.equal(plan.commands.some((command) => command.includes('--mode run')), false, label);
+};
+
+test('approval-required and stay-in-plan-mode drop implement writes', () => {
+  assertPlanCommand(route('Implement an eval. Approval is required before writing files'), 'Implement an eval. Approval is required before writing files');
+  assertPlanCommand(route('Implement an eval. Stay in plan mode'), 'Implement an eval. Stay in plan mode');
+  const approved = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Approval is required before writing files'] }), 'Approval is required before writing files');
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Stay in plan mode'] }), 'Stay in plan mode');
+  assertPlanCommand(route('Approval is required before writing files', { intent: 'eval', evalMode: 'implement' }), 'intake approval required');
+  assertPlanCommand(route('Stay in plan mode', { intent: 'eval', evalMode: 'implement' }), 'intake stay in plan mode');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+});
+
+test('my approval is required stays plan while noun targets stay run', () => {
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. My approval is required'] }), 'Run eval. My approval is required');
+  assertPlanCommand(route('Run eval. My approval is required'), 'intake my approval is required');
+  for (const prompt of ['Run eval for approval prediction', 'Run eval for travel planning']) {
+    const intake = route(prompt);
+    assert.equal(intake.intent, 'eval', prompt);
+    assert.equal(intake.evalMode, 'run', prompt);
+    assert.equal(intake.writesAllowed, false, prompt);
+    assert.ok(intake.commands.some((command) => command.includes('--mode run')), prompt);
+    assert.equal(reassessPlan(planned, { corrections: [prompt] }).evalMode, 'run', prompt);
+  }
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
+});
+
+test('nested parenthesized JavaScript eval stays off the eval route', () => {
+  const prompt = '((eval))(source)';
+  const plan = route(prompt);
+  assert.notEqual(plan.intent, 'eval');
+  assert.equal(plan.autoSkills.includes('eval'), false);
+  assert.equal(plan.commands?.some((command) => command.includes('suite.mjs')) ?? false, false);
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: [prompt] }), prompt);
+  assert.equal(route('(eval)(source)').intent === 'eval', false);
+  assert.equal(route('eval worksheet generation').evalMode, 'run');
+});
+
+test('quoted JavaScript eval targets stay on the eval plan path', () => {
+  const prompt = 'Plan an eval for detecting "eval(source)"';
+  const plan = route(prompt);
+  assertPlanCommand(plan, prompt);
+  assert.equal(plan.stopBeforeCode, true);
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: [prompt] }), `${prompt} after plan`);
+  assert.equal(route('eval /* " */ (source) /* " */').intent === 'eval', false);
+  assert.equal(route('eval(source)').intent === 'eval', false);
+  assert.equal(route('Plan an eval for SQL').evalMode, 'plan');
+});
