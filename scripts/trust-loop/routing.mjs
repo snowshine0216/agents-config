@@ -162,7 +162,7 @@ const mergePlan = (initialPlan, next, opts) => mergeReassessment(initialPlan, ne
 
 export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], corrections = [], repoCapabilities = {}, approveImplementation = false } = {}) => {
   if (initialPlan.intent === 'eval') {
-    return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation }, deriveWorkflowPlan, mergePlan);
+    return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop: planningRestriction(corrections.join(' ')) }, deriveWorkflowPlan, mergePlan);
   }
   const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;
   const deltaIntent = stayStopped

@@ -14,8 +14,12 @@ const mergeStages = (initialPlan, next) => Object.fromEntries(STAGES.map((s) => 
   return [s, { decision, checks, reason }];
 }));
 
+const mergedRejections = (initialPlan, next) => [...(initialPlan.skillRejections ?? []), ...(next.skillRejections ?? [])]
+  .filter((row, i, all) => all.findIndex((other) => other.name === row.name) === i);
+
 export const mergeReassessment = (initialPlan, next, { intent, stayStopped, manualOnly, toExpectedStages }) => {
   const stages = mergeStages(initialPlan, next);
+  const skillRejections = mergedRejections(initialPlan, next);
   return {
     ...initialPlan,
     intent,
@@ -23,9 +27,8 @@ export const mergeReassessment = (initialPlan, next, { intent, stayStopped, manu
     stopBeforeCode: stayStopped || next.stopBeforeCode,
     risks: uniq([...initialPlan.risks, ...next.risks]),
     autoSkills: uniq([...initialPlan.autoSkills, ...next.autoSkills])
-      .filter((s) => !manualOnly.includes(s) && !(next.skillRejections ?? []).some((row) => row.name === s)),
-    skillRejections: [...(initialPlan.skillRejections ?? []), ...next.skillRejections]
-      .filter((r, i, all) => all.findIndex((o) => o.name === r.name) === i),
+      .filter((s) => !manualOnly.includes(s) && !skillRejections.some((row) => row.name === s)),
+    skillRejections,
     requiredCheckClasses: uniq([...initialPlan.requiredCheckClasses, ...next.requiredCheckClasses]),
     stages,
     expectedStages: toExpectedStages(stages),
@@ -34,9 +37,9 @@ export const mergeReassessment = (initialPlan, next, { intent, stayStopped, manu
 };
 
 export const reassessEvalPlan = (initialPlan, opts, deriveWorkflowPlan, merge) => {
-  const { changedPaths, addedRisks, repoCapabilities, approveImplementation } = opts;
-  const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;
-  const evalMode = stayStopped ? (initialPlan.evalMode ?? 'run') : nextEvalMode(initialPlan, approveImplementation);
+  const { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop = false } = opts;
+  const stayStopped = forceStop || (initialPlan.stopBeforeCode === true && approveImplementation !== true);
+  const evalMode = stayStopped ? (forceStop ? 'plan' : (initialPlan.evalMode ?? 'run')) : nextEvalMode(initialPlan, approveImplementation);
   const next = deriveWorkflowPlan({
     prompt: '',
     intent: 'eval',
@@ -45,5 +48,6 @@ export const reassessEvalPlan = (initialPlan, opts, deriveWorkflowPlan, merge) =
     risks: [...initialPlan.risks, ...addedRisks],
     repoCapabilities,
   });
-  return merge(initialPlan, next, { intent: 'eval', stayStopped });
+  const merged = merge(initialPlan, next, { intent: 'eval', stayStopped });
+  return forceStop ? { ...merged, ...evalPlanState('plan') } : merged;
 };

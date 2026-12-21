@@ -175,3 +175,22 @@ test('an unapproved plan-only stop survives a correction that mentions implement
   assert.notEqual(next.writesAllowed, true);
   assert.equal(next.autoSkills.includes('incremental-implementation'), false);
 });
+
+test('a plan-only correction stops writes on an implement eval', () => {
+  const impl = route('Implement an eval for my SQL generator. Catch wrong joins.');
+  const next = reassessPlan(impl, { corrections: ['Plan only'] });
+  assert.equal(next.intent, 'eval');
+  assert.equal(next.stopBeforeCode, true);
+  assert.equal(next.writesAllowed, false);
+});
+
+test('a later reassessment without a catalog keeps a disabled eval rejected', () => {
+  const initial = route('eval worksheet generation');
+  const disabled = reassessPlan(initial, {
+    repoCapabilities: { skillCatalog: { eval: { status: 'disabled' }, 'using-agent-skills': { status: 'auto' } } },
+  });
+  const next = reassessPlan(disabled, {});
+  assert.equal(next.intent, 'eval');
+  assert.equal(next.autoSkills.includes('eval'), false);
+  assert.ok(next.skillRejections.some((row) => row.name === 'eval' && row.reason === 'disabled'));
+});
