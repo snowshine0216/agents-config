@@ -1,7 +1,7 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
-import { classifyEvalRequest, evalStopsBeforeCode, evalWritesAllowed } from '../eval/classify.mjs';
+import { classifyEvalRequest, evalStopsBeforeCode, evalWritesAllowed } from './eval-classify.mjs';
 
 export const STAGE_DECISIONS = Object.freeze(['required', 'optional', 'excluded', 'pending-authority']);
 export const MANUAL_ONLY_SKILLS = KNOWN_NON_AUTO;
