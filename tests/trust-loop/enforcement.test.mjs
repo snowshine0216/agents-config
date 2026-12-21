@@ -303,6 +303,9 @@ test('F7: doctor rejects an unwired policy file with zero callers and reports re
   writeFileSync(join(repo, 'verification/feature-map.md'), '| Id |\n|---|\n| J0 |\n');
   writeFileSync(join(repo, 'verification/corrections.md'), '| Id |\n|---|\n| C1 |\n');
   writeFileSync(join(repo, 'verification/criteria.json'), '{"version":1,"tasks":{}}\n');
+  mkdirSync(join(repo, '.agents/skills/verify-app/features'), { recursive: true });
+  writeFileSync(join(repo, '.agents/skills/verify-app/SKILL.md'), '# Verify app\n');
+  writeFileSync(join(repo, '.agents/skills/verify-app/features/README.md'), '# Features\n');
   writeFileSync(join(repo, 'scripts/gate-policy.mjs'), 'export const check = () => true;\n');
   writeFileSync(join(repo, 'scripts/gate.mjs'), 'console.log("standalone");\n');
   writeFileSync(join(repo, 'package.json'), JSON.stringify({

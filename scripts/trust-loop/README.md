@@ -76,7 +76,7 @@ Receipts and hashes validate recorded identities and coverage, **not provenance 
 
 `clients.mjs` reports static pointer configuration separately from `discovery.status`, which stays UNPROVEN. `discoveryRequest({clientId,homeDir,challenge})` generates a fresh file-hash challenge. Run its prompt in the selected authorized fresh client, retain the actual transcript, then call `validateDiscovery({request,output,homeDir,which})`. The response contains matching clientId/challenge, files [{path,sha256}], rules [plan-first,binary-scoring,independent-review,strictest-permission] and conflicts []. A valid recorded probe proves only that challenge; it does not certify all future client behavior. No runtime probe has been run by the offline tests.
 
-Bootstrap detects canonical QA maps/ledgers/criteria before proposing new records; it never adds a parallel criteria registry when an existing QA system is detected. Ambiguous/custom paths require project adaptation rather than silently inventing authority. Check `records`, `created`, and `skipped` from a dry run.
+Bootstrap detects existing layout (`agents` vs `claude`), stack, runners, canonical QA maps/ledgers/criteria and `verify-*` skills before proposing new records; it never overwrites user files, adds dependencies, writes through symlinks or creates a parallel criteria registry. Check `projectName`, `layout`, `records`, `created`, `links`, `skipped` and `conflicts` from a dry run (see [Onboarding a repository (1B)](#onboarding-a-repository-1b) below).
 
 Installer preflights all target paths, rejects symlinks/directories, backs up originals and modes, and atomically writes a prepared recovery manifest before editing targets. A unique backup directory is required. Each target replacement is atomic; a caught interruption restores originals. A killed process leaves the prepared manifest for `install.mjs --restore <backup>`. Restore is repeatable. This is process-interruption recovery, not a multi-file transaction for simultaneous readers or a power-loss durability guarantee. It preserves client-specific settings and never modifies settings files.
 
@@ -179,6 +179,82 @@ Exit codes: `0` proved, `1` demonstrated violation (`FAIL`), `2` insufficient ev
 `~/.agents` binds itself through `.trust-loop/adapter.json` and `Makefile`. `node-check.mjs <class> <files…>` runs node:test files and writes a check-v1 envelope (`node-reporter.mjs` collects named assertions); `static-check.mjs <paths…>` checks module syntax, JSON and adapter validity. `make gate BASE=<rev>` runs `trust-loop.mjs run` then `verify`; `verify`'s exit (0 proved, 1 FAIL, 2 UNPROVEN) is the gate's. `.githooks/pre-push` (enabled with `git config core.hooksPath .githooks`) runs the gate against `origin/main` on a clean tree, and `.github/workflows/trust-loop.yml` runs it in CI. A base without an adapter is UNPROVEN by design. Third-party skills are untracked, so the Pstack content check skips visibly in a clean clone.
 
 **Skill checkout guard.** Third-party skills are untracked, so a checkout or pull that crosses a commit which stopped tracking them deletes their files (this happened on 21 December when pulling the PR #16 merge). `.githooks/post-checkout` and `.githooks/post-merge` run `skill-guard.mjs <prev> <new>`: it lists each skill with a file deleted between the two commits that is now missing from disk, and prints `git -C <repo> restore --source=<prev> --worktree -- skills/<name>…`. The restored files stay untracked; run `make parity` afterwards. The hooks never write and always exit 0.
+
+## Onboarding a repository (1B)
+
+Onboarding is a shared procedure; each repository owns its rules, verification recipe and executable tests. The repository must select, execute and verify checks even when no agent skill is loaded.
+
+### 1. Inspect before writing
+
+Run read-only discovery from the target checkout before changing anything:
+
+```sh
+git status --short --branch
+node ~/.agents/scripts/trust-loop/bootstrap.mjs --repo "$PWD" --dry-run [--gemini] [--name <project>]
+node ~/.agents/scripts/trust-loop/doctor.mjs --repo "$PWD"
+```
+
+Review `projectName`, `layout`, `runners`, `records`, `created`, `links`, `skipped` and `conflicts`. `bootstrap.mjs` exits `1` when any conflict is reported, and `doctor.mjs` exits `1` on any issue. Apply writes only on an approved setup branch or owned worktree.
+
+### 2. Establish one project source and one recipe
+
+**New repository layout** (default when no canonical `CLAUDE.md` or local `CLAUDE.md` pointer exists):
+
+```text
+AGENTS.md                                  maintained rules (invariants, quick/full commands, evidence, permissions)
+CLAUDE.md                                  @AGENTS.md
+GEMINI.md                                  optional (--gemini): @./AGENTS.md
+.agents/skills/verify-<project>/
+    SKILL.md                               launch, doctor, drive, evidence, cleanup
+    features/README.md                     capability index or link to existing map
+.claude/skills/verify-<project>            relative symlink -> ../../.agents/skills/verify-<project>
+verification/
+    feature-map.md                         only if no canonical map exists
+    corrections.md                         only if no canonical ledger exists
+    criteria.json                          only if no canonical criteria registry exists
+```
+
+- **Stable project name**: pass `--name <project>` when needed. Otherwise `bootstrap.mjs` infers from `package.json` `name` (stripping `@scope/`), then `pyproject.toml` `[project]` `name`, then directory basename, sanitized to lowercase `[a-z0-9-]+`. That name stays stable across renamed worktrees.
+- **No developer paths**: never point a committed instruction file, recipe or symlink at `~/` or an external directory.
+- **Symlink safety**: before any write, `bootstrap.mjs` preflights every destination's ancestors up to the repository root (a symlinked or escaping ancestor is a conflict and aborts all writes; files are created exclusively), and `doctor.mjs` validates `SKILL.md`, `features/README.md` and decoded recipe links by realpath. Both refuse symlinked skill parents (`.agents`, `.agents/skills`, `.claude`, `.claude/skills`), dangling or wrong-target links, occupied destinations and symlinked regular files (including dangling symlinks at `AGENTS.md` or `GEMINI.md`). New links are verified with `realpath` containment inside the repository root. If `.agents/skills/verify-<name>/SKILL.md` already exists, bootstrap preserves it without duplicating `verify-<app>` and validates or creates its `.claude/skills/verify-<name>` link.
+- **Existing repository preservation**: when `CLAUDE.md` exists without starting with `@AGENTS.md` / `@./AGENTS.md` (or `AGENTS.md` points to local `CLAUDE.md` while `CLAUDE.md` is absent), bootstrap keeps `CLAUDE.md` canonical, never creates reciprocal imports, and writes `@./CLAUDE.md` if `--gemini` is passed. Existing real `.claude/skills/verify-*` directories (and their `.agents/skills/verify-*` link direction) are preserved with zero new skill files or links. `doctor.mjs` flags broken imports (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`), `reciprocal-pointer`, `broken-skill-link` and `unsafe-skill-link`.
+
+### 3. Connect the native runner and adapter
+
+Map changed paths, capabilities, dependencies and native cases in `.trust-loop/adapter.json` (`trust-loop/adapter-v1`; see format above). Apply every matching row in addition to the repository baseline:
+
+| Trigger | Required checks | Observable proof |
+|---|---|---|
+| Every code change | Static checks + unit/integration tests | Forbidden imports fail; real adapter exercises temporary state |
+| Variable inputs, normalization or batches | Property-based testing (PBT) | Seeded valid inputs/retries preserve invariant; record seed, count and reduced failure |
+| Untrusted bytes, JSON or external payloads | Contract + **separate** PBT and fuzzing | Malformed inputs get controlled rejection with zero writes; valid controls pass; separate `property` and `fuzz` envelopes |
+| Retries, concurrency or cancellation | Bounded model + mutation | Enumerated schedules match independent oracle; record actions, bound, visited count and shortest failing schedule |
+| Critical guard or regression | Targeted mutation | Removing the guard kills the named assertion (not compile error, timeout or unrelated failure) |
+| Provider protocol or incident | Contract + offline replay (twice) | Synthetic responses replayed twice match shape, call count, order and final effects |
+| Replacement algorithm or stable output | Differential or golden tests | Compare to reference or reviewed snapshot; never auto-refresh expected output |
+| User-visible journey | Playwright E2E (or recorded exclusion for headless services) | Mapped desktop and mobile assertions and traces; convert discoveries into fixed regressions |
+
+Pin the reviewed runner (`bundle.mjs` -> `PIN.json`) for local verification and CI so CI never depends on `~/.agents`. `doctor.mjs` validates `.trust-loop/adapter.json` with `validateAdapter` and checks static callers across `Makefile`, `package.json` scripts, `.githooks/`, `.github/workflows/*.{yml,yaml}` and `scripts/{gate,complete,verify,publication}.{mjs,ts,py}` (ignoring comments), emitting `invalid-policy` or `unwired-policy` as needed while keeping `enforced: false` and `runtimeExecution: 'UNPROVEN'`.
+
+### 4. When a required test is missing
+
+Run this loop on every approved onboarding or behavior change (a planning-only request stops at the gap report):
+
+1. **Detect**: compare selected obligation IDs against the adapter, discovered cases and changed behavior; report each missing mapping, target or case with its source path, reason and rerun command.
+2. **Create or extend**: reuse the nearest suite or add the missing cases, synthetic fixtures, generators or model and register their exact case names in the same change.
+3. **Prove sensitivity**: capture the expected pre-fix failure (or break the guard in a disposable copy for coverage-only gaps) alongside a passing control. Setup errors and stubs never satisfy a requirement.
+4. **Recheck**: run focused targets, retain reduced failures as regressions, recompute against the final diff and run full verification on the clean candidate.
+
+### 5. Rollout, rollback and completion checklist
+
+Compare the new runner in report-only mode before activating blocking gates; existing gates remain in force. Obtain independent review and explicit owner approval before activating new gates. To roll back, restore the previous reviewed policy/adapter and owned links, retain failed run reports and keep removed coverage visible as `UNPROVEN`.
+
+- [ ] Empty repo gets one source (`AGENTS.md`), one recipe (`.agents/skills/verify-<project>/`) and one relative Claude symlink; existing repo preserves custom paths and link direction; rerun in a renamed checkout produces `created: []`, `links: []`, `conflicts: []`.
+- [ ] Every supported client reads the same invariant and recipe in a fresh authorized session (missing clients stay `UNPROVEN`).
+- [ ] An untrusted decoder change requires both PBT and fuzzing; removing either, relabeling property as fuzz or submitting zero cases blocks verification.
+- [ ] Missing required checks are detected, created, shown sensitive to the defect and green on rerun without duplicate cases.
+- [ ] A deliberate defect fails for the right reason, and clean-checkout CI runs without `~/.agents`.
+- [ ] Rollback restores the prior reviewed policy while retaining failed evidence and marking removed coverage `UNPROVEN`.
 
 ## Canonical instructions and cutover (20 December 2026)
 
