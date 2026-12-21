@@ -1,0 +1,260 @@
+{
+  "schema": "skill-catalog-v1",
+  "budget": 13500,
+  "measured": "2026-12-21",
+  "note": "Visible description characters per client for skills in ~/.agents/skills. Plan: docs/plans/2026-12-21-skill-catalog-trim.md. Check: node scripts/trust-loop/skill-catalog.mjs --check",
+  "skills": {
+    "accessibility-engineering": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "api-and-interface-design": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "architecture-diagram": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 2 unused 90 days; claude: not linked: Claude keeps its own copy"
+    },
+    "benchmark-checklist": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "manual-only: invoked by name"
+    },
+    "browser-testing-with-devtools": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "ci-cd-and-automation": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "clean-code": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 2 unused 90 days; claude: not linked in Claude"
+    },
+    "code-review-and-quality": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "code-simplification": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "codebase-analysis": {
+      "codex": "auto",
+      "claude": "hidden",
+      "reason": "claude: not linked: Claude keeps its own copy"
+    },
+    "constraint-driven-development": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "context-engineering": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "context7": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 1 duplicate: find-docs covers Context7; claude: not linked in Claude"
+    },
+    "create-verification-skill": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "manual-only: invoked by name"
+    },
+    "daily-activity-summary": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 2 unused 90 days; claude: not linked in Claude"
+    },
+    "debugging-and-error-recovery": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "deprecation-and-migration": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "documentation-and-adrs": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "doubt-driven-development": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "find-docs": {
+      "codex": "auto",
+      "claude": "hidden",
+      "reason": "claude: not linked in Claude"
+    },
+    "find-skills": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "frontend-design": {
+      "codex": "auto",
+      "claude": "hidden",
+      "reason": "claude: not linked in Claude"
+    },
+    "frontend-ui-engineering": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "git-workflow-and-versioning": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "grill-me": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "manual-only: invoked by name"
+    },
+    "grill-with-docs": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "manual-only: invoked by name"
+    },
+    "grilling": {
+      "codex": "hidden",
+      "claude": "auto",
+      "reason": "codex: disabled in Codex before the trim; interview-me covers clarification"
+    },
+    "idea-refine": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "incremental-implementation": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "interview-me": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "maintain-verification-skill": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "manual-only: invoked by name"
+    },
+    "no-comments": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "manual-only: invoked by name"
+    },
+    "observability-and-instrumentation": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "orca-cli": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "orca-computer-use": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 3 domain: Orca, unused 90 days; claude: tier 3 domain: Orca, unused 90 days"
+    },
+    "orchestration": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 3 domain: Orca, unused 90 days; claude: tier 3 domain: Orca, unused 90 days"
+    },
+    "performance-optimization": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "planning-and-task-breakdown": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "playwright": {
+      "codex": "auto",
+      "claude": "hidden",
+      "reason": "claude: not linked in Claude"
+    },
+    "quiz-me": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 2 unused 90 days; claude: not linked in Claude"
+    },
+    "receiving-code-review": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 2 unused 90 days; claude: not linked in Claude"
+    },
+    "security-and-hardening": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "shipping-and-launch": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "skill-creator": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 1 duplicate: Codex ships a system skill-creator; claude: not linked in Claude"
+    },
+    "source-driven-development": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "spec-driven-development": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "test-driven-development": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "using-agent-skills": {
+      "codex": "auto",
+      "claude": "auto"
+    },
+    "volcengine-billing-and-cost-management": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 3 domain: Volcengine, one use in 90 days; claude: tier 1 duplicate: the volcengine-core plugin provides it"
+    },
+    "volcengine-cli": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 3 domain: Volcengine, one use in 90 days; claude: tier 1 duplicate: the volcengine-core plugin provides it"
+    },
+    "volcengine-feedback": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 3 domain: Volcengine, one use in 90 days; claude: tier 1 duplicate: the volcengine-core plugin provides it"
+    },
+    "volcengine-find-skills": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 3 domain: Volcengine, one use in 90 days; claude: tier 1 duplicate: the volcengine-core plugin provides it"
+    },
+    "volcengine-knowledge-search": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 3 domain: Volcengine, one use in 90 days; claude: tier 1 duplicate: the volcengine-core plugin provides it"
+    },
+    "volcengine-troubleshooting": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 3 domain: Volcengine, one use in 90 days; claude: tier 1 duplicate: the volcengine-core plugin provides it"
+    },
+    "web-design-guidelines": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 2 unused 90 days; claude: not linked in Claude"
+    },
+    "xlsx": {
+      "codex": "hidden",
+      "claude": "hidden",
+      "reason": "codex: tier 2 unused 90 days; claude: not linked in Claude"
+    }
+  }
+}
