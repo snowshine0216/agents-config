@@ -1,6 +1,17 @@
 # Plan · Trim the always-loaded skill catalog
 
-Status: **approved 21 December 2026** (tiers 1 to 3, budget 13,500, tier 4 deferred 60 days). Nothing is applied yet.
+Status: **applied 21 December 2026** (tiers 1 to 3, budget 13,500, tier 4 deferred 60 days, re-measure about 19 February 2027).
+
+| After apply | Codex | Claude |
+|---|---|---|
+| Visible shared skills | 49 → 32 | 37 → 29 |
+| Description characters | 19,888 → 12,359 (−38%) | 15,652 → 11,606 (−26%) |
+
+- **Steps landed:** step 1 checkout guard #18 + #20; step 2 manifest and check #19; step 3 apply/restore #21 (to `main` via #23); step 4 core line and `codebase-analysis` trigger #22.
+- **Backup:** `~/Archive/skill-catalog/2026-12-21T01-59-16-112Z`; undo with `node ~/.agents/scripts/trust-loop/skill-catalog-apply.mjs --restore <that dir>`.
+- **Live `--restore` round-trip:** byte-identical; `make catalog` and `make parity` pass.
+- **Probes** in `~/Work/agent/skill-trim/probes/live-20261221/SUMMARY.md`: hidden skills are absent in both clients; planning routes to a planning skill; naming `quiz-me` loads it in both; Volcengine reaches the Claude plugin skill.
+- **Outside this plan:** Codex picks `codebase-analysis` for feature planning, before and after the trim.
 
 ## Problem
 

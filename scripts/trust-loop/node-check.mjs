@@ -2,7 +2,7 @@
 // Run node:test files as one trust-loop check class and write a trust-loop/check-v1 envelope.
 // Usage: node node-check.mjs <class> <test-file>...  (context from TRUST_LOOP_CONTEXT, output to TRUST_LOOP_RESULT_DIR)
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,4 +40,5 @@ const main = ([cls, ...files]) => {
   return envelope.status === 'PASS' ? 0 : 1;
 };
 
-process.exitCode = main(process.argv.slice(2));
+const invokedDirectly = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
+if (invokedDirectly()) process.exitCode = main(process.argv.slice(2));
