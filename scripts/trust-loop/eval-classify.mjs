@@ -1,4 +1,5 @@
 // Classify eval requests for the shared router. Negative controls win over trigger words.
+import { hasEvalCall, withoutJsComments } from './eval-js.mjs';
 
 const textOf = (prompt) => String(prompt ?? '').trim();
 
@@ -34,31 +35,9 @@ const hasTrigger = (text) => isExplicitEval(text)
   || /\bevaluate\b/i.test(text)
   || hasBareEval(text);
 
-const skipJsComment = (src, i) => {
-  if (src.startsWith('//', i)) {
-    const ends = ['\n', '\r', '\u2028', '\u2029'].map((ch) => src.indexOf(ch, i + 2)).filter((n) => n >= 0);
-    return ends.length ? Math.min(...ends) : src.length;
-  }
-  if (!src.startsWith('/*', i)) return i;
-  const end = src.indexOf('*/', i + 2);
-  return end < 0 ? src.length : end + 2;
-};
-
-const withoutJsComments = (text) => {
-  const src = String(text ?? '');
-  let out = '';
-  for (let i = 0; i < src.length; ) {
-    const next = skipJsComment(src, i);
-    if (next !== i) { out += ' '; i = next; continue; }
-    out += src[i];
-    i += 1;
-  }
-  return out;
-};
-
 const jsEval = (text) => {
   const visible = unquoted(withoutJsComments(text)).replace(/\s+/g, ' ');
-  return /(?:\(\s*)*\beval\b(?:\s*\))*\s*\(/i.test(visible) || /\bjavascript eval\b/i.test(visible);
+  return hasEvalCall(visible) || /\bjavascript eval\b/i.test(visible);
 };
 
 const isNegative = (text) => jsEval(text)
@@ -73,7 +52,7 @@ const asksHow = (text) => howToAsk(text) || /[?？]\s*$/.test(text);
 const hasQuestion = (text) => /[?？]/.test(text);
 
 const pendingAuthority = (text) => /\b(?:wait(?:ing)?(?:\s+(?:for|until))?|once|after|until|when|without|if|get|give|need|require|ask(?:ing)?|before|only with)\b[\s\S]{0,48}\b(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
-  || /\b(?:approv(?:e|es|ed|ing|al)|permissions?)\s+(?:first|(?:is\s+|are\s+)?required)\b/i.test(text)
+  || /\b(?:approv(?:e|es|ed|ing|al)|permissions?)\s+(?:first|(?:is\s+|are\s+)?(?:still\s+)?required)\b/i.test(text)
   || /\black(?:s|ing)? approval\b/i.test(text)
   || /(?:等|待|未经).{0,12}(?:许可|同意)|批准/.test(text);
 
@@ -139,7 +118,7 @@ const planningDirective = (text) => {
     || /\bplan(?:ning)?\s+(?:it|this|that|first|only|instead)\b/i.test(visible)
     || /\bplan\s+(?:an?\s+|the\s+)?evals?\b/i.test(visible)
     || /(?:^|[.!?]\s+)plan\b/i.test(visible)
-    || /\b(?:remain|stay|keep)\s+in\s+plan(?:ning)?(?:\s+mode)?\b/i.test(visible)
+    || /\b(?:remain|stay|keep|switch|go|return)\s+(?:in|to)\s+plan(?:ning)?(?:\s+mode)?\b/i.test(visible)
     || /计划|规划/.test(visible);
 };
 
