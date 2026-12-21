@@ -60,7 +60,8 @@ const readJson = (path) => {
 const expectedCases = (projectDir) => {
   const body = readJson(join(projectDir, 'eval/cases.json'));
   if (!Array.isArray(body?.cases)) return [];
-  const ids = body.cases.map((row) => row?.id).filter((id) => typeof id === 'string' && id);
+  if (body.cases.some((row) => !row || typeof row !== 'object' || typeof row.id !== 'string' || !row.id)) return [];
+  const ids = body.cases.map((row) => row.id);
   if (!ids.length || ids.length !== new Set(ids).size) return [];
   if (CASES.some((row) => !ids.includes(row.id))) return [];
   return ids;
@@ -68,15 +69,15 @@ const expectedCases = (projectDir) => {
 
 const escapeId = (id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const caseLine = (output, id) => output.split('\n').map((line) => line.trim())
-  .find((line) => new RegExp(`^(?:not )?ok \\d+ - ${escapeId(id)}(?:\\s|$)`).test(line)) ?? null;
+const caseLines = (output, id) => output.split('\n').map((line) => line.trim())
+  .filter((line) => new RegExp(`^(?:not )?ok \\d+ - ${escapeId(id)}(?:\\s|$)`).test(line));
 
 const skippedLine = (line) => /#\s*(?:SKIP|TODO)\b/i.test(line);
 
 const observeCases = (output, ids) => ids.map((id) => {
-  const line = caseLine(output, id);
-  if (!line || skippedLine(line)) return { id, ok: false, missing: true };
-  return { id, ok: line.startsWith('ok '), missing: false };
+  const lines = caseLines(output, id);
+  if (lines.length !== 1 || skippedLine(lines[0])) return { id, ok: false, missing: true };
+  return { id, ok: lines[0].startsWith('ok '), missing: false };
 });
 
 const nativeFailed = (ran, output) => ran.status !== 0 || /(?:^|\n)not ok\b/.test(output);
@@ -127,6 +128,7 @@ const readResult = (projectDir) => {
   const ids = expectedCases(projectDir);
   const saved = readJson(join(projectDir, 'eval/result.json'));
   if (!saved || !Array.isArray(saved.cases) || typeof saved.ok !== 'boolean' || !savedRowsOk(saved.cases)) return unproven('missing evidence');
+  if (saved.cases.length !== ids.length) return unproven('saved evidence is not one-to-one');
   const observed = ids.map((id) => savedCase(saved, id));
   const result = evidenceOf(ids, observed, saved.ok === true && saved.verdict === 'PASS');
   if (result.ok && (saved.ok !== true || saved.verdict !== 'PASS')) return unproven('saved evidence is inconsistent');

@@ -109,6 +109,45 @@ test('a null saved case row is unproven rather than a thrown error', () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+test('duplicate native case results, extra saved rows, and null manifest rows cannot pass', () => {
+  const dup = makeProject();
+  runSuite('implement', dup);
+  writeFileSync(join(dup, 'eval/check.test.mjs'), `import test from 'node:test';
+test('join.same-name keeps separate totals', () => {});
+test('join.same-name keeps separate totals again', () => {});
+test('join.zero-purchase keeps the customer', () => {});
+`);
+  assert.equal(runSuite('run', dup).parsed.ok, false);
+
+  const extra = makeProject();
+  runSuite('implement', extra);
+  writeFileSync(join(extra, 'eval/result.json'), JSON.stringify({
+    ok: true,
+    verdict: 'PASS',
+    cases: [
+      { id: 'join.same-name', ok: true, missing: false },
+      { id: 'join.zero-purchase', ok: true, missing: false },
+      { id: 'cleanup', ok: false, missing: false },
+    ],
+  }));
+  assert.equal(runSuite('run', extra, ['--require-evidence', '--skip-run']).parsed.ok, false);
+
+  const missing = makeProject();
+  runSuite('implement', missing);
+  writeFileSync(join(missing, 'eval/cases.json'), JSON.stringify({
+    capability: 'sql-join',
+    cases: [
+      { id: 'join.same-name', level: 'component' },
+      { id: 'join.zero-purchase', level: 'journey' },
+      null,
+    ],
+  }));
+  assert.equal(runSuite('run', missing).parsed.ok, false);
+  rmSync(dup, { recursive: true, force: true });
+  rmSync(extra, { recursive: true, force: true });
+  rmSync(missing, { recursive: true, force: true });
+});
+
 test('near-miss case names and contradictory saved rows cannot pass', () => {
   const names = makeProject();
   runSuite('implement', names);
