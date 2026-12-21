@@ -138,3 +138,22 @@ test('a hidden manual eval registration is still named by the shared eval route'
   assert.equal(plan.intent, 'eval');
   assert.equal(plan.autoSkills.includes('eval'), true);
 });
+
+test('reassessment drops a newly disabled eval registration', () => {
+  const initial = route('eval worksheet generation');
+  const next = reassessPlan(initial, {
+    repoCapabilities: { skillCatalog: { eval: { status: 'disabled' }, 'using-agent-skills': { status: 'auto' } } },
+  });
+  assert.equal(next.intent, 'eval');
+  assert.equal(next.autoSkills.includes('eval'), false);
+  assert.ok(next.skillRejections.some((row) => row.name === 'eval' && row.reason === 'disabled'));
+});
+
+test('an unapproved plan-only stop survives a correction that mentions implementing an eval', () => {
+  const planOnly = deriveWorkflowPlan({ prompt: 'Plan only for a new UI. Stop before coding.' });
+  const next = reassessPlan(planOnly, { corrections: ['Implement an eval'] });
+  assert.equal(next.intent, 'plan-only');
+  assert.equal(next.stopBeforeCode, true);
+  assert.notEqual(next.writesAllowed, true);
+  assert.equal(next.autoSkills.includes('incremental-implementation'), false);
+});

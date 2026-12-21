@@ -22,13 +22,14 @@ export const mergeReassessment = (initialPlan, next, { intent, stayStopped, manu
     correctionProof: initialPlan.correctionProof === true || next.correctionProof,
     stopBeforeCode: stayStopped || next.stopBeforeCode,
     risks: uniq([...initialPlan.risks, ...next.risks]),
-    autoSkills: uniq([...initialPlan.autoSkills, ...next.autoSkills]).filter((s) => !manualOnly.includes(s)),
+    autoSkills: uniq([...initialPlan.autoSkills, ...next.autoSkills])
+      .filter((s) => !manualOnly.includes(s) && !(next.skillRejections ?? []).some((row) => row.name === s)),
     skillRejections: [...(initialPlan.skillRejections ?? []), ...next.skillRejections]
       .filter((r, i, all) => all.findIndex((o) => o.name === r.name) === i),
     requiredCheckClasses: uniq([...initialPlan.requiredCheckClasses, ...next.requiredCheckClasses]),
     stages,
     expectedStages: toExpectedStages(stages),
-    ...(next.evalMode ? evalPlanState(next.evalMode) : {}),
+    ...(next.evalMode && !stayStopped ? evalPlanState(next.evalMode) : {}),
   };
 };
 

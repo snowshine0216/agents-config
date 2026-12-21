@@ -21,6 +21,7 @@ const planningRestriction = text => /\b(?:stop (?:when|at|before)|plan(?:ning)?[
 const detectIntent = (prompt, paths, explicitIntent, repo) => {
   const text = String(prompt ?? '').trim();
   if (planningRestriction(text)) return 'plan-only';
+  if (explicitIntent === 'plan-only' || explicitIntent === 'clarification') return explicitIntent;
   if (classifyEvalRequest(text)) return 'eval';
   if (explicitIntent) return explicitIntent;
   if (repo?.missingVerificationSetup) return 'bootstrap';
