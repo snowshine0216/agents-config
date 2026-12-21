@@ -15,8 +15,7 @@ test('G09 / Checkpoint 4a: install updates pointers safely, passes doctor, is id
     mkdirSync(join(home, '.claude/skills'), { recursive: true });
     mkdirSync(join(home, '.codex'), { recursive: true });
     mkdirSync(join(home, '.gemini'), { recursive: true });
-    writeFileSync(join(home, '.agents/OPERATING-CONTRACT.md'), '# Contract\n');
-    const origAgents = '# Agent workflow\nKeep custom text.\n';
+    const origAgents = '# Agent workflow\nKeep custom text.\nPlan before substantive edits.\n';
     const origClaude = '# Operating Contract — Snow\nKeep personal prefs.\n';
     const origCodex = '# AGENTS.md\nKeep codex rules.\n<!-- matt-model-routing:start -->\nRead docs/agents/model-routing.md\n<!-- matt-model-routing:end -->\n';
     writeFileSync(join(home, '.agents/AGENTS.md'), origAgents);

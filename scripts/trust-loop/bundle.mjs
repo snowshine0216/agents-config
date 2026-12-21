@@ -9,7 +9,7 @@ import { digest } from './evidence.mjs';
 import { CLI_VERSION, cliDigestAt } from './trust-loop.mjs';
 
 export const BUNDLE_PATHS = Object.freeze([
-  'AGENTS.md', 'OPERATING-CONTRACT.md', 'Makefile', '.trust-loop', '.githooks', 'scripts/trust-loop', 'tests/trust-loop',
+  'AGENTS.md', 'Makefile', '.trust-loop', '.githooks', 'scripts/trust-loop', 'tests/trust-loop',
   'docs/closure.md', 'docs/engineering.md', 'docs/agents/rule-inventory.json', 'docs/agents/codex-line-classification.json', 'docs/agents/claude-line-classification.json',
   'docs/agents/skill-catalog.json',
 ]);

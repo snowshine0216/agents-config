@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { diagnose } from '../../scripts/trust-loop/doctor.mjs';
+import { POINTER_BLOCK } from '../../scripts/trust-loop/clients.mjs';
 
 const makeGoodFixture = () => {
   const root = mkdtempSync(join(tmpdir(), 'agents-g03-'));
@@ -14,10 +15,10 @@ const makeGoodFixture = () => {
   mkdirSync(join(home, '.claude'), { recursive: true });
   mkdirSync(join(home, '.codex'), { recursive: true });
   mkdirSync(join(home, '.gemini'), { recursive: true });
-  writeFileSync(join(home, '.agents/OPERATING-CONTRACT.md'), '# Contract\n');
-  for (const p of ['.claude/CLAUDE.md', '.codex/AGENTS.md', '.gemini/GEMINI.md']) {
-    writeFileSync(join(home, p), 'Read ~/.agents/OPERATING-CONTRACT.md\n');
-  }
+  writeFileSync(join(home, '.agents/AGENTS.md'), '# Shared\nPlan before substantive edits.\n');
+  writeFileSync(join(home, '.claude/CLAUDE.md'), '<!-- operating-contract:start -->\n@~/.agents/AGENTS.md\n<!-- operating-contract:end -->\n');
+  writeFileSync(join(home, '.codex/AGENTS.md'), `${POINTER_BLOCK}\n`);
+  writeFileSync(join(home, '.gemini/GEMINI.md'), `${POINTER_BLOCK}\n`);
   mkdirSync(join(repo, '.githooks'), { recursive: true });
   mkdirSync(join(repo, '.claude/skills/verify-app/features'), { recursive: true });
   writeFileSync(join(repo, 'CLAUDE.md'), '# Repo\n');
