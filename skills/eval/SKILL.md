@@ -13,9 +13,9 @@ Pin: `ai-evals-course/evals-skills` at `80d5f7b0127c7572ed9e9339937adbfd7240ffeb
 ## Modes
 
 1. Resolve the project, mode, allowed operations and evidence first.
-2. **run** — execute the project's native eval command. Read-only apart from run artifacts. If the target is unclear, list available suites and ask. Never fall through to a feature build.
-3. **plan** — return cases, fixtures, rubric and limits. Write nothing. Make no live calls.
-4. **implement** — only when asked to implement an eval. Build the smallest native offline suite: a known defect, a valid alternative, component and journey checks, and a rerun command. Leave product behavior unchanged.
+2. **run** — execute the project's native eval command. If none exists, run `node scripts/eval/suite.mjs --mode run --project .`. Read-only apart from run artifacts. If the target is unclear, list available suites and ask. Never fall through to a feature build.
+3. **plan** — return cases, fixtures, rubric and limits. Write nothing. Make no live calls. The disposable suite command is `node scripts/eval/suite.mjs --mode plan --project .`.
+4. **implement** — only when asked to implement an eval. Build the smallest native offline suite: a known defect, a valid alternative, component and journey checks, and a rerun command. Leave product behavior unchanged. If the project has no harness, write it with `node scripts/eval/suite.mjs --mode implement --project .`.
 
 ## Rules
 

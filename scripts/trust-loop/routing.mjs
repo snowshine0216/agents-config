@@ -2,7 +2,7 @@
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
 import { classifyEvalRequest, evalStopsBeforeCode, evalWritesAllowed } from './eval-classify.mjs';
-import { evalSkillChoice } from './eval-plan.mjs';
+import { evalCommand, evalSkillChoice } from './eval-plan.mjs';
 import { mergeReassessment, reassessEvalPlan } from './plan-reassess.mjs';
 
 export const STAGE_DECISIONS = Object.freeze(['required', 'optional', 'excluded', 'pending-authority']);
@@ -139,7 +139,7 @@ export const deriveWorkflowPlan = ({ prompt = '', intent = null, evalMode: reque
     intent: resolvedIntent,
     ...(evalMode ? { evalMode } : {}),
     ...(resolvedIntent === 'bootstrap' ? { commands: [...BOOTSTRAP_COMMANDS], writesAllowed: SETUP_REQUEST.test(String(prompt)) } : {}),
-    ...(resolvedIntent === 'eval' ? { writesAllowed: evalWritesAllowed(evalMode) } : {}),
+    ...(resolvedIntent === 'eval' ? { writesAllowed: evalWritesAllowed(evalMode), commands: [evalCommand(evalMode)] } : {}),
     correctionProof: resolvedIntent === 'correction',
     stopBeforeCode: resolvedIntent === 'plan-only' || resolvedIntent === 'clarification'
       || (resolvedIntent === 'eval' && evalStopsBeforeCode(evalMode)),
@@ -162,7 +162,9 @@ const mergePlan = (initialPlan, next, opts) => mergeReassessment(initialPlan, ne
 
 export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], corrections = [], repoCapabilities = {}, approveImplementation = false } = {}) => {
   if (initialPlan.intent === 'eval') {
-    return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop: planningRestriction(corrections.join(' ')) }, deriveWorkflowPlan, mergePlan);
+    const text = corrections.join(' ');
+    const forceStop = planningRestriction(text) || classifyEvalRequest(text)?.mode === 'plan';
+    return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop }, deriveWorkflowPlan, mergePlan);
   }
   const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;
   const deltaIntent = stayStopped

@@ -7,34 +7,42 @@ const QUOTED_EVAL = [
   /'[^']*\b(?:evals?|evaluate)\b[^']*'/i,
   /“[^”]*\b(?:evals?|evaluate)\b[^”]*”/i,
   /‘[^’]*\b(?:evals?|evaluate)\b[^’]*’/i,
+  /"[^"]*评测[^"]*"/,
+  /'[^']*评测[^']*'/,
+  /“[^”]*评测[^”]*”/,
+  /‘[^’]*评测[^’]*’/,
 ];
 
-const EVAL_FILE = /(?:^|[^\w./-])(?:[\w.-]+\/)*(?:evals?|evaluate|评测)(?:[-./][\w./-]+)/i;
+const EVAL_FILE = /(?:^|[^\w./-])(?:[\w.-]+\/)*(?:(?:evals?|evaluate)(?:[-./][\w./-]+)|[^\s/]*评测[^\s/]*\.[A-Za-z0-9]+)/i;
 
 const isQuotedEval = (text) => QUOTED_EVAL.some((pattern) => pattern.test(text));
 
 const isEvalFilename = (text) => EVAL_FILE.test(text);
 
-const withoutEvalFiles = (text) => text.replace(/(?:^|[^\w./-])(?:[\w.-]+\/)*(?:evals?|evaluate|评测)(?:[-./][\w./-]+)/gi, ' ');
+const withoutEvalFiles = (text) => text.replace(/(?:^|[^\w./-])(?:[\w.-]+\/)*(?:(?:evals?|evaluate)(?:[-./][\w./-]+)|[^\s/]*评测[^\s/]*\.[A-Za-z0-9]+)/gi, ' ');
 
 const hasBareEval = (text) => /(?:^|[^\w./-])evals?(?:$|[^\w./-])/i.test(text);
 
-const hasTrigger = (text) => /(?:^|\s)\$evals?\b/i.test(text)
+const isExplicitEval = (text) => /(?:^|\s)\$evals?\b/i.test(text);
+
+const hasTrigger = (text) => isExplicitEval(text)
   || /评测/.test(text)
   || /\bevaluate\b/i.test(text)
   || hasBareEval(text);
 
-const hasIndependentTrigger = (text) => /(?:^|\s)\$evals?\b/i.test(text) || hasTrigger(withoutEvalFiles(text));
+const hasIndependentTrigger = (text) => isExplicitEval(text) || hasTrigger(withoutEvalFiles(text));
 
-const isNegative = (text) => /\beval\s*\(/i.test(text)
-  || /\bjavascript\s+eval\b/i.test(text)
-  || /\beval\.[a-z0-9]+$/i.test(text)
+const jsEval = (text) => /\beval\s*\(/i.test(text) || /\bjavascript\s+eval\b/i.test(text);
+
+const isNegative = (text) => jsEval(text) || (!isExplicitEval(text) && (
+  /\beval\.[a-z0-9]+$/i.test(text)
   || /\beval\.[a-z0-9]+\b/i.test(text)
   || /\bquoted command\b/i.test(text)
   || isQuotedEval(text)
-  || (isEvalFilename(text) && !hasIndependentTrigger(text));
+  || (isEvalFilename(text) && !hasIndependentTrigger(text))
+));
 
-const asksHow = (text) => /^\s*(?:explain|how|what|why|when|where)\b/i.test(text)
+const asksHow = (text) => /\b(?:explain|how|what|why|when|where)\b/i.test(text)
   || /如何|怎么|怎样/.test(text);
 
 const wantsImplement = (text) => !asksHow(text) && (

@@ -19,3 +19,8 @@ export const evalPlanState = (mode) => ({
   writesAllowed: evalWritesAllowed(mode),
   stopBeforeCode: evalStopsBeforeCode(mode),
 });
+
+export const evalCommand = (mode) => {
+  const suiteMode = mode === 'implement' || mode === 'run' ? mode : 'plan';
+  return `node scripts/eval/suite.mjs --mode ${suiteMode} --project .`;
+};

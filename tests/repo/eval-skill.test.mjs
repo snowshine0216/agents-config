@@ -18,6 +18,7 @@ test('the short eval entry point exists and names the pinned upstream revision',
   assert.match(text, /\bplan\b/);
   assert.match(text, /\bimplement\b/);
   assert.match(text, /evals-start/);
+  assert.match(text, /node scripts\/eval\/suite\.mjs/);
   assert.doesNotMatch(text, /evals-start is the entry point[\s\S]*Has traces, wants to find failure modes/);
 });
 
