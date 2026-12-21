@@ -35,7 +35,7 @@ test('mutation: a mutant that fails a different test than the intended one is no
 
 test('mutation: an already-failing baseline never credits a kill', () => withRepo('baseline', (repo) => {
   const path = join(repo, 'tests/test_submit.py');
-  writeRepoFiles(repo, { 'tests/test_submit.py': readFileSync(path, 'utf8').replace("['dup-1'], 'orders", "['dup-1', 'unrelated'], 'orders") });
+  writeRepoFiles(repo, { 'tests/test_submit.py': readFileSync(path, 'utf8').replace("self.store.all_keys(), ['dup-1'])", "self.store.all_keys(), ['dup-1', 'unrelated'])") });
   const res = mutantResult(repo, DEFAULT_LAYOUT.submitPath, '# guard:dedup', DEDUP);
   assert.equal(res.killed, false, 'unrelated baseline assertion failure must not count as a kill');
   assert.deepEqual(res.killedBy, []);
@@ -53,4 +53,24 @@ test('mutation: an unrelated assertion failing inside the intended test is not a
   const res = mutantResult(repo, DEFAULT_LAYOUT.submitPath, '# guard:dedup', DEDUP);
   assert.equal(res.killed, false, 'the duplicate-order assertion never failed, so this is not a kill');
   assert.deepEqual(res.killedBy, []);
+}));
+
+const COMMENT_ONLY = (src) => src.replace(
+  /        assert_marked\('orders\.submit\.dedup-on-lost-ack'[^\n]*\n/,
+  "        self.assertNotIn('# mutated', open('orders/submit.py').read())  # orders.submit.dedup-on-lost-ack\n",
+);
+
+test('mutation: the marker surviving only in a source comment is not a kill', () => withRepo('comment', (repo) => {
+  const path = join(repo, 'tests/test_submit.py');
+  const edited = COMMENT_ONLY(readFileSync(path, 'utf8'));
+  assert.match(edited, /# orders\.submit\.dedup-on-lost-ack/, 'the edit must leave the marker in a comment');
+  writeRepoFiles(repo, { 'tests/test_submit.py': edited });
+  const res = mutantResult(repo, DEFAULT_LAYOUT.submitPath, '# guard:dedup', DEDUP);
+  assert.equal(res.killed, false, 'a comment is not evidence that the intended assertion ran and failed');
+}));
+
+test('mutation: removing the real dedup assertion leaves the mutant surviving', () => withRepo('removed', (repo) => {
+  const path = join(repo, 'tests/test_submit.py');
+  writeRepoFiles(repo, { 'tests/test_submit.py': readFileSync(path, 'utf8').replace(/        assert_marked\('orders\.submit\.dedup-on-lost-ack'[^\n]*\n/, '') });
+  assert.equal(mutantResult(repo, DEFAULT_LAYOUT.submitPath, '# guard:dedup', DEDUP).killed, false);
 }));

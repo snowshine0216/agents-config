@@ -1,4 +1,5 @@
 import os, tempfile, unittest
+from tests import assert_marked
 from @@decodeModule@@ import DecodeError, decode_order
 from @@submitModule@@ import OrderStore, submit_order
 
@@ -18,8 +19,10 @@ class DecodeTests(unittest.TestCase):
     def test_valid_contract(self):
         self.assertEqual(decode_order(b'{"key":"k1","item":"book","qty":2}'), {'key': 'k1', 'item': 'book', 'qty': 2})
     def test_rejects_overlong_key(self):
-        with self.assertRaises(DecodeError, msg='orders.decode.rejects-overlong-key'):
-            decode_order(('{"key":"' + 'x' * 65 + '","item":"book","qty":1}').encode('utf-8'))
+        raised = False
+        try: decode_order(('{"key":"' + 'x' * 65 + '","item":"book","qty":1}').encode('utf-8'))
+        except DecodeError: raised = True
+        assert_marked('orders.decode.rejects-overlong-key', raised, True)
     def test_rejects_invalid_json(self):
         with self.assertRaises(DecodeError): decode_order(b'{bad json')
 
@@ -38,7 +41,7 @@ class SubmitTests(unittest.TestCase):
         prov, order = FakeProvider(lose_first_ack=True), {'key': 'dup-1', 'item': 'book', 'qty': 1}
         submit_order(order, self.store, prov)
         submit_order(order, self.store, prov)
-        self.assertEqual(self.store.all_keys(), ['dup-1'], 'orders.submit.dedup-on-lost-ack')
+        assert_marked('orders.submit.dedup-on-lost-ack', self.store.all_keys(), ['dup-1'])
     def test_retry_limit_recoverable(self):
         res = submit_order({'key': 'r-1', 'item': 'book', 'qty': 1}, self.store, FakeProvider(always_timeout=True), max_retries=2)
         self.assertEqual(res['status'], 'retry_exhausted')

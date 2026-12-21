@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { CORPUS_FILES, DECODE_VARIANTS, DEFAULT_LAYOUT, RETRY_POLICY_PY, SUBMIT_VARIANTS } from './python-orders-app.mjs';
 import { adapterForPythonOrders, checkPy, gatePy, mutatePy, renderMakefile } from './python-orders-scripts.mjs';
 import { testFuzzPy, testPropertiesPy, testSubmitPy } from './python-orders-checks.mjs';
+import { render } from './python-orders-render.mjs';
 import { runnerFiles } from './python-orders-runner.mjs';
 import { runCheckPy, testModelPy, testReplayPy } from './python-orders-extra-checks.mjs';
 
@@ -44,7 +45,7 @@ const scriptFiles = (layout) => ({
 });
 
 const testFiles = (layout) => ({
-  'tests/__init__.py': 'COUNTS = {}  # executed case counts recorded by the tests themselves\n',
+  'tests/__init__.py': render('tests_init.py'),
   'tests/test_submit.py': testSubmitPy(layout),
   'tests/test_properties.py': testPropertiesPy(layout),
   'tests/test_fuzz.py': testFuzzPy(layout),

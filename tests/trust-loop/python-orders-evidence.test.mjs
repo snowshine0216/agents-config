@@ -2,7 +2,9 @@
 // plus a separate post-run tamper control that isolates receipt integrity.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, rmSync } from 'node:fs';
+import { copyFileSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { commitRepo, writeRepoFiles } from './fixtures/python-orders.mjs';
 import { DECODE_VARIANTS } from './fixtures/python-orders-app.mjs';
 import { changedRepo, cli, failedObligations, findResult, runArgs, runThenVerify, withSandbox } from './fixtures/pilot-harness.mjs';
 
@@ -39,3 +41,13 @@ for (const [name, tamper] of [['deleting', (file) => rmSync(file)], ['replacing'
     assert.ok(after.json.mismatches.some((m) => /changed or removed after the run/.test(m)), after.json.mismatches.join('|'));
   }));
 }
+
+test('a gate whose dedup assertion was replaced by a comment-only marker fails', () => withSandbox('py-pilot-comment-gate-', ({ home, repo, out }) => {
+  const { base } = changedRepo(repo, (layout) => ({ [layout.retryPolicyPath]: 'DEFAULT_MAX_RETRIES = 2\n# tuned\n' }));
+  const path = join(repo, 'tests/test_submit.py');
+  const swapped = readFileSync(path, 'utf8').replace(/        assert_marked\('orders\.submit\.dedup-on-lost-ack'[^\n]*\n/, "        self.assertNotIn('# mutated', open('orders/submit.py').read())  # orders.submit.dedup-on-lost-ack\n");
+  writeRepoFiles(repo, { 'tests/test_submit.py': swapped });
+  commitRepo(repo, 'replace dedup assertion');
+  const { verdict } = runThenVerify(home, runArgs(repo, base, 'P8', 'c1', out));
+  assert.notEqual(verdict.code, 0, 'the dedup safeguard was never proven by its real assertion');
+}));
