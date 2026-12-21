@@ -4,9 +4,8 @@ import { join } from 'node:path';
 import { validatePlanPolicy } from './routing.mjs';
 import { validateAdapter } from './adapter.mjs';
 import { findPolicyCallers } from './policy-callers.mjs';
+import { commandWired, referencesAdapterText } from './doctor-callers.mjs';
 import { isRegularFile, issue, safeLstat } from './doctor-util.mjs';
-
-const ADAPTER_REF = /(?:trust-loop\.mjs|\.trust-loop\/adapter\.json)/;
 
 const validateJsonFile = (filePath, validator, remedy) => {
   try {
@@ -16,10 +15,6 @@ const validateJsonFile = (filePath, validator, remedy) => {
     return [issue('invalid-policy', filePath, `Unparseable policy JSON: ${e.message}`, remedy)];
   }
 };
-
-const stripComments = (text, isJs) => (isJs
-  ? text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
-  : text.split(/\r?\n/).map((line) => line.replace(/(^|\s)#.*$/, '')).join('\n'));
 
 const listDir = (repoDir, rel, match) => {
   const dir = join(repoDir, rel);
@@ -34,10 +29,8 @@ const listAdapterCandidates = (repoDir) => {
 const referencesAdapter = (rel, fullPath) => {
   if (!isRegularFile(fullPath)) return false;
   const text = readFileSync(fullPath, 'utf8');
-  if (rel === 'package.json') {
-    try { return Object.values(JSON.parse(text).scripts ?? {}).some((v) => typeof v === 'string' && ADAPTER_REF.test(v)); } catch { return false; }
-  }
-  return ADAPTER_REF.test(stripComments(text, /\.(?:mjs|ts)$/.test(rel)));
+  if (rel !== 'package.json') return referencesAdapterText(rel, text);
+  try { return Object.values(JSON.parse(text).scripts ?? {}).some((v) => typeof v === 'string' && commandWired(v)); } catch { return false; }
 };
 
 const findAdapterCallers = (repoDir) => listAdapterCandidates(repoDir).filter((rel) => referencesAdapter(rel, join(repoDir, rel)));

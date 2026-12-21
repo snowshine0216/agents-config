@@ -65,3 +65,36 @@ test('1B: a legacy gate with no adapter is still wired through its own callers',
   assert.equal(res.policyWiring.source, 'scripts/gate-policy.mjs');
   assert.deepEqual(res.policyWiring.callers, ['scripts/gate.mjs']);
 }));
+
+const wiredBy = (f, files) => { put(f.repo, files); return doctorOf(f).policyWiring; };
+
+const INERT = {
+  'a JS string literal': { 'scripts/verify.mjs': 'const example = "node trust-loop.mjs";\n' },
+  'a JS template literal that is only logged': { 'scripts/verify.mjs': 'const cmd = `node scripts/trust-loop/trust-loop.mjs verify`;\nconsole.log(cmd);\n' },
+  'a Python string assignment': { 'scripts/verify.py': 'example = "node trust-loop.mjs verify"\n' },
+  'an echoed Makefile line': { Makefile: 'gate:\n\techo "node scripts/trust-loop/trust-loop.mjs verify"\n' },
+};
+
+for (const [label, files] of Object.entries(INERT)) {
+  test(`1B: ${label} does not make the adapter statically wired`, () => withAdapter((f) => {
+    const wiring = wiredBy(f, files);
+    assert.equal(wiring.staticallyWired, false, JSON.stringify(wiring.callers));
+    assert.deepEqual(wiring.callers, []);
+  }));
+}
+
+const REAL = {
+  'a JS spawnSync call': { 'scripts/verify.mjs': "import { spawnSync } from 'node:child_process';\nspawnSync('node', ['scripts/trust-loop/trust-loop.mjs', 'verify']);\n" },
+  'a JS constant used in an exec call': { 'scripts/verify.mjs': "import { execFileSync } from 'node:child_process';\nconst runner = 'tools/trust-loop/trust-loop.mjs';\nexecFileSync('node', [runner, 'verify']);\n" },
+  'a JS import of the runner': { 'scripts/verify.mjs': "import { verifyCommand } from '../tools/trust-loop/trust-loop.mjs';\nverifyCommand({});\n" },
+  'a Python subprocess call': { 'scripts/verify.py': "import subprocess\nsubprocess.call(['node', 'tools/trust-loop/trust-loop.mjs', 'verify'])\n" },
+  'a Python constant used in a subprocess call': { 'scripts/gate.py': "import subprocess\nRUNNER = 'tools/trust-loop/trust-loop.mjs'\nsubprocess.call(['node', RUNNER, 'verify'])\n" },
+};
+
+for (const [label, files] of Object.entries(REAL)) {
+  test(`1B: ${label} makes the adapter statically wired`, () => withAdapter((f) => {
+    const wiring = wiredBy(f, files);
+    assert.equal(wiring.staticallyWired, true);
+    assert.equal(wiring.enforced, false);
+  }));
+}
