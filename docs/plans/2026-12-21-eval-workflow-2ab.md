@@ -8,7 +8,7 @@ Owner authorization on 2026-12-21: implement **2A and 2B only** on a non-main br
 
 | Stage | Decision | Evidence |
 |---|---|---|
-| quick | optional | `node --test tests/trust-loop/eval-routing.test.mjs tests/trust-loop/eval-suite.test.mjs` |
+| quick | optional | `node --test tests/trust-loop/eval-routing.test.mjs tests/repo/eval-suite.test.mjs` |
 | full | required | `make test` and `make unit` / `make static` |
 | deep | excluded | routing classification; no untrusted-input or concurrency boundary in this slice |
 | replay | excluded | no external integration replay in 2A–2B |
@@ -44,7 +44,7 @@ Owner authorization on 2026-12-21: implement **2A and 2B only** on a non-main br
 
 ### Task 5: Disposable-project implementation test
 **Acceptance:** implement mode creates native checks for a known defect and a valid alternative, runs component and journey levels without a model, leaves product behavior unchanged. Plan mode writes nothing.
-**Verification:** `tests/trust-loop/eval-suite.test.mjs`.
+**Verification:** `tests/repo/eval-suite.test.mjs`.
 
 ## Checkpoint
 - [ ] `make test` passes
