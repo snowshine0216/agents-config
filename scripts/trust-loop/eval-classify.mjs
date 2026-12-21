@@ -52,7 +52,7 @@ const asksHow = (text) => howToAsk(text) || /[?？]\s*$/.test(text);
 const hasQuestion = (text) => /[?？]/.test(text);
 
 const pendingAuthority = (text) => /\b(?:wait(?:ing)?(?:\s+(?:for|until))?|once|after|until|when|without|if|get|give|need|require|ask(?:ing)?|before|only with)\b[\s\S]{0,48}\b(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
-  || /\b(?:approv(?:e|es|ed|ing|al)|permissions?)\s+(?:first|(?:is\s+|are\s+)?(?:still\s+)?required)\b/i.test(text)
+  || /\b(?:approv(?:e|es|ed|ing|al)|permissions?)\s+(?:first|(?:is\s+|are\s+)?(?:still\s+)?(?:required|pending))\b/i.test(text)
   || /\black(?:s|ing)? approval\b/i.test(text)
   || /(?:等|待|未经).{0,12}(?:许可|同意)|批准/.test(text);
 
@@ -118,7 +118,7 @@ const planningDirective = (text) => {
     || /\bplan(?:ning)?\s+(?:it|this|that|first|only|instead)\b/i.test(visible)
     || /\bplan\s+(?:an?\s+|the\s+)?evals?\b/i.test(visible)
     || /(?:^|[.!?]\s+)plan\b/i.test(visible)
-    || /\b(?:remain|stay|keep|switch|go|return)\s+(?:in|to)\s+plan(?:ning)?(?:\s+mode)?\b/i.test(visible)
+    || /\b(?:remain|stay|keep|switch|go|return)(?:\s+back)?\s+(?:in|to)\s+plan(?:ning)?(?:\s+mode)?\b/i.test(visible)
     || /计划|规划/.test(visible);
 };
 

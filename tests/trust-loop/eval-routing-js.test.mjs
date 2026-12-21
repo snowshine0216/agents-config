@@ -103,3 +103,31 @@ test('quoted JavaScript eval targets with comment markers stay on plan', () => {
   assert.equal(route('eval /* " */ (source) /* " */').intent === 'eval', false);
   assert.equal(route('Plan an eval for detecting "eval(source)"').evalMode, 'plan');
 });
+
+test('pending approval and switch-back-to-plan-mode stay on plan', () => {
+  assertPlanCommand(route('Implement an eval. My approval is pending'), 'Implement an eval. My approval is pending');
+  assertPlanCommand(route('Implement an eval. Switch back to plan mode'), 'Implement an eval. Switch back to plan mode');
+  assertPlanCommand(route('Run eval. My approval is pending'), 'Run eval. My approval is pending');
+  assertPlanCommand(route('Run eval. Switch back to plan mode'), 'Run eval. Switch back to plan mode');
+  const approved = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  assertPlanCommand(reassessPlan(approved, { corrections: ['My approval is pending'] }), 'My approval is pending');
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Switch back to plan mode'] }), 'Switch back to plan mode');
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. My approval is pending'] }), 'plan then pending');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. Switch back to plan mode'] }), 'plan then switch back');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Run eval for approval prediction').evalMode, 'run');
+});
+
+test('regex literals do not hide a following JavaScript eval call', () => {
+  const prompt = 'const re = /[//]/; eval ?. (source)';
+  const plan = route(prompt);
+  assert.notEqual(plan.intent, 'eval', prompt);
+  assert.equal(plan.autoSkills.includes('eval'), false, prompt);
+  assert.equal(plan.commands?.some((command) => command.includes('suite.mjs')) ?? false, false, prompt);
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: [prompt] }), prompt);
+  assert.equal(route('eval ?. (source)').intent === 'eval', false);
+  assert.equal(route('eval worksheet generation').evalMode, 'run');
+  assert.equal(route('Plan an eval for detecting "eval(source) // comment"').evalMode, 'plan');
+});

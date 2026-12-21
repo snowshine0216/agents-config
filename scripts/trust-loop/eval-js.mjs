@@ -35,24 +35,66 @@ const skipGerman = (src, i) => {
   return ends.length ? Math.min(...ends) + 1 : i;
 };
 
-const skipQuoted = (src, i) => {
+const skipQuoted = (src, i, unclosed) => {
   const german = skipGerman(src, i);
   if (german !== i) return german;
   for (const [open, close, letters] of QUOTES) {
     if (!src.startsWith(open, i)) continue;
     if (open === "'" && /[A-Za-z]/.test(src[i - 1] ?? '')) return i;
+    if (letters !== true && unclosed.has(open)) return i;
     const end = findClose(src, i + open.length, close, letters);
+    if (end < 0 && letters !== true) unclosed.add(open);
     return end < 0 ? i : end;
+  }
+  return i;
+};
+
+const REGEX_PREFIX = /^(?:return|case|throw|typeof|void|delete|new|in|instanceof|yield|await|else|do)$/i;
+
+const prevToken = (src, i) => {
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(src[j])) j -= 1;
+  if (j < 0) return '';
+  if (!/[A-Za-z0-9_]/.test(src[j])) return src[j];
+  let k = j;
+  while (k >= 0 && /[A-Za-z0-9_]/.test(src[k])) k -= 1;
+  return src.slice(k + 1, j + 1);
+};
+
+const regexAllowed = (src, i) => {
+  const token = prevToken(src, i);
+  if (!token) return true;
+  if (token.length === 1) return !/[A-Za-z0-9_)\]]/.test(token);
+  return REGEX_PREFIX.test(token);
+};
+
+const skipRegex = (src, i) => {
+  if (src[i] !== '/' || src.startsWith('//', i) || src.startsWith('/*', i)) return i;
+  if (!regexAllowed(src, i)) return i;
+  let inClass = false;
+  for (let j = i + 1; j < src.length; j += 1) {
+    if (src[j] === '\\') { j += 1; continue; }
+    if (/[\n\r\u2028\u2029]/.test(src[j])) return i;
+    if (src[j] === '[') inClass = true;
+    else if (src[j] === ']') inClass = false;
+    else if (src[j] === '/' && inClass !== true) {
+      let k = j + 1;
+      while (/[A-Za-z]/.test(src[k] ?? '')) k += 1;
+      return k;
+    }
   }
   return i;
 };
 
 export const withoutJsComments = (text) => {
   const src = String(text ?? '');
+  const unclosed = new Set();
   let out = '';
   for (let i = 0; i < src.length; ) {
-    const quoted = skipQuoted(src, i);
+    const quoted = skipQuoted(src, i, unclosed);
     if (quoted !== i) { out += src.slice(i, quoted); i = quoted; continue; }
+    const regex = skipRegex(src, i);
+    if (regex !== i) { out += src.slice(i, regex); i = regex; continue; }
     const next = skipJsComment(src, i);
     if (next !== i) { out += ' '; i = next; continue; }
     out += src[i];
