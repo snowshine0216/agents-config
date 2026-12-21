@@ -1,8 +1,9 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
+import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
 
 export const STAGE_DECISIONS = Object.freeze(['required', 'optional', 'excluded', 'pending-authority']);
-export const MANUAL_ONLY_SKILLS = Object.freeze(['correct', 'create-verification-skill', 'maintain-verification-skill']);
+export const MANUAL_ONLY_SKILLS = KNOWN_NON_AUTO;
 
 const uniq = (list) => [...new Set(list.filter(Boolean))];
 const isDocPath = (p) => /(?:^|\/)(?:README|CHANGELOG|HANDOFF|FACTS|LICENSE)(?:\.\w+)?$|\.(?:md|txt)$/i.test(p);
@@ -19,7 +20,7 @@ const detectIntent = (prompt, paths, explicitIntent, repo) => {
   if (planningRestriction(text)) return 'plan-only';
   if (explicitIntent) return explicitIntent;
   if (repo?.missingVerificationSetup) return 'bootstrap';
-  if (/\b(?:you missed|you forgot|mistake|wrong behavior|still fails|broke the|regression in|not caught|defect)\b/i.test(text)) return 'correction';
+  if (/\b(?:you missed|you forgot|missed|omitted|forgot|regressed|mistake|wrong behavior|still fails|broke the|regression in|not caught|defect)\b/i.test(text)) return 'correction';
   if (/^\s*(?:why|how|what|where|when|does|do|is|are|can you explain)\b/i.test(text) && !/\b(?:implement|add|fix|build|create|change|update|enhance)\b/i.test(text)) return 'clarification';
   if (paths.length > 0 && paths.every(isDocPath) && !/\b(?:code|script|ui|server|test|bug|fix behavior)\b/i.test(text)) return 'docs';
   if (/\b(?:fix|bug|broken|crash|error|failing test|doesn't work|does not work)\b/i.test(text)) return 'bug';
@@ -31,6 +32,7 @@ const detectRisks = (prompt, paths, extraRisks) => {
   const text = String(prompt ?? '');
   const risks = [...(extraRisks ?? [])];
   if (/\b(?:ui|frontend|view|modal|dialog|layout|mobile|desktop|browser|css|button|form|page|screen|reflect|planner|card)\b/i.test(text) || paths.some(isUiPath)) risks.push('ui');
+  if (/\b(?:untrusted|malformed|hostile|adversarial|decod\w*|user[- ]supplied|uploaded|external input)\b/i.test(text)) risks.push('untrusted-input');
   if (/\b(?:pars\w*|input|unicode|chinese|emoji|export\w*|import\w*|date\w*|calendar|recurring|schedul\w*|transform\w*|serializ\w*)\b/i.test(text) || paths.some(isTransformPath)) risks.push('variable-input');
   if (/\b(?:concurren\w*|two tabs|stale|conflict\w*|retr\w*|lock\w*|state transition\w*|reopen\w*|race\w*|persist\w*|reload\w*|crash\w*|atomic)\b/i.test(text) || paths.some(isStoragePath)) risks.push('concurrency');
   if (/\b(?:privat\w*|privac\w*|secret\w*|redac\w*|invariant\w*|gate|auth\w*|security|permission\w*|never leak|exclud\w*)\b/i.test(text)) risks.push('critical-invariant');
@@ -42,6 +44,7 @@ const deriveCheckClasses = (intent, risks, repo) => {
   if (intent === 'plan-only' || intent === 'clarification' || intent === 'bootstrap') return [];
   if (intent === 'docs') return ['static'];
   const classes = ['unit', 'static'];
+  if (risks.includes('untrusted-input')) classes.push('integration', 'property', 'fuzz');
   if (risks.includes('variable-input')) classes.push('property');
   if (risks.includes('concurrency')) classes.push('model');
   if (risks.includes('critical-invariant') || risks.includes('concurrency')) classes.push('mutation');
@@ -51,9 +54,9 @@ const deriveCheckClasses = (intent, risks, repo) => {
 };
 
 const deriveSkills = (intent, risks, repo) => {
-  const verifySkills = (repo?.verifySkills ?? []).filter((s) => !MANUAL_ONLY_SKILLS.includes(s));
+  const verifySkills = selectAutoSkills(repo?.verifySkills ?? [], repo?.skillCatalog ?? null).selected;
   const skills = ['using-agent-skills'];
-  if (intent === 'bootstrap') return uniq([...skills, 'bootstrap-trust-loop']);
+  if (intent === 'bootstrap') return skills;
   if (intent === 'clarification') return skills;
   if (intent === 'docs') return uniq([...skills, 'documentation-and-adrs']);
   if (intent === 'plan-only') {
@@ -62,7 +65,7 @@ const deriveSkills = (intent, risks, repo) => {
     return uniq(skills);
   }
   if (intent === 'correction') {
-    skills.push('correction-guard', 'test-driven-development');
+    skills.push('debugging-and-error-recovery', 'test-driven-development');
   } else if (intent === 'bug') {
     skills.push('debugging-and-error-recovery', 'test-driven-development');
   } else if (intent === 'closure') {
@@ -76,8 +79,8 @@ const deriveSkills = (intent, risks, repo) => {
 
 const buildStages = (intent, classes) => {
   const noCode = intent === 'plan-only' || intent === 'clarification' || intent === 'bootstrap';
-  const deepChecks = classes.filter((c) => ['property', 'model', 'mutation'].includes(c));
-  const fullChecks = classes.filter((c) => ['unit', 'static', 'browser'].includes(c));
+  const deepChecks = classes.filter((c) => ['property', 'fuzz', 'model', 'mutation'].includes(c));
+  const fullChecks = classes.filter((c) => ['unit', 'static', 'integration', 'browser'].includes(c));
   const replayChecks = classes.filter((c) => c === 'replay');
   return {
     quick: noCode || intent === 'docs'
@@ -90,7 +93,7 @@ const buildStages = (intent, classes) => {
         : { decision: 'required', checks: fullChecks, reason: 'deterministic full verification required before closure' },
     deep: deepChecks.length && !noCode && intent !== 'docs'
       ? { decision: 'required', checks: deepChecks, reason: `derived from scope risks (${deepChecks.join(', ')})` }
-      : { decision: 'excluded', checks: [], reason: 'no variable-input, state-transition, or critical-invariant risk detected' },
+      : { decision: 'excluded', checks: [], reason: 'no untrusted-input, variable-input, state-transition, or critical-invariant risk detected' },
     replay: replayChecks.length && !noCode && intent !== 'docs'
       ? { decision: 'required', checks: replayChecks, reason: 'external integration or privacy replay boundary in scope' }
       : { decision: 'excluded', checks: [], reason: 'no external integration replay path in scope' },
@@ -108,18 +111,25 @@ const toExpectedStages = (stages) => Object.fromEntries(
     .map((s) => [s, [...stages[s].checks]]),
 );
 
+export const BOOTSTRAP_COMMANDS = Object.freeze(['node ~/.agents/scripts/trust-loop/bootstrap.mjs --repo . --dry-run', 'node ~/.agents/scripts/trust-loop/doctor.mjs --repo .']);
+const SETUP_REQUEST = /\b(?:set ?up|bootstrap|scaffold|initiali[sz]e|create|add)\b[^.]*\b(?:verification|records?|trust[- ]loop|feature map|ledger|criteria)\b/i;
+
 export const deriveWorkflowPlan = ({ prompt = '', intent = null, changedPaths = [], risks = [], repoCapabilities = {} } = {}) => {
   const paths = uniq(changedPaths);
   const resolvedIntent = detectIntent(prompt, paths, intent, repoCapabilities);
   const detectedRisks = detectRisks(prompt, paths, risks);
   const requiredCheckClasses = deriveCheckClasses(resolvedIntent, detectedRisks, repoCapabilities);
   const autoSkills = deriveSkills(resolvedIntent, detectedRisks, repoCapabilities);
+  const skillRejections = selectAutoSkills(repoCapabilities.verifySkills ?? [], repoCapabilities.skillCatalog ?? null).rejected;
   const stages = buildStages(resolvedIntent, requiredCheckClasses);
   return {
     intent: resolvedIntent,
+    ...(resolvedIntent === 'bootstrap' ? { commands: [...BOOTSTRAP_COMMANDS], writesAllowed: SETUP_REQUEST.test(String(prompt)) } : {}),
+    correctionProof: resolvedIntent === 'correction',
     stopBeforeCode: resolvedIntent === 'plan-only' || resolvedIntent === 'clarification',
     risks: detectedRisks,
     autoSkills,
+    skillRejections,
     requiredCheckClasses,
     stages,
     expectedStages: toExpectedStages(stages),
@@ -157,9 +167,12 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
   return {
     ...initialPlan,
     intent: deltaIntent,
+    correctionProof: initialPlan.correctionProof === true || next.correctionProof,
     stopBeforeCode: stayStopped || next.stopBeforeCode,
     risks: uniq([...initialPlan.risks, ...next.risks]),
     autoSkills: uniq([...initialPlan.autoSkills, ...next.autoSkills]).filter((s) => !MANUAL_ONLY_SKILLS.includes(s)),
+    skillRejections: [...(initialPlan.skillRejections ?? []), ...next.skillRejections]
+      .filter((r, i, all) => all.findIndex((o) => o.name === r.name) === i),
     requiredCheckClasses: uniq([...initialPlan.requiredCheckClasses, ...next.requiredCheckClasses]),
     stages,
     expectedStages: toExpectedStages(stages),

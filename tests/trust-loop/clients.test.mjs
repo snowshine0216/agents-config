@@ -29,5 +29,8 @@ test('G02: client adapter inspection verifies pointers, plan-first, unrelated se
 
     assert.equal(byId.antigravity.status, 'unavailable');
     assert.equal(byId.antigravity.binaryAvailable, false);
+    assert.equal(byId.gemini.bin, 'gemini');
+    assert.equal(byId.gemini.binaryAvailable, true);
+    assert.equal(byId.gemini.status, 'missing-entry');
   } finally { rmSync(home, { recursive: true, force: true }); }
 });

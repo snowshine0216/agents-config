@@ -1,0 +1,25 @@
+{
+  "source": "~/.claude/CLAUDE.md reviewed 2026-12-20 (78 lines). Kept local: heading, PLAYBOOK pointer, who you're working with, steering vocabulary, merge:safe exception, Next: convention, FACTS.md no-ask, 70% handoff, delegate reading, recommend an option, AFK limits, GitHub CLI accounts, immutable-data idioms.",
+  "sourceSha256": "56ec4ffd055812ab70734f7c34f34d1920cfd42ca8714df79cf7c29c0c2d1e8b",
+  "destinations": ["canonical", "client-local", "drop"],
+  "lines": [
+    { "lines": "3-4", "rule": "Agent Skills workflow routed by using-agent-skills", "to": "canonical", "in": "docs/engineering.md", "marker": "routed by `using-agent-skills`" },
+    { "lines": "21-22", "rule": "spec then planning; one accepted decision covers the backlog", "to": "canonical", "in": "docs/engineering.md", "marker": "one accepted scope, task and test-boundary decision covers the backlog" },
+    { "lines": "23-24", "rule": "build skills; non-protected branch", "to": "canonical", "in": "docs/engineering.md", "marker": "incremental-implementation" },
+    { "lines": "25", "rule": "release skill sequence", "to": "canonical", "in": "docs/engineering.md", "marker": "code-review-and-quality" },
+    { "lines": "26", "rule": "merge or deploy needs explicit go-ahead", "to": "canonical", "marker": "Merging needs the human's explicit go-ahead" },
+    { "lines": "27", "rule": "completion needs executed evidence", "to": "canonical", "marker": "Missing critical data stops a claim" },
+    { "lines": "28", "rule": "record decisions in ledger or handoff", "to": "canonical", "in": "docs/engineering.md", "marker": "Record consequential decisions" },
+    { "lines": "35", "rule": "state lives on disk", "to": "canonical", "in": "docs/engineering.md", "marker": "HANDOFF.md" },
+    { "lines": "39", "rule": "reversible in-scope work proceeds", "to": "canonical", "marker": "Complete reversible in-scope work" },
+    { "lines": "41", "rule": "ask only for destructive, scope, spend, credentials", "to": "canonical", "marker": "Stop only for" },
+    { "lines": "58", "rule": "functional core, imperative shell", "to": "canonical", "in": "docs/engineering.md", "marker": "Functional core, imperative shell" },
+    { "lines": "61", "rule": "no module-level mutable state", "to": "canonical", "in": "docs/engineering.md", "marker": "No module-level mutable state" },
+    { "lines": "62", "rule": "feature folders and size limits", "to": "canonical", "marker": "modules < 200 lines, functions < 20 lines, nesting ≤ 3" },
+    { "lines": "63", "rule": "tests mirror sources", "to": "canonical", "in": "docs/engineering.md", "marker": "Tests mirror sources" },
+    { "lines": "64", "rule": "binary eval rubrics", "to": "canonical", "marker": "Binary rubrics only" },
+    { "lines": "65", "rule": "no webhook or token positional args", "to": "canonical", "marker": "Never pass webhook URLs or tokens as CLI positional arguments" },
+    { "lines": "67-72", "rule": "home folder layout", "to": "canonical", "marker": "~/Work/agent/" },
+    { "lines": "74-78", "rule": "managed contract import block", "to": "drop" }
+  ]
+}

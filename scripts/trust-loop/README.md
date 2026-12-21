@@ -31,7 +31,7 @@ Artifact bytes must also parse as a passing result of the declared kind. Preferr
 }
 ```
 
-Assertions must be nonempty, uniquely named and all `ok: true`. Supported kinds are unit, journey, browser, static, mutation, property, replay, live, hosted, release, integration, typecheck and lint. Unknown kinds and arbitrary success prose are UNPROVEN. Producers for other tools must emit the envelope above; generic log text is deliberately not interpreted as success.
+Assertions must be nonempty, uniquely named and all `ok: true`. Supported kinds are unit, journey, browser, static, mutation, property, fuzz, model, replay, live, hosted, release, integration, typecheck and lint. Unknown kinds and arbitrary success prose are UNPROVEN. Producers for other tools must emit the envelope above; generic log text is deliberately not interpreted as success.
 
 For compatibility with retained pilot evidence, `unit` also accepts verbose Python unittest logs with a positive executed count, exactly that many named `... ok` rows and a terminal `OK`. `journey` also accepts a nonempty JSON array of unique named `{name, ok:true}` assertions. These legacy formats carry no internal candidate/check identity; the manifest and file digest provide that binding. They do not authenticate execution or prevent a dishonest producer from relabeling native results. A structured envelope additionally checks internal identity and outcome, but remains unsigned local evidence.
 
@@ -95,3 +95,79 @@ Correction routing and validation share one rule: only literal `executable: fals
 Combined commands run once and must produce each claimed stage/check file with matching identity. `assertOutput` and `verifyResult` are supplementary controls, not substitutes for typed results. Result directories are isolated per invocation so a prior command cannot provide another dedicated command's missing proof. Producers remain trusted local processes; this format does not authenticate honest execution.
 
 Doctor's `staticallyWired` and `callers` identify supported static import/call patterns in native `.mjs` entrypoints. Comments, string examples and unused imports do not count. Unsupported wiring remains undiscovered and needs project-specific inspection. Static discovery never establishes enforcement: `enforced` remains false and `runtimeExecution` remains UNPROVEN until separately observed runtime checks. Live client skill selection and command execution require their own transcripts.
+
+## Shared rules, project adapters and the plan/run/verify CLI
+
+The six rules below are implemented once in shared code and run offline without Pstack. Rule IDs are stable policy names, independent of language, layout and native test names. Source revision for every rule: Pstack [`b504150`](https://github.com/backnotprop/pstack/tree/b5041504c48fc9b357237d79e1fb6ebcbfe277ce/skills). The two formal-verification skills are not installed; only their checks are borrowed.
+
+| Rule ID | Pstack source | Why it is a shared rule | Where |
+|---|---|---|---|
+| `correction.proof` | [Encode lessons in structure](https://github.com/backnotprop/pstack/blob/b5041504c48fc9b357237d79e1fb6ebcbfe277ce/skills/principle-encode-lessons-in-structure/SKILL.md) | A correction closes only when a recorded run binds its ledger row to the exact case, the intended pre-fix failure (not a setup error) and a passing control. Booleans cannot attest that tests ran | `correct-check.mjs` `validateCorrectionProof`; the CLI reruns the case at the original revision with candidate tests overlaid |
+| `boundary.validity` | [Type discipline](https://github.com/backnotprop/pstack/blob/b5041504c48fc9b357237d79e1fb6ebcbfe277ce/skills/principle-type-system-discipline/SKILL.md) | A changed `typed` or `untrusted-input` boundary needs named valid **and** invalid example cases; dropping a field check must fail the invalid case | `obligations.mjs`, `rules.mjs` |
+| `impact.coverage` | [Blast radius](https://github.com/backnotprop/pstack/blob/b5041504c48fc9b357237d79e1fb6ebcbfe277ce/skills/blast-radius/SKILL.md) | Follows declared edges from changed producers to every reachable consumer once (cycles handled). Edges are the union of base and candidate, so deleting an edge cannot erase a requirement. Unresolved edges and consumers without behaviors are gaps | `adapter.mjs` merge, `obligations.mjs` |
+| `behavior.proof` | [Test behavior](https://github.com/backnotprop/pstack/blob/b5041504c48fc9b357237d79e1fb6ebcbfe277ce/skills/principle-test-behavior-not-implementation/SKILL.md) | Only the named assertions of the declared class count; unrelated successes are ignored. A behavior marked `safeguard` also needs fault evidence: a recorded variant killed by one of its assertions | `rules.mjs` |
+| `model.scope` | [Create formal verification](https://github.com/backnotprop/pstack/blob/b5041504c48fc9b357237d79e1fb6ebcbfe277ce/skills/create-formal-verification-skill/SKILL.md) | A model result must match the declared invariant and symbols, list assumptions, record bounds (for `bounded`), explore at least one state and reject a known broken variant with a counterexample. Bounded checks are labelled "not a proof" | `rules.mjs` |
+| `model.freshness` | [Maintain formal verification](https://github.com/backnotprop/pstack/blob/b5041504c48fc9b357237d79e1fb6ebcbfe277ce/skills/maintain-formal-verification-skill/SKILL.md) | Covered files and the event set are compared with the reviewed record **from the base adapter only**. Any drift stays `UNPROVEN` until a reviewed record lands, even if the candidate edits its own record | `adapter.mjs` merge, `rules.mjs` |
+
+Supporting rules: `check.classes` (every required class has a mapped native command, exits 0 and emits nonempty, unskipped typed results), `classification` (changed executable paths outside every capability) and `adapter` (schema, unknown boundary kinds, unresolved edges). The plan named `routing.mjs`, `verify-map.mjs`, `runner-result.mjs` and `artifact-result.mjs` as hosts; the adapter-driven rules live in the new `adapter.mjs`, `obligations.mjs` and `rules.mjs` so the prompt-based router keeps its existing semantics. These checks validate selection, evidence and coverage. They never infer semantic adequacy from a case name or a hash; that still needs independent review.
+
+### Property tests and fuzzing are separate
+
+`untrusted-input` (declared, or detected from words such as *untrusted*, *malformed*, *decoder*) requires a full-stage `integration` contract and distinct deep `property` and `fuzz` checks; `variable-input` requires `property` only. `verify-map.mjs` discovers `property`, `fuzz`, `integration` and `contract` for npm and Make. `run-policy-checks.mjs` has no fuzz-for-property fallback, and `fuzz` is an evidence kind. A runner that only emits property evidence cannot satisfy fuzz.
+
+### Adapter format (`.trust-loop/adapter.json`, schema `trust-loop/adapter-v1`)
+
+```json
+{
+  "schema": "trust-loop/adapter-v1",
+  "capabilities": [
+    { "id": "decoder", "paths": ["src/decoder/**"], "boundaries": ["untrusted-input", "typed"],
+      "behaviors": [{ "id": "decoder.requires-id", "class": "integration", "assertions": ["rejects a payload without id"], "safeguard": true }] },
+    { "id": "report", "paths": ["src/report.mjs"], "checks": ["mutation"],
+      "behaviors": [{ "id": "report.totals", "class": "unit", "assertions": ["report totals match"] }] },
+    { "id": "ledger", "paths": ["src/ledger.mjs"], "boundaries": ["concurrency"],
+      "model": { "id": "ledger-model", "invariant": "balance never negative", "symbols": ["post"], "events": ["post"], "files": ["src/ledger.mjs"],
+                 "reviewed": { "revision": "<reviewed commit>", "events": ["post"], "files": { "src/ledger.mjs": "<sha256>" } } } }
+  ],
+  "edges": [{ "from": "decoder", "to": "report" }],
+  "cases": { "decoder.valid": { "class": "integration", "assertions": ["accepts a complete payload"] },
+             "decoder.invalid": { "class": "integration", "assertions": ["rejects a payload without id"] } },
+  "commands": { "unit": "test", "static": "check", "integration": "contract", "property": "property", "fuzz": "fuzz", "model": "model", "mutation": "mutate" },
+  "exempt": ["checks/**"],
+  "ledger": "docs/corrections.md",
+  "corrections": [{ "id": "R1", "ledger": "R1", "original": "<commit before the fix>", "class": "unit", "assertion": "decodes every field",
+                    "controls": ["decodes the id"], "expectedFailure": "qty lost", "kind": "behavior-regression", "tests": ["checks/run.mjs"] }]
+}
+```
+
+Boundaries: `untrusted-input`, `variable-input`, `typed`, `concurrency`, `external-integration`, `critical-invariant`. Classes: `unit`, `static`, `integration`, `browser`, `property`, `fuzz`, `model`, `mutation`, `replay`. Command values are npm script names or Make targets; nothing else is executed. Requirements are the union of the reviewed base adapter and the candidate; `exempt`, model `reviewed` records and existing `commands` mappings come from the base only (a candidate may map only classes the base leaves unmapped, so renaming a native command lands first as a reviewed adapter change). Every changed path except markdown-family docs, bare `LICENSE`/`NOTICE`/`AUTHORS`/`CHANGELOG` files and `.trust-loop/adapter.json` must match a capability or a base `exempt` glob; manifests, lockfiles, CI and build files included. `**/` matches whole path segments only. A project may add requirements (`checks`, extra behaviors); it cannot remove shared minimums. Corrections added by the candidate become `correction.proof` obligations.
+
+Native runners receive `TRUST_LOOP_RESULT_DIR`, `TRUST_LOOP_CONTEXT` (`task`, `runId`, `commit`), `TRUST_LOOP_STAGE`, `TRUST_LOOP_CHECK` and `TRUST_LOOP_SEED`, and write one `trust-loop/check-v1` envelope per class into their own per-class result directory; an envelope for another class, or one without a completed exit-0 attempt for its class (timeout, signal, buffer overflow and unresolved commands count as incomplete), never passes. Assertion rows are `{name, ok, skipped, failure?: {kind: "assertion"|"setup", message}}`. Mutation envelopes may add `faults: [{behavior, variant, killed, killedBy}]`; model envelopes add `models: [{id, kind, holds, invariant, coveredSymbols, assumptions, bounds, statesExplored, brokenVariant: {id, rejected, counterexample}}]`. Preserve native seeds, corpus sizes and reproducers in the envelope.
+
+### CLI
+
+```sh
+node scripts/trust-loop/trust-loop.mjs plan   --repo . --base origin/main [--worktree]
+node scripts/trust-loop/trust-loop.mjs run    --repo . --base origin/main --task T1 --run-id r1 --out ../runs
+node scripts/trust-loop/trust-loop.mjs verify --repo . --base origin/main --task T1 --run-id r1 --out ../runs
+```
+
+Exit codes: `0` proved, `1` demonstrated violation (`FAIL`), `2` insufficient evidence or configuration (`UNPROVEN`). `plan` emits canonical JSON (sorted keys and IDs, seven stage decisions, required classes, obligations, gaps, seed, CLI version and digest); identical inputs give identical bytes, and any gap exits 2. Changes are read NUL-separated from the merge base of `--base` and `HEAD`, so non-ASCII paths keep their capability and commits that land on base later add nothing. `--worktree` adds staged, unstaged and new non-ignored files for iteration; closure uses the committed diff. `run` resolves only adapter-mapped npm scripts or Make targets, executes them without a shell under a throwaway `HOME`, keeps every attempt (`attempt-N/receipt.json` with log and result digests) and never deletes earlier failures. `verify` ignores any submitted plan: it recomputes requirements from base and candidate, requires a clean tree, the same commit, base, recomputed plan digest and runner digest, and an unchanged, complete set of recorded result files, and writes `verdict.json` with mismatches, the attempt history and the next exact command. A planning success proves only that a plan was derived. No pass authorizes spending, merging or release.
+
+### Portability suite and pinning
+
+`tests/trust-loop/portability.test.mjs` feeds the same risks to an npm project and a Make project with different trees and command names (`tests/trust-loop/fixtures/portable-*.mjs`). Each of 17 controls (valid control and broken control per rule, unknown boundary, absent mapping, renamed file, skipped case, removed case, stale result, dirty tree) must produce identical normalized verdicts and exit codes on both, and every negative control exits nonzero.
+
+`node scripts/trust-loop/bundle.mjs --rev <commit> --out <new dir>` archives the bundled paths at a commit, reruns the whole suite from the clean extraction with a throwaway `HOME` and writes `PIN.json` (revision, schema versions, CLI digest, bundle digest, counts and per-control verdicts). Pins are recorded in `docs/trust-loop-1a.md`. To upgrade a project, change its pin, rerun the shared controls and compare selected checks; roll back to the last reviewed pin on unexplained coverage loss. An incompatible adapter yields `UNPROVEN`.
+
+### Client entries and skills
+
+`entry-links.mjs` (dry run by default; `--apply --backup-dir <new dir>`; `--restore <dir>`) manages entries against one regular canonical `~/.agents/AGENTS.md`: exact relative links for Codex (active `CODEX_HOME`) and Gemini, a single `@~/.agents/AGENTS.md` import for Claude, or a generated entry (canonical plus `client-notes.md`, with digests) when client-only prose must stay at user priority. It refuses while the canonical file still depends on `OPERATING-CONTRACT.md`, and refuses links through redirected parents, chains, loops, dangling or unexpected targets, unowned collisions and entries with unclassified unique lines. It reports a nonempty `AGENTS.override.md` and leaves it alone. The legacy block installer (`install.mjs`) no longer writes the canonical file. `clients.mjs` reports `sourceMode` (`link`, `import`, `generated`, `stale-generated`, `none`) from file types, link text and digests. `discovery.mjs` keeps the forced file-read challenge separate from `autoLoadProbe`, which names no instruction path and requires exactly one shared marker, the client and repo markers, no other client's marker and a plan-only stop. `skill-registry.mjs` classifies skills from their own registrations and prints the manual command menu.
+
+## Blocking gate for this repository
+
+`~/.agents` binds itself through `.trust-loop/adapter.json` and `Makefile`. `node-check.mjs <class> <files…>` runs node:test files and writes a check-v1 envelope (`node-reporter.mjs` collects named assertions); `static-check.mjs <paths…>` checks module syntax, JSON and adapter validity. `make gate BASE=<rev>` runs `trust-loop.mjs run` then `verify`; `verify`'s exit (0 proved, 1 FAIL, 2 UNPROVEN) is the gate's. `.githooks/pre-push` (enabled with `git config core.hooksPath .githooks`) runs the gate against `origin/main` on a clean tree, and `.github/workflows/trust-loop.yml` runs it in CI. A base without an adapter is UNPROVEN by design. Third-party skills are untracked, so the Pstack content check skips visibly in a clean clone.
+
+## Canonical instructions and cutover (20 December 2026)
+
+`~/.agents/AGENTS.md` is the always-loaded core (≤ 6,800 bytes, `context-budget.test.mjs`); `docs/closure.md` and `docs/engineering.md` are read on demand. Codex links to the core and Claude imports it once (`entry-links.mjs`, with `--classification client=docs/agents/<client>-line-classification.json` binding a reviewed line classification to the entry's exact bytes). `OPERATING-CONTRACT.md` is a one-way alias for clients not yet switched. `skill-parity.mjs` (`make parity`) checks managed skills against `.skill-lock.json`.

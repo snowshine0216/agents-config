@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { routeCorrection, validateCorrectionFix } from '../../scripts/trust-loop/correct-check.mjs';
 
 test('G05: routes historical corrections to earliest effective layer and rejects prose-only fix for executable defects', () => {
@@ -28,6 +27,4 @@ test('G05: routes historical corrections to earliest effective layer and rejects
     ledgerUpdated: true,
   });
   assert.equal(good.ok, true);
-  const skill = readFileSync(new URL('../../skills/correct/SKILL.md', import.meta.url), 'utf8');
-  assert.match(skill, /prose-only update is never sufficient/i);
 });

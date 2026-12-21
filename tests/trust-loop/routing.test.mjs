@@ -68,7 +68,7 @@ test('G1/G2: plan-only, docs-only, clarification, and user correction route prec
     changedPaths: ['js/lib/reviews.js'],
   });
   assert.equal(correction.intent, 'correction');
-  assert.ok(correction.autoSkills.includes('correction-guard'));
+  assert.ok(correction.autoSkills.includes('debugging-and-error-recovery'));
   assert.ok(correction.autoSkills.includes('test-driven-development'));
   assert.equal(correction.autoSkills.includes('correct'), false);
   assert.equal(correction.stages.full.decision, 'required');
@@ -145,7 +145,7 @@ test('F7: router covers all six plain-language scenarios while keeping correct e
     { prompt: 'Draft a plan for adding recurring tasks and stop before coding.', expectStop: true, expectSkills: ['spec-driven-development', 'planning-and-task-breakdown'], forbid: ['correct', 'correction-guard'] },
     { prompt: 'Update the Day view card layout for desktop and mobile.', paths: ['js/views/day.js'], expectStop: false, expectSkills: ['frontend-design', 'playwright', 'verify-daybook'], forbid: ['correct'] },
     { prompt: 'Fix two tabs overwriting each other during concurrent saves.', paths: ['server/store-fs.mjs'], expectStop: false, expectSkills: ['debugging-and-error-recovery', 'test-driven-development'], expectClasses: ['model', 'mutation'], forbid: ['correct'] },
-    { prompt: 'You missed saving the reminder checkbox on repaint.', paths: ['js/io/preserve.js'], expectStop: false, expectSkills: ['correction-guard', 'test-driven-development'], forbid: ['correct'] },
+    { prompt: 'You missed saving the reminder checkbox on repaint.', paths: ['js/io/preserve.js'], expectStop: false, expectSkills: ['debugging-and-error-recovery', 'test-driven-development'], forbid: ['correct', 'correction-guard'] },
     { prompt: 'How does replay mode intercept LLM calls?', expectStop: true, expectSkills: ['using-agent-skills'], forbid: ['correct', 'correction-guard', 'incremental-implementation'] },
     { prompt: 'Update README wording for local setup.', paths: ['README.md'], expectStop: false, expectSkills: ['documentation-and-adrs'], forbid: ['correct', 'playwright'] },
   ];

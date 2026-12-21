@@ -52,3 +52,49 @@ export const validateCorrectionEvidence = ({ expectedIds = [], executed = [] } =
   }
   return { ok: problems.length === 0, problems };
 };
+
+// correction.proof: bind a ledger row to the exact case, its intended pre-fix failure and a passing control,
+// using recorded runner results at the original and candidate revisions rather than boolean claims.
+const findRow = (run, name) => (run?.result?.assertions ?? []).find((r) => r.name === name);
+const passed = (row) => row?.ok === true && row.skipped === false;
+
+const beforeProblems = (c, before) => {
+  const row = findRow(before, c.assertion);
+  if (before?.revision !== c.original) return [`before-run must execute at original revision ${c.original}`];
+  if (!row || row.ok !== false || row.skipped !== false) return [`case ${c.assertion} did not fail before the fix`];
+  if (row.failure?.kind !== 'assertion') return [`case ${c.assertion} failed with a ${row.failure?.kind ?? 'unknown'} setup failure, not the defect`];
+  if (!String(row.failure.message ?? '').includes(c.expectedFailure)) return [`case ${c.assertion} failed for a reason other than the intended failure "${c.expectedFailure}"`];
+  return [];
+};
+
+const controlProblems = (c, before, after) => {
+  if (!Array.isArray(c.controls) || !c.controls.length) return ['correction needs at least one named passing control'];
+  return c.controls.filter((n) => !passed(findRow(before, n)) || !passed(findRow(after, n)))
+    .map((n) => `control ${n} must pass before and after the fix`);
+};
+
+const completed = (a) => a && Number.isInteger(a.status) && !a.signal && !a.error;
+const attemptProblems = (attempts) => [
+  ...(completed(attempts?.before) ? [] : ['before-run attempt did not complete (killed, timed out or unrecorded)']),
+  ...(completed(attempts?.after) && attempts.after.status === 0 ? [] : ['after-run attempt did not complete with exit 0']),
+];
+
+export const validateCorrectionProof = ({ correction: c, before, after, candidate, attempts, ledgerIds = [] }) => {
+  const problems = [
+    ...attemptProblems(attempts),
+    ...(ledgerIds.includes(c.ledger) ? [] : [`ledger row ${c.ledger} not found`]),
+    ...(before?.result?.type === c.class && after?.result?.type === c.class ? [] : [`results must come from the ${c.class} runner`]),
+    ...beforeProblems(c, before),
+    ...(after?.revision === candidate && candidate !== c.original ? [] : ['after-run must execute at the candidate revision']),
+    ...(passed(findRow(after, c.assertion)) ? [] : [`case ${c.assertion} does not pass after the fix`]),
+    ...controlProblems(c, before, after),
+  ];
+  const fix = validateCorrectionFix({
+    defect: { kind: c.kind }, appliedLayer: c.layer ?? routeCorrection({ kind: c.kind }).layer,
+    failedBeforeFix: beforeProblems(c, before).length === 0, passedAfterFix: passed(findRow(after, c.assertion)),
+    ledgerUpdated: ledgerIds.includes(c.ledger),
+  });
+  const all = [...new Set([...problems, ...fix.problems.filter((p) => /prose-only|unknown safeguard/.test(p))])];
+  const stillFails = findRow(after, c.assertion)?.ok === false;
+  return { ok: all.length === 0, verdict: all.length === 0 ? 'PASS' : (stillFails ? 'FAIL' : 'UNPROVEN'), problems: all };
+};
