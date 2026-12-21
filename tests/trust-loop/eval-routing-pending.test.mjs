@@ -38,3 +38,28 @@ test('pending approval does not grant implement writes or promote run', () => {
   assert.equal(route('实现一个评测').writesAllowed, true);
   assert.equal(route('How do I implement an eval?').evalMode, 'run');
 });
+
+test('just-plan restrictions drop implement writes', () => {
+  const approved = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  for (const prompt of ['Just plan', '先做计划']) {
+    assertPlanCommand(route(prompt, { intent: 'eval', evalMode: 'implement' }), `intake ${prompt}`);
+    assertPlanCommand(reassessPlan(approved, { corrections: [prompt] }), `reassess ${prompt}`);
+  }
+  assert.equal(approved.writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Plan this first', { intent: 'eval', evalMode: 'implement' }).evalMode, 'plan');
+});
+
+test('wait-until and once-you-get approval stay on plan', () => {
+  assertPlanCommand(route('Implement an eval. Wait until I approve.'), 'Implement an eval. Wait until I approve.');
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval once you get my approval'] }), 'Run eval once you get my approval');
+  assertPlanCommand(route('Run eval once you get my approval'), 'intake once you get my approval');
+  const approved = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Wait until I approve'] }), 'Wait until I approve');
+  assertPlanCommand(route('Wait until I approve', { intent: 'eval', evalMode: 'implement' }), 'intake wait until I approve');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
+  assert.equal(reassessPlan(planned, { approveImplementation: true }).evalMode, 'implement');
+  assert.equal(route('实现一个评测').writesAllowed, true);
+});

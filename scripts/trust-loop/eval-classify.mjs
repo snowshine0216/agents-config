@@ -47,8 +47,8 @@ const asksHow = (text) => howToAsk(text) || /[?？]\s*$/.test(text);
 
 const hasQuestion = (text) => /[?？]/.test(text);
 
-const conditionalAuthority = (text) => /\b(?:only after|only if|if i approve|if approved|after i approve|after my approval|after approval|once i approve|once approved|when i approve|wait(?:ing)? for (?:my |your )?approval|after you (?:get |give )?my approval|pending (?:my )?approval)\b/i.test(text)
-  || /批准后|经(?:我)?批准|待批准|等(?:待)?(?:我的?)?批准|批准前/.test(text);
+const conditionalAuthority = (text) => /\b(?:only after|only if|approv(?:e|es|ed|ing|al))\b/i.test(text)
+  || /批准/.test(text);
 
 const runEvalDirective = (text) => /(?:^|[.!?]\s+|please\s+)run(?:\s+(?:a|an|the))?\s+\$?evals?\b/i.test(text);
 
@@ -98,8 +98,8 @@ export const evalCommandRestriction = (text) => {
     || conditionalAuthority(visible)
     || /\b(?:not allowed|not authorized|not approved|unauthorized|forbidden|prohibited)\b/i.test(visible)
     || /未获授权|未授权|未批准|禁止/.test(visible)
-    || /\bplan(?:ning)?(?:\s+\w+){0,3}\s+first\b/i.test(visible)
-    || /先(?:规划|计划)/.test(visible);
+    || /\bplan(?:ning)?\b/i.test(visible)
+    || /计划|规划/.test(visible);
 };
 
 const negatedRun = (text) => runRevocation(text)
