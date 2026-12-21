@@ -129,15 +129,16 @@ const resolveLinkStep = (abs, skillPlan, dryRun) => {
   return { links: [{ link: skillPlan.linkRel, target: skillPlan.target }], conflicts: [], skipped: [] };
 };
 
-export const bootstrapProject = ({ repoDir, dryRun = false, includeGemini = false, projectName }) => {
-  const abs = resolve(repoDir);
-  const stack = detectStack(abs);
-  const runners = discoverRunners(abs);
-  const records = discoverRecords(abs);
+const inspectRepo = (abs, projectName) => {
+  const stack = detectStack(abs), runners = discoverRunners(abs), records = discoverRecords(abs);
   const app = resolveProjectName({ explicit: projectName, pkgText: readIfPresent(join(abs, 'package.json')), pyText: readIfPresent(join(abs, 'pyproject.toml')), repoDir: abs });
   const layout = detectLayout({ claudeText: readIfPresent(join(abs, 'CLAUDE.md')), agentsText: readIfPresent(join(abs, 'AGENTS.md')) });
-  const existingQa = Object.values(records).some((p) => !p.startsWith('verification/'));
-  const hasCriteria = existsSync(join(abs, records.criteria));
+  return { stack, runners, records, app, layout, existingQa: Object.values(records).some((p) => !p.startsWith('verification/')), hasCriteria: existsSync(join(abs, records.criteria)) };
+};
+
+export const bootstrapProject = ({ repoDir, dryRun = false, includeGemini = false, projectName }) => {
+  const abs = resolve(repoDir);
+  const { stack, runners, records, app, layout, existingQa, hasCriteria } = inspectRepo(abs, projectName);
   const skillPlan = planSkillAction(abs, app);
   const skipSkill = skillPlan.skipFiles || skillPlan.state === 'conflict';
   const files = renderTemplates({ app, layout, stack, runners, records, includeGemini });
@@ -147,8 +148,7 @@ export const bootstrapProject = ({ repoDir, dryRun = false, includeGemini = fals
   const policyWiring = inspectPolicyWiring(abs, runners, hasCriteria);
   return {
     repoDir: abs, projectName: app, layout, stack, runners, records, policyWiring, dryRun,
-    created: written.created,
-    links: linkStep.links,
+    created: written.created, links: linkStep.links,
     skipped: [...preservedClaude, ...written.skipped, ...linkStep.skipped],
     conflicts: [...written.conflicts, ...linkStep.conflicts],
   };

@@ -172,25 +172,23 @@ const referencesAdapter = (rel, fullPath) => {
 
 const findAdapterCallers = (repoDir) => listAdapterCandidates(repoDir).filter((rel) => referencesAdapter(rel, join(repoDir, rel)));
 
+const collectPolicyCallers = (repoDir, { adapter, policy, gate }) => [...new Set([
+  ...(adapter ? findAdapterCallers(repoDir) : []),
+  ...(gate ? findPolicyCallers(repoDir, gate) : []),
+  ...(policy ? findPolicyCallers(repoDir, policy) : []),
+  ...findPolicyCallers(repoDir, join(repoDir, 'scripts/trust-loop/run-policy-checks.mjs')),
+])];
+
 export const checkPolicyWiring = (repoDir) => {
-  const adapterFile = join(repoDir, '.trust-loop/adapter.json');
-  const policyFile = join(repoDir, 'verification/policy.json');
-  const gatePolicyFile = join(repoDir, 'scripts/gate-policy.mjs');
-  const hasAdapter = existsSync(adapterFile);
-  const hasPolicyFile = existsSync(policyFile);
-  const hasGatePolicy = existsSync(gatePolicyFile);
+  const adapter = existsSync(join(repoDir, '.trust-loop/adapter.json')) ? join(repoDir, '.trust-loop/adapter.json') : null;
+  const policy = existsSync(join(repoDir, 'verification/policy.json')) ? join(repoDir, 'verification/policy.json') : null;
+  const gate = existsSync(join(repoDir, 'scripts/gate-policy.mjs')) ? join(repoDir, 'scripts/gate-policy.mjs') : null;
   const issues = [
-    ...(hasAdapter ? validateJsonFile(adapterFile, validateAdapter, 'Fix .trust-loop/adapter.json to satisfy trust-loop/adapter-v1') : []),
-    ...(hasPolicyFile ? validateJsonFile(policyFile, validatePlanPolicy, 'Declare valid decisions for all 7 stages in verification/policy.json') : []),
+    ...(adapter ? validateJsonFile(adapter, validateAdapter, 'Fix .trust-loop/adapter.json to satisfy trust-loop/adapter-v1') : []),
+    ...(policy ? validateJsonFile(policy, validatePlanPolicy, 'Declare valid decisions for all 7 stages in verification/policy.json') : []),
   ];
-  const source = hasAdapter ? '.trust-loop/adapter.json' : (hasGatePolicy ? 'scripts/gate-policy.mjs' : (hasPolicyFile ? 'verification/policy.json' : null));
-  const callers = [
-    ...(hasAdapter ? findAdapterCallers(repoDir) : []),
-    ...(hasGatePolicy ? findPolicyCallers(repoDir, gatePolicyFile) : []),
-    ...(hasPolicyFile ? findPolicyCallers(repoDir, policyFile) : []),
-    ...findPolicyCallers(repoDir, join(repoDir, 'scripts/trust-loop/run-policy-checks.mjs')),
-  ];
-  const uniqueCallers = [...new Set(callers)];
-  if (source && !uniqueCallers.length) issues.push(issue('unwired-policy', join(repoDir, source), `Policy file ${source} is not referenced by any gate, verify script, hook or CI workflow`, `Import or invoke ${source} from your native gate/verify runner so policy checks actually execute`));
-  return { issues, detected: Boolean(source), enforced: false, staticallyWired: uniqueCallers.length > 0, callers: uniqueCallers, source, runtimeExecution: 'UNPROVEN' };
+  const source = adapter ? '.trust-loop/adapter.json' : (gate ? 'scripts/gate-policy.mjs' : (policy ? 'verification/policy.json' : null));
+  const callers = collectPolicyCallers(repoDir, { adapter, policy, gate });
+  if (source && !callers.length) issues.push(issue('unwired-policy', join(repoDir, source), `Policy file ${source} is not referenced by any gate, verify script, hook or CI workflow`, `Import or invoke ${source} from your native gate/verify runner so policy checks actually execute`));
+  return { issues, detected: Boolean(source), enforced: false, staticallyWired: callers.length > 0, callers, source, runtimeExecution: 'UNPROVEN' };
 };
