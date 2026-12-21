@@ -72,11 +72,15 @@ export const renderMakefile = (layout) => [
   'gate:\n\tpython3 scripts/gate.py\n',
 ].join('\n');
 
-export const gatePy = () => `import subprocess, sys
-# Delegates gate verification to the pinned shared runner when configured with .trust-loop/adapter.json.
-RUNNER = 'trust-loop.mjs'
+export const gatePy = () => `import os, subprocess, sys, tempfile, time
+# Blocking gate: run then verify through the pinned runner copy; verify's exit code is the gate's (0 proved, 1 FAIL, 2 UNPROVEN).
+RUNNER = 'tools/trust-loop/trust-loop.mjs'
+BASE = os.environ.get('BASE', 'main')
+OUT = os.environ.get('OUT') or tempfile.mkdtemp(prefix='orders-gate-')
+ARGS = ['--repo', '.', '--base', BASE, '--task', os.environ.get('TASK', 'orders-gate'), '--run-id', os.environ.get('RUN_ID') or f'gate-{int(time.time())}', '--out', OUT]
 if __name__ == '__main__':
-    raise SystemExit(subprocess.call(['node', RUNNER, 'verify', '--repo', '.', '--base', 'main']))
+    subprocess.call(['node', RUNNER, 'run', *ARGS])
+    raise SystemExit(subprocess.call(['node', RUNNER, 'verify', *ARGS]))
 `;
 
 export const adapterForPythonOrders = (layout = DEFAULT_LAYOUT, { withPropertyFuzz = true, reviewedSubmit = SUBMIT_VARIANTS.ok } = {}) => ({
@@ -107,6 +111,6 @@ export const adapterForPythonOrders = (layout = DEFAULT_LAYOUT, { withPropertyFu
   commands: withPropertyFuzz
     ? { ...layout.commands }
     : Object.fromEntries(Object.entries(layout.commands).filter(([k]) => k !== 'property' && k !== 'fuzz')),
-  exempt: ['tests/**', 'scripts/**', 'pyproject.toml', 'Makefile', 'verification/**', 'AGENTS.md', 'CLAUDE.md', '.agents/**', '.claude/**'],
+  exempt: ['tests/**', 'tools/**', 'scripts/**', 'pyproject.toml', 'Makefile', 'verification/**', 'AGENTS.md', 'CLAUDE.md', '.agents/**', '.claude/**'],
   ledger: 'verification/corrections.md',
 });

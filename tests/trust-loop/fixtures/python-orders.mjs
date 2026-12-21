@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { CORPUS_FILES, DECODE_VARIANTS, DEFAULT_LAYOUT, RETRY_POLICY_PY, SUBMIT_VARIANTS } from './python-orders-app.mjs';
 import { adapterForPythonOrders, checkPy, gatePy, mutatePy, renderMakefile } from './python-orders-scripts.mjs';
 import { testFuzzPy, testPropertiesPy, testSubmitPy } from './python-orders-checks.mjs';
+import { runnerFiles } from './python-orders-runner.mjs';
 import { runCheckPy, testModelPy, testReplayPy } from './python-orders-extra-checks.mjs';
 
 const git = (repo, ...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -50,6 +51,7 @@ export const createPythonOrdersRepo = (repo, {
     'tests/test_model.py': testModelPy(layout),
     'tests/test_replay.py': testReplayPy(layout),
     ...CORPUS_FILES,
+    ...runnerFiles(),
     '.trust-loop/adapter.json': adapterForPythonOrders(layout, { withPropertyFuzz, reviewedSubmit }),
   });
   return { layout, base: commitRepo(repo, 'base') };
