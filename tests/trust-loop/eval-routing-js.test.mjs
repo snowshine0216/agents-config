@@ -49,6 +49,7 @@ test('nested parenthesized JavaScript eval stays off the eval route', () => {
   const planned = route('Plan an eval for SQL');
   assertPlanCommand(reassessPlan(planned, { corrections: [prompt] }), prompt);
   assert.equal(route('(eval)(source)').intent === 'eval', false);
+  assert.equal(route('( ( eval ) ) ( source )').intent === 'eval', false);
   assert.equal(route('eval worksheet generation').evalMode, 'run');
 });
 

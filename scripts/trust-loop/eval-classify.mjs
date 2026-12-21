@@ -57,8 +57,8 @@ const withoutJsComments = (text) => {
 };
 
 const jsEval = (text) => {
-  const visible = unquoted(withoutJsComments(text));
-  return /\(*\beval\b\)*\(/i.test(visible.replace(/\s+/g, '')) || /\bjavascript\s+eval\b/i.test(visible);
+  const visible = unquoted(withoutJsComments(text)).replace(/\s+/g, ' ');
+  return /(?:\(\s*)*\beval\b(?:\s*\))*\s*\(/i.test(visible) || /\bjavascript eval\b/i.test(visible);
 };
 
 const isNegative = (text) => jsEval(text)
