@@ -2,10 +2,10 @@
 
 const textOf = (prompt) => String(prompt ?? '').trim();
 
-const isQuotedEval = (text) => /"[^"]*\bevals?\b[^"]*"/i.test(text)
-  || /'[^']*\bevals?\b[^']*'/i.test(text);
+const isQuotedEval = (text) => /"[^"]*\b(?:evals?|evaluate)\b[^"]*"/i.test(text)
+  || /'[^']*\b(?:evals?|evaluate)\b[^']*'/i.test(text);
 
-const isEvalFilename = (text) => /(?:^|[^\w./-])(?:[\w.-]+\/)*evals?(?:[-./][\w./-]+)/i.test(text);
+const isEvalFilename = (text) => /(?:^|[^\w./-])(?:[\w.-]+\/)*(?:evals?|evaluate)(?:[-./][\w./-]+)/i.test(text);
 
 const isNegative = (text) => /\beval\s*\(/i.test(text)
   || /\bjavascript\s+eval\b/i.test(text)
@@ -13,7 +13,7 @@ const isNegative = (text) => /\beval\s*\(/i.test(text)
   || /\beval\.[a-z0-9]+\b/i.test(text)
   || /\bquoted command\b/i.test(text)
   || isQuotedEval(text)
-  || (isEvalFilename(text) && !/(?:^|\s)\$evals?\b/i.test(text) && !/评测/.test(text) && !/\bevaluate\b/i.test(text));
+  || (isEvalFilename(text) && !/(?:^|\s)\$evals?\b/i.test(text) && !/评测/.test(text));
 
 const hasBareEval = (text) => /(?:^|[^\w./-])evals?(?:$|[^\w./-])/i.test(text);
 
@@ -22,7 +22,7 @@ const hasTrigger = (text) => /(?:^|\s)\$evals?\b/i.test(text)
   || /\bevaluate\b/i.test(text)
   || hasBareEval(text);
 
-const wantsImplement = (text) => /\bimplement\b/i.test(text)
+const wantsImplement = (text) => /\bimplement(?:ing)?\b[\s\S]{0,48}\bevals?\b/i.test(text)
   || /(?:实现|编写)(?:一个)?评测|写一个评测/.test(text);
 
 const modeOf = (text) => {

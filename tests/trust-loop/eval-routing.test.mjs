@@ -61,6 +61,10 @@ test('negative controls do not launch the eval route', () => {
     '"EVAL worksheet generation"',
     "'EVAL worksheet generation'",
     'Run the quoted command "EVAL worksheet generation"',
+    '"evaluate worksheet generation"',
+    "'evaluate worksheet generation'",
+    'evaluate.md',
+    'Open evaluate.md',
   ]) {
     const plan = route(prompt);
     assert.notEqual(plan.intent, 'eval', prompt);
@@ -81,6 +85,12 @@ test('asking to implement an eval still grants implement writes', () => {
     const plan = assertEvalRoute(prompt, 'implement');
     assert.equal(plan.writesAllowed, true, prompt);
   }
+});
+
+test('evaluating whether to implement a product change stays read-only', () => {
+  const plan = assertEvalRoute('Evaluate whether to implement caching', 'run');
+  assert.equal(plan.stopBeforeCode, true);
+  assert.equal(plan.writesAllowed, false);
 });
 
 test('a planning restriction still dominates an eval request', () => {
