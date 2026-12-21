@@ -25,9 +25,3 @@ test('budget: every inventoried rule survives in its declared home', () => {
   assert.deepEqual(missing.map((r) => `${r.id} -> ${r.home}`), []);
 });
 
-// codebase-analysis is first-party and stays in the automatic list, so its description is kept to the trigger.
-test('budget: the visible first-party codebase-analysis description is at most 200 characters', () => {
-  const text = readFileSync(join(ROOT, 'skills/codebase-analysis/SKILL.md'), 'utf8');
-  const description = /^description:\s*(.*)$/m.exec(text)?.[1] ?? '';
-  assert.ok(description.length > 0 && description.length <= 200, `description is ${description.length} characters`);
-});

@@ -11,6 +11,7 @@ import { CLI_VERSION, cliDigestAt } from './trust-loop.mjs';
 export const BUNDLE_PATHS = Object.freeze([
   'AGENTS.md', 'OPERATING-CONTRACT.md', 'Makefile', '.trust-loop', '.githooks', 'scripts/trust-loop', 'tests/trust-loop',
   'docs/closure.md', 'docs/engineering.md', 'docs/agents/rule-inventory.json', 'docs/agents/codex-line-classification.json', 'docs/agents/claude-line-classification.json',
+  'docs/agents/skill-catalog.json',
 ]);
 export const SCHEMAS = Object.freeze({ adapter: 'trust-loop/adapter-v1', plan: 'trust-loop/plan-v1', run: 'trust-loop/run-v1', verdict: 'trust-loop/verdict-v1', check: 'trust-loop/check-v1' });
 

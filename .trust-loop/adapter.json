@@ -58,7 +58,8 @@
         "scripts/git-credential-self-github",
         "docs/**",
         "templates/**",
-        "references/**"
+        "references/**",
+        "tests/repo/**"
       ]
     }
   ],
