@@ -4,17 +4,25 @@ import { deriveWorkflowPlan, reassessPlan } from '../../scripts/trust-loop/routi
 
 const route = (prompt, extra = {}) => deriveWorkflowPlan({ prompt, ...extra });
 
-test('conditional or questioned implement statements stay read-only', () => {
-  for (const prompt of ['Implement an eval only after I approve', 'Implement an eval? I am asking for clarification']) {
-    const plan = route(prompt);
-    assert.equal(plan.intent, 'eval', prompt);
-    assert.notEqual(plan.evalMode, 'implement', prompt);
-    assert.equal(plan.writesAllowed, false, prompt);
-    assert.equal(plan.stopBeforeCode, true, prompt);
-    assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false, prompt);
-  }
+const assertPlanCommand = (plan, label) => {
+  assert.equal(plan.intent, 'eval', label);
+  assert.equal(plan.evalMode, 'plan', label);
+  assert.equal(plan.writesAllowed, false, label);
+  assert.equal(plan.stopBeforeCode, true, label);
+  assert.ok(plan.commands.some((command) => command.includes('--mode plan')), label);
+  assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false, label);
+  assert.equal(plan.commands.some((command) => command.includes('--mode run')), false, label);
+};
+
+test('conditional or questioned implement statements stay on plan', () => {
+  for (const prompt of [
+    'Implement an eval only after I approve',
+    'Implement an eval? I am asking for clarification',
+    'Implement an eval only if I approve',
+  ]) assertPlanCommand(route(prompt), prompt);
   assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
   assert.equal(route('Please implement an eval').writesAllowed, true);
+  assert.equal(route('How do I implement an eval?').evalMode, 'run');
 });
 
 test('file-change and add-file revocations drop approved implement writes', () => {
@@ -55,4 +63,29 @@ test('German quoted eval text with an English closing quote stays off the eval r
   assert.notEqual(route('Show „eval SQL“').intent, 'eval');
   assert.equal(route('eval worksheet generation').intent, 'eval');
   assert.equal(route('$eval worksheet generation').intent, 'eval');
+});
+
+test('only-if run authority does not promote a plan or launch run', () => {
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval only if I approve'] }), 'Run eval only if I approve');
+  assertPlanCommand(route('Run eval only if I approve'), 'intake only if');
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
+});
+
+test('standalone file-change and run revocations keep the suite command on plan', () => {
+  const approved = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  assertPlanCommand(reassessPlan(approved, { corrections: ['No file changes'] }), 'No file changes');
+  const running = route('Run eval for SQL');
+  for (const correction of ['Do not run', '不要运行']) {
+    assertPlanCommand(reassessPlan(running, { corrections: [correction] }), correction);
+  }
+  assert.equal(route('eval worksheet generation').evalMode, 'run');
+});
+
+test('mixed German and English quoted eval text stays off the eval route', () => {
+  const plan = route('Show „eval SQL“ and “eval SQL”');
+  assert.notEqual(plan.intent, 'eval');
+  assert.equal(plan.autoSkills.includes('eval'), false);
+  assert.equal(plan.commands?.some((command) => command.includes('suite.mjs')) ?? false, false);
+  assert.equal(route('eval worksheet generation').intent, 'eval');
 });
