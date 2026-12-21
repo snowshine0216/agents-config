@@ -54,13 +54,18 @@ const skipQuoted = (src, i, unclosed) => {
 
 const REGEX_PREFIX = /^(?:return|case|throw|typeof|void|delete|new|in|instanceof|yield|await|else|do)$/i;
 
-const prevToken = (src, i) => {
-  let j = i - 1;
-  while (j >= 0 && /\s/.test(src[j])) j -= 1;
+const skipBack = (src, i, comments) => {
+  let j = i;
+  while (j >= 0 && (comments[j] === 1 || /\s/.test(src[j]))) j -= 1;
+  return j;
+};
+
+const prevToken = (src, i, comments) => {
+  const j = skipBack(src, i - 1, comments);
   if (j < 0) return '';
   if (!/[A-Za-z0-9_]/.test(src[j])) return src[j];
   let k = j;
-  while (k >= 0 && /[A-Za-z0-9_]/.test(src[k])) k -= 1;
+  while (k >= 0 && /[A-Za-z0-9_]/.test(src[k]) && comments[k] !== 1) k -= 1;
   return src.slice(k + 1, j + 1);
 };
 
@@ -76,25 +81,24 @@ const openParen = (src, close) => {
   return -1;
 };
 
-const controlHeader = (src, i) => {
-  let close = i - 1;
-  while (close >= 0 && /\s/.test(src[close])) close -= 1;
+const controlHeader = (src, i, comments) => {
+  const close = skipBack(src, i - 1, comments);
   if (src[close] !== ')') return false;
   const open = openParen(src, close);
-  return open >= 0 && /^(?:if|while|for|with)$/i.test(prevToken(src, open));
+  return open >= 0 && /^(?:if|while|for|with)$/i.test(prevToken(src, open, comments));
 };
 
-const regexAllowed = (src, i) => {
-  const token = prevToken(src, i);
+const regexAllowed = (src, i, comments) => {
+  const token = prevToken(src, i, comments);
   if (!token) return true;
-  if (token === ')') return controlHeader(src, i);
+  if (token === ')') return controlHeader(src, i, comments);
   if (token.length === 1) return !/[A-Za-z0-9_\]]/.test(token);
   return REGEX_PREFIX.test(token);
 };
 
-const skipRegex = (src, i) => {
+const skipRegex = (src, i, comments) => {
   if (src[i] !== '/' || src.startsWith('//', i) || src.startsWith('/*', i)) return i;
-  if (!regexAllowed(src, i)) return i;
+  if (!regexAllowed(src, i, comments)) return i;
   let inClass = false;
   for (let j = i + 1; j < src.length; j += 1) {
     if (src[j] === '\\') { j += 1; continue; }
@@ -113,14 +117,15 @@ const skipRegex = (src, i) => {
 export const withoutJsComments = (text) => {
   const src = String(text ?? '');
   const unclosed = new Set();
+  const comments = new Uint8Array(src.length);
   let out = '';
   for (let i = 0; i < src.length; ) {
     const quoted = skipQuoted(src, i, unclosed);
     if (quoted !== i) { out += src.slice(i, quoted); i = quoted; continue; }
-    const regex = skipRegex(src, i);
+    const regex = skipRegex(src, i, comments);
     if (regex !== i) { out += src.slice(i, regex); i = regex; continue; }
     const next = skipJsComment(src, i);
-    if (next !== i) { out += ' '; i = next; continue; }
+    if (next !== i) { comments.fill(1, i, next); out += ' '; i = next; continue; }
     out += src[i];
     i += 1;
   }

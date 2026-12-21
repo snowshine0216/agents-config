@@ -159,3 +159,38 @@ test('control-header regex literals do not hide a following JavaScript eval call
   assert.equal(route('eval worksheet generation').evalMode, 'run');
   assert.equal(route('Plan an eval for detecting "eval(source) // comment"').evalMode, 'plan');
 });
+
+test('pending-my-explicit-approval stays on plan', () => {
+  assertPlanCommand(route('Implement an eval. Pending my explicit approval'), 'Implement an eval. Pending my explicit approval');
+  assertPlanCommand(route('Run eval. Pending my explicit approval'), 'Run eval. Pending my explicit approval');
+  const approved = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Pending my explicit approval'] }), 'Pending my explicit approval');
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. Pending my explicit approval'] }), 'plan then pending my explicit approval');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Run eval for approval prediction').evalMode, 'run');
+  assertPlanCommand(route('Implement an eval. Pending my approval'), 'Implement an eval. Pending my approval');
+});
+
+test('control-header comments do not hide a following JavaScript eval call', () => {
+  const prompt = 'if /* check */ (ready) /[//]/.test(s); eval ?. (source)';
+  const plan = route(prompt);
+  assert.notEqual(plan.intent, 'eval', prompt);
+  assert.equal(plan.autoSkills.includes('eval'), false, prompt);
+  assert.equal(plan.commands?.some((command) => command.includes('suite.mjs')) ?? false, false, prompt);
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: [prompt] }), prompt);
+  assert.equal(route('if (ready) /[//]/.test(s); eval ?. (source)').intent === 'eval', false);
+  assert.equal(route('eval worksheet generation').evalMode, 'run');
+  assert.equal(route('Plan an eval for detecting "eval(source) // comment"').evalMode, 'plan');
+});
+
+test('regex character-class slashes do not hide a later JavaScript eval call', () => {
+  const prompt = 'x = /[a//]/; y = /[//]/; eval(source)';
+  const plan = route(prompt);
+  assert.notEqual(plan.intent, 'eval', prompt);
+  assert.equal(plan.autoSkills.includes('eval'), false, prompt);
+  assert.equal(plan.commands?.some((command) => command.includes('suite.mjs')) ?? false, false, prompt);
+  assert.equal(route('x = /[a//]/; eval(source)').intent === 'eval', false);
+  assert.equal(route('if /* check */ (ready) /[//]/.test(s); eval ?. (source)').intent === 'eval', false);
+});

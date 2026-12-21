@@ -8,19 +8,23 @@ const EVAL_FILE_ALL = new RegExp(`(?:^|[^\\w.-])\\/?(?:[^/\\s]+\\/)*${EVAL_NAME}
 const EVAL_PATH_ALL = /(?:^|[^\w.-])\/?(?:[^/\s]+\/)+[^/\s]*(?:evaluate|evals?|评测)[^/\s]*/gi;
 const EVAL_DIR_ALL = /(?:^|[^\w.-])\/?(?:evaluate|evals?|评测)(?:\/[^\s]*)+/gi;
 
-const unquoted = (text) => text
-  .replace(/```[\s\S]*?```/g, ' ')
-  .replace(/``[^`]*``/g, ' ')
-  .replace(/`[^`]*`/g, ' ')
-  .replace(/"(?:\\.|[^"\\])*"/g, ' ')
-  .replace(/(^|[^A-Za-z])'(?:[^']|'(?=[A-Za-z]))*'(?![A-Za-z])/g, '$1 ')
-  .replace(/„[^“”]*[“”]/g, ' ')
-  .replace(/“[^”]*”/g, ' ')
-  .replace(/‘(?:[^’]|’(?=[A-Za-z]))*’/g, ' ')
-  .replace(/「[^」]*」/g, ' ')
-  .replace(/『[^』]*』/g, ' ')
-  .replace(/«[^»]*»/g, ' ')
-  .replace(/‹[^›]*›/g, ' ');
+const stripIf = (text, closer, pattern, replacement = ' ') => (closer.test(text) ? text.replace(pattern, replacement) : text);
+
+const unquoted = (text) => {
+  const ascii = text
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/``[^`]*``/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/"(?:\\.|[^"\\])*"/g, ' ')
+    .replace(/(^|[^A-Za-z])'(?:[^']|'(?=[A-Za-z]))*'(?![A-Za-z])/g, '$1 ');
+  const german = stripIf(ascii, /[“”]/, /„[^“”]*[“”]/g);
+  const curly = stripIf(german, /”/, /“[^”]*”/g);
+  const single = stripIf(curly, /’/, /‘(?:[^’]|’(?=[A-Za-z]))*’/g);
+  const corner = stripIf(single, /」/, /「[^」]*」/g);
+  const white = stripIf(corner, /』/, /『[^』]*』/g);
+  const guille = stripIf(white, /»/, /«[^»]*»/g);
+  return stripIf(guille, /›/, /‹[^›]*›/g);
+};
 
 const withoutEvalFiles = (text) => text.replace(EVAL_FILE_ALL, ' ').replace(EVAL_PATH_ALL, ' ').replace(EVAL_DIR_ALL, ' ');
 
@@ -53,7 +57,7 @@ const hasQuestion = (text) => /[?？]/.test(text);
 
 const pendingAuthority = (text) => /\b(?:wait(?:ing)?(?:\s+(?:for|until))?|once|after|until|when|without|if|get|give|need|require|ask(?:ing)?|before|only with)\b[\s\S]{0,48}\b(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
   || /\b(?:approv(?:e|es|ed|ing|al)|permissions?)\s+(?:first|(?:is\s+|are\s+)?(?:still\s+)?(?:required|pending))\b/i.test(text)
-  || /\bpending(?:\s+(?:my|your|our|the))?\s+(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
+  || /\bpending(?:\s+\w+){0,3}\s+(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
   || /\black(?:s|ing)? approval\b/i.test(text)
   || /(?:等|待|未经).{0,12}(?:许可|同意)|批准/.test(text);
 
