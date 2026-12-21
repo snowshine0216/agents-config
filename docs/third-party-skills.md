@@ -1,7 +1,6 @@
 # Third-party skills (on disk, not tracked)
 
-Since 2026-12-20, `skills/*` is git-ignored except the first-party skills that `.gitignore` allowlists
-(`codebase-analysis`, `quiz-me`, `daily-activity-summary`). Third-party skills stay installed on disk;
+Since 2026-12-20, `skills/*` is git-ignored. Third-party skills stay installed on disk;
 this file and `.skill-lock.json` record where to reinstall them from. Git history before this date still contains them.
 
 | Skills | Source | Reinstall |

@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { diagnose } from '../../../scripts/trust-loop/doctor.mjs';
+import { POINTER_BLOCK } from '../../../scripts/trust-loop/clients.mjs';
 
 export const VALID_ADAPTER = {
   schema: 'trust-loop/adapter-v1',
@@ -20,8 +21,10 @@ export const put = (base, files) => Object.entries(files).forEach(([rel, content
 });
 
 const writeHome = (home) => put(home, {
-  '.agents/OPERATING-CONTRACT.md': '# Contract\n',
-  ...Object.fromEntries(['.claude/CLAUDE.md', '.codex/AGENTS.md', '.gemini/GEMINI.md'].map((p) => [p, 'Read ~/.agents/OPERATING-CONTRACT.md\n'])),
+  '.agents/AGENTS.md': '# Shared\nPlan before substantive edits.\n',
+  '.claude/CLAUDE.md': '<!-- operating-contract:start -->\n@~/.agents/AGENTS.md\n<!-- operating-contract:end -->\n',
+  '.codex/AGENTS.md': `${POINTER_BLOCK}\n`,
+  '.gemini/GEMINI.md': `${POINTER_BLOCK}\n`,
 });
 
 const writeRecords = (repo) => put(repo, Object.fromEntries(['feature-map.md', 'corrections.md', 'criteria.json'].map((r) => [`verification/${r}`, 'fixture record'])));

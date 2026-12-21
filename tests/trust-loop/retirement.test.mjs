@@ -41,7 +41,7 @@ test('reinstall never resurrects retired skill links and retirement removes only
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const home = join(root, 'home');
   for (const d of ['.agents/skills/bootstrap-trust-loop', '.agents/skills/correction-guard', '.claude/skills', '.codex', '.gemini']) mkdirSync(join(home, d), { recursive: true });
-  writeFileSync(join(home, '.agents/OPERATING-CONTRACT.md'), '# Contract\n');
+  writeFileSync(join(home, '.agents/AGENTS.md'), '# Shared\n');
   const applied = installGlobal({ homeDir: home, backupDir: join(root, 'b1') });
   assert.equal(applied.changes.some((c) => c.startsWith('.claude/skills/')), false);
   symlinkSync('../../.agents/skills/correction-guard', join(home, '.claude/skills/correction-guard'));
@@ -55,4 +55,5 @@ test('reinstall never resurrects retired skill links and retirement removes only
 test('retirement: the pinned bundle ships no skill files, so untracked third-party skills never break a pin', async () => {
   const { BUNDLE_PATHS } = await import('../../scripts/trust-loop/bundle.mjs');
   assert.deepEqual(BUNDLE_PATHS.filter((p) => p.startsWith('skills/')), []);
+  assert.equal(BUNDLE_PATHS.includes('OPERATING-CONTRACT.md'), false);
 });

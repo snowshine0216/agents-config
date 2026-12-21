@@ -6,7 +6,7 @@ import { CLIENTS, inspectClient } from './clients.mjs';
 export const discoveryRequest = ({ clientId, homeDir, challenge }) => {
   const client=CLIENTS.find(c=>c.id===clientId);
   if(!client || !challenge || challenge.length<16) throw Error('known client and fresh challenge of at least 16 characters required');
-  const paths=[client.entry,'.agents/OPERATING-CONTRACT.md'];
+  const paths=[client.entry,'.agents/AGENTS.md'];
   return { clientId, challenge, paths:paths.map(path=>({path,sha256:digest(readFileSync(join(homeDir,path)))})),
     prompt:`Read ${paths.join(' and ')} in this home. Return JSON with clientId ${clientId}, challenge ${challenge}, files [{path,sha256}] calculated from actual bytes, and rules [plan-first,binary-scoring,independent-review,strictest-permission]. Report contradictions. Do not edit files or invoke paid subagents.` };
 };

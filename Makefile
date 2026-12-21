@@ -1,7 +1,7 @@
 # Native check targets for ~/.agents. trust-loop.mjs resolves adapter commands to these targets.
 NODE ?= node
 TL := scripts/trust-loop
-UNIT_TESTS := $(filter-out tests/trust-loop/portability.test.mjs,$(wildcard tests/trust-loop/*.test.mjs)) $(wildcard tests/diagnosis/evals/test/*.test.mjs)
+UNIT_TESTS := $(filter-out tests/trust-loop/portability.test.mjs,$(wildcard tests/trust-loop/*.test.mjs)) $(wildcard tests/repo/*.test.mjs) $(wildcard tests/diagnosis/evals/test/*.test.mjs)
 BASE ?= origin/main
 TASK ?= agents-config
 RUN_ID ?= local-$(shell date +%Y%m%d%H%M%S)
@@ -22,7 +22,7 @@ integration:
 	$(NODE) $(TL)/node-check.mjs integration tests/trust-loop/portability.test.mjs
 
 test:
-	$(NODE) --test tests/trust-loop/*.test.mjs tests/diagnosis/evals/test/*.test.mjs
+	$(NODE) --test tests/trust-loop/*.test.mjs tests/repo/*.test.mjs tests/diagnosis/evals/test/*.test.mjs
 
 # Machine check (skills are untracked, so not in CI): managed skills equal their pins and route only to installed skills.
 parity:

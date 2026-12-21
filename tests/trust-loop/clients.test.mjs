@@ -11,8 +11,8 @@ test('G02: client adapter inspection verifies pointers, plan-first, unrelated se
     mkdirSync(join(home, '.agents'), { recursive: true });
     mkdirSync(join(home, '.claude'), { recursive: true });
     mkdirSync(join(home, '.codex'), { recursive: true });
-    writeFileSync(join(home, '.agents/OPERATING-CONTRACT.md'), '# Contract\nPlan before substantive edits.\n');
-    writeFileSync(join(home, '.claude/CLAUDE.md'), 'Follow ~/.agents/OPERATING-CONTRACT.md\n');
+    writeFileSync(join(home, '.agents/AGENTS.md'), '# Shared\nPlan before substantive edits.\n');
+    writeFileSync(join(home, '.claude/CLAUDE.md'), '<!-- operating-contract:start -->\n@~/.agents/AGENTS.md\n<!-- operating-contract:end -->\n');
     writeFileSync(join(home, '.claude/settings.json'), '{"theme":"dark"}');
     writeFileSync(join(home, '.codex/AGENTS.md'), 'Read docs/agents/model-routing.md\n');
 

@@ -20,9 +20,9 @@ const checkClient = (c, strictAutoRouting) => {
 
 const checkGlobal = (homeDir, which, strictAutoRouting = false, codexHome = null) => {
   const issues = [];
-  const contract = join(homeDir, '.agents/OPERATING-CONTRACT.md');
-  if (!existsSync(contract) && !existsSync(join(homeDir, '.agents/AGENTS.md'))) {
-    issues.push(issue('missing-contract', contract, 'Shared OPERATING-CONTRACT.md is missing', 'Install or restore ~/.agents/OPERATING-CONTRACT.md'));
+  const canonical = join(homeDir, '.agents/AGENTS.md');
+  if (!existsSync(canonical)) {
+    issues.push(issue('missing-contract', canonical, 'Shared AGENTS.md is missing', 'Install or restore ~/.agents/AGENTS.md'));
   }
   const clients = inspectAllClients({ homeDir, codexHome, which });
   const override = join(codexHome ? resolve(codexHome) : join(homeDir, '.codex'), 'AGENTS.override.md');

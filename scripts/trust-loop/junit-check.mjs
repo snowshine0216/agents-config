@@ -5,6 +5,9 @@
 // The report is deleted before the command runs, so an earlier file is never replayed. No shell is used.
 // Setup failures (pytest <error>, file- or suite-level Vitest failures, import and syntax errors) get
 // failure.kind "setup"; other failures are "assertion". Skipped cases stay skipped and never prove a behavior.
+// Playwright (root <testsuites id=...>) writes <failure> only for expect() mismatches and <error> for every other
+// error (timeouts, thrown errors), which in a browser journey usually means the product broke: there <error> is
+// "assertion" unless it is environmental (missing browser, launch or connect failure, refused connection).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -14,6 +17,7 @@ import { toEnvelope } from './node-check.mjs';
 
 const ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 const SETUP_RE = /\b(SyntaxError|ERR_MODULE_NOT_FOUND|Cannot find module|ModuleNotFoundError|ImportError|ENOENT)\b/;
+const PLAYWRIGHT_ENV_RE = /Executable doesn't exist|browserType\.(launch|connect)|net::ERR_CONNECTION_REFUSED/i;
 const TESTCASE = /<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g;
 
 const codePoint = (ref) => String.fromCodePoint(/^#x/i.test(ref) ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10));
@@ -30,17 +34,21 @@ const childOf = (body, tag) => {
 const isSuiteLevel = (tc, all) => tc.name === tc.classname
   || all.some((o) => o.classname === tc.classname && o.name.startsWith(`${tc.name} > `));
 
-const failureOf = (tc, all) => {
+const isPlaywright = (xml) => 'id' in attrsOf(/<testsuites\b([^>]*)>/.exec(xml)?.[1] ?? '');
+
+const failureOf = (tc, all, playwright) => {
   const error = childOf(tc.body, 'error');
   const failure = error ?? childOf(tc.body, 'failure');
   if (!failure) return null;
   const message = failure.attrs.message || failure.text.split('\n')[0] || failure.attrs.type || 'failed';
-  const setup = Boolean(error) || isSuiteLevel(tc, all) || SETUP_RE.test(`${message}\n${failure.text}`);
+  const detail = `${message}\n${failure.text}`;
+  const errorIsSetup = !playwright || PLAYWRIGHT_ENV_RE.test(detail);
+  const setup = (Boolean(error) && errorIsSetup) || isSuiteLevel(tc, all) || SETUP_RE.test(detail);
   return { kind: setup ? 'setup' : 'assertion', message };
 };
 
-const rowOf = (tc, all) => {
-  const failure = failureOf(tc, all);
+const rowOf = (tc, all, playwright) => {
+  const failure = failureOf(tc, all, playwright);
   return { name: tc.name, file: tc.file ?? tc.classname ?? null, ok: !failure, skipped: Boolean(childOf(tc.body, 'skipped')), ...(failure ? { failure } : {}) };
 };
 
@@ -48,7 +56,8 @@ export const parseJUnit = (xml) => {
   if (!/<testsuites?\b/.test(xml)) return [];
   const all = [...xml.matchAll(TESTCASE)].map(([, a, body]) => ({ ...attrsOf(a), body: body ?? '' }))
     .map((tc) => ({ ...tc, name: tc.name ?? '' }));
-  return all.map((tc) => rowOf(tc, all));
+  const playwright = isPlaywright(xml);
+  return all.map((tc) => rowOf(tc, all, playwright));
 };
 
 const readReport = (path) => {

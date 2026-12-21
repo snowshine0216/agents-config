@@ -6,11 +6,11 @@ Source plan: Tutor checkout `tasks/plan-global-verification.md` (20 December 202
 
 | Field | Value |
 |---|---|
-| Revision | `ebd61cbad7464a4852334edda888a0b1f85769c9` (merge of PR #16, 21 December; earlier pins: `37d3b33`, `52e67c9`, `81c5be1`) |
-| Bundle | sha256 `767749dc0f2ec066edf68acccaae5cf7a56eaa88a38f4b16a7663d34477304e0`; ships no skill files |
+| Revision | `b25749e23d85c5b4c3db4f885bca73fb137d12bb` (21 December, after #25-#27; earlier pins: `ebd61cb`, `37d3b33`, `52e67c9`, `81c5be1`; `d30c8c4` failed its rerun, fixed by #26) |
+| Bundle | sha256 `aee957bace4b6542d2ee40082eabd0ff6b3bb9ae7d84019c4430782f29f60ecb`; ships no skill files |
 | Schemas | `trust-loop/adapter-v1`, `plan-v1`, `run-v1`, `verdict-v1`, `check-v1` |
 | CLI | `1.0.0`, digest in `PIN.json` |
-| Clean rerun | 157 passed, 0 skipped, 0 failed from the extracted bundle, no global skills or hooks (Node v24.14.1) |
+| Clean rerun | 193 passed, 0 skipped, 0 failed from the extracted bundle, no global skills or hooks (Node v24.14.1) |
 | Evidence | `~/Work/agent/trust-loop-1a-pin/<revision>/` (`PIN.json`, `test-output.txt`, `fixture-report.json`, bundle) |
 
 This proves the shared mechanism in fixtures only. Real cross-project portability still needs the two repository pilots below.
@@ -32,7 +32,7 @@ This proves the shared mechanism in fixtures only. Real cross-project portabilit
 - Always-loaded instructions: Claude 7,675 bytes (`CLAUDE.md` 2,467 + core 5,208; was 11,099), Codex 5,208 (was 6,800). Budget 6,800 for the core, enforced by `context-budget.test.mjs`.
 - Core `AGENTS.md` holds every non-negotiable; `docs/closure.md` (stage policy, coverage rules, correction ladder, evidence, grading) and `docs/engineering.md` (code, UI, workflow, delegation, knowledge, recurring-regression review) are read on demand when their trigger applies.
 - `entry-links.mjs --apply --classification codex=docs/agents/codex-line-classification.json` linked Codex and switched Claude's import; backups and manifest in `~/Archive/agents-pre-1a-20261220/entry-cutover/`. Originals before the Claude trim: `claude-CLAUDE.before-cutover.md`, `codex-AGENTS.before-cutover.md` in the same archive. `~/.claude/AGENTS.md` removed (archived as `claude-AGENTS.md`).
-- `OPERATING-CONTRACT.md` is a one-way alias to `AGENTS.md` for Gemini/Antigravity, which still point at it.
+- Shared rules live only in `AGENTS.md`. The retired contract alias is gone.
 - `install.mjs` writes the canonical import/pointer and leaves canonical links alone; `doctor.mjs` and `clients.mjs` accept the exact installer pointer block, never a loose phrase. Live doctor: PASS, Claude `import`, Codex `link`.
 
 ## Independent review
@@ -44,7 +44,7 @@ A fresh read-only reviewer (same model family, not the builder's context) review
 - Prompt router: `untrusted-input` requires contract, property and fuzz; no fuzz-for-property fallback; observed failures ("the parser missed a field") route to correction; verify skills are selected only from auto registrations (closes the `benchmark-checklist` / `no-comments` leak).
 - New adapter-driven `plan / run / verify` CLI with exit codes 0/1/2 and the six shared rules.
 - `install.mjs` no longer writes `~/.agents/AGENTS.md`. New `entry-links.mjs` for the link/import cutover.
-- Canonical `AGENTS.md` drafted in this branch (contract merged, pointer removed). `OPERATING-CONTRACT.md` became a one-way alias to `AGENTS.md`.
+- Canonical `AGENTS.md` drafted in this branch (contract merged, pointer removed). The old contract file later became a one-way alias, then was removed.
 
 ## Owner-approved changes on 20 December 2026
 
@@ -52,7 +52,7 @@ The owner approved retiring the three skills and turning the checks on as a bloc
 
 - **Backups:** `~/Archive/agents-pre-1a-20261220/`: `agents-dir.tgz` (all of `~/.agents`, dirty tree included), `client-entries.tgz` (Claude/Codex/Gemini entry files, `~/.claude/skills` links, `~/.codex/config.toml`), `codex-skills.tgz`, `using-agent-skills.SKILL.local.md`, `retired-skills/`. Branch `backup/pre-1a-20261220` in `~/.agents` points at `20bf647`.
 - **Retired:** `bootstrap-trust-loop`, `correction-guard`, `correct`: moved to `retired-skills/`, their three `~/.claude/skills` links removed, router and contract point at `bootstrap.mjs --dry-run` + `doctor.mjs` and debugging + TDD + `correction.proof`. `tests/trust-loop/retirement.test.mjs`.
-- **Third-party skills untracked** in `~/.agents` (`.gitignore` allowlists `codebase-analysis`, `quiz-me`, `daily-activity-summary`); files stay on disk. Provenance: `.skill-lock.json`, `docs/third-party-skills.md`. History still contains them.
+- **Third-party skills untracked** in `~/.agents` (`skills/*` is git-ignored); files stay on disk. Provenance: `.skill-lock.json`, `docs/third-party-skills.md`. History still contains them. The former first-party skills `codebase-analysis`, `quiz-me` and `daily-activity-summary` were removed on 21 December 2026.
 - **Addy parity:** 25 of 26 Addy/vercel skills matched upstream byte for byte; `using-agent-skills/SKILL.md` carried the local routing table, now restored to upstream `57d90c8` (local copy archived).
 - **Blocking gate for `~/.agents`:** `.trust-loop/adapter.json`, `Makefile` (`unit`, `static`, `integration`, `test`, `gate`), `node-check.mjs` + `node-reporter.mjs` (node:test to check-v1), `static-check.mjs`, `.githooks/pre-push` (`core.hooksPath .githooks`), `.github/workflows/trust-loop.yml`. Gate on the integrated tree against `037f6df` (first commit with an adapter): exit 0, PASS (132 unit, 76 static, 4 integration, 3 behaviors, 2 boundary cases). Against the pre-1A base: exit 2, `adapter` UNPROVEN (no base adapter), as designed.
 - **Bootstrap consequence:** until a commit with the adapter is on `origin/main`, the pre-push hook (base `origin/main`) and CI exit 2 for this branch. The first push needs the owner's explicit `--no-verify`, or a merge decision.
@@ -61,14 +61,14 @@ The owner approved retiring the three skills and turning the checks on as a bloc
 
 | Plan item | State | Blocker |
 |---|---|---|
-| Gemini CLI / Antigravity entries | Still a regular `GEMINI.md` reading the contract alias | Gemini CLI not on PATH; Antigravity probe not run. Then link with `entry-links.mjs --clients gemini` and delete the alias plus the legacy-path detection in the tooling |
+| Gemini CLI / Antigravity entries | `~/.gemini/GEMINI.md` now links to `~/.agents/AGENTS.md`; the contract alias is gone | Gemini CLI still not on PATH; Antigravity live probe still UNPROVEN |
 | Tooling-checkout override (`~/.agents/AGENTS.override.md`, machine-local) | Not created | Optional: inside `~/.agents` Codex loads the canonical text as both global and project file |
 | Required status check for `trust-loop` on `main` | Not configured | GitHub branch-protection change (owner) |
-| Two repository pilots | Not run; handoff written | Owner chose direct activation; portability stays UNPROVEN until Tutor and a Python repo bind adapters. Steps, gaps (no Vitest/pytest result translator, no Python `Makefile`) and candidates: [`handoffs/2026-12-21-repository-pilots.md`](handoffs/2026-12-21-repository-pilots.md) |
+| Two repository pilots | Tutor slice 1 passing (report-only, local); Python not started | Tutor `chore/trust-loop-pilot` (local, not pushed) vendors pin `b25749e`; 5 controls give the expected verdicts (good PASS, defect FAIL, removed case UNPROVEN, backend-only change needs only unit + static). Evidence: `~/Work/qa-runs/2026-12-21-tutor-trust-pilot/SUMMARY.md`. Still open: all-workspace unit, mutation (Stryker translator), a browser journey, CI, independent review; then `agent-eval-lab` |
 | Skill catalog trim (large rarely used descriptions) | Planned, awaiting owner decisions | [`plans/2026-12-21-skill-catalog-trim.md`](plans/2026-12-21-skill-catalog-trim.md): per-client hiding from a tracked manifest, budget 13,500 characters, plus a checkout guard |
 
 ## Pending owner decisions
 
 1. ~~Merge PR #16~~: merged 21 December (`ebd61cb`). The pull into `~/.agents` deleted 35 untracked third-party skill folders' files (tracked on the old `main`); restored the same day from `~/Archive/agents-pre-1a-20261220/agents-dir.tgz` and the upstream Addy clone; `make parity` 27/27, catalog identical to before.
-2. **Gemini / Antigravity probe and switch** (row above).
+2. **Gemini / Antigravity probe** (row above). The entry switch landed on 21 December 2026; a live probe is still open.
 3. **Tutor binding** of the gate (its own adapter) is plan "Tutor next", outside 1A.

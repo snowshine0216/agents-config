@@ -114,3 +114,46 @@ test('parseJUnit treats import and syntax errors inside a single test as setup, 
   </testsuite></testsuites>`;
   assert.deepEqual(parseJUnit(xml).map((r) => r.failure.kind), ['setup', 'setup', 'assertion']);
 });
+
+test('parseJUnit maps real Playwright 1.66 output: product errors are assertion, environment errors are setup', () => {
+  const rows = parseJUnit(FIXTURE('playwright.xml'));
+  assert.deepEqual(brief(rows), [
+    ['passes', true, false, null],
+    ['expect mismatch', false, false, 'assertion'],
+    ['locator click timeout', false, false, 'assertion'],
+    ['test timeout exceeded', false, false, 'assertion'],
+    ['thrown error', false, false, 'assertion'],
+    ['skipped case', true, true, null],
+    ['missing executable', false, false, 'setup'],
+    ['missing browser download', false, false, 'setup'],
+  ]);
+  assert.match(rows[2].failure.message, /Timeout 500ms exceeded/);
+  assert.match(rows[3].failure.message, /Test timeout of 500ms exceeded/);
+});
+
+const errorReport = (root, message, type = 'Error') => `${root}<testsuite name="s"><testcase classname="a.spec.ts" name="journey"><error message="${message}" type="${type}"/></testcase></testsuite></testsuites>`;
+const kindOf = (xml) => parseJUnit(xml)[0].failure.kind;
+
+test('parseJUnit treats Playwright launch, connect and refused-connection errors as setup', () => {
+  const root = '<testsuites id="" name="" tests="1">';
+  for (const message of ['browserType.connect: WebSocket error', 'browserType.launch: Failed to launch', 'page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:1/', 'Cannot find module &apos;x&apos;']) {
+    assert.equal(kindOf(errorReport(root, message)), 'setup', message);
+  }
+  for (const message of ['browserContext.newPage: Executable doesn&apos;t exist at /x/ffmpeg-mac', 'spawn failed: executable doesn&apos;t exist at /x', 'page.goto: NET::ERR_CONNECTION_REFUSED']) {
+    assert.equal(kindOf(errorReport(root, message)), 'setup', message);
+  }
+  assert.equal(kindOf(errorReport(root, 'page.goto: net::ERR_NAME_NOT_RESOLVED', 'Error')), 'assertion');
+});
+
+test('an <error> without a Playwright root id stays setup, even with a Playwright-looking message', () => {
+  for (const root of ['<testsuites name="pytest tests">', '<testsuites name="vitest tests" tests="1">', '<testsuites>']) {
+    assert.equal(kindOf(errorReport(root, 'locator.click: Timeout 500ms exceeded.', 'TimeoutError')), 'setup', root);
+  }
+});
+
+test('a <failure> is unchanged in a Playwright report: assertion unless it matches the setup patterns', () => {
+  const root = '<testsuites id="" name="">';
+  const failure = (message) => `${root}<testsuite name="s"><testcase classname="a" name="t"><failure message="${message}"/></testcase></testsuite></testsuites>`;
+  assert.equal(kindOf(failure('expect(locator).toBeVisible() failed')), 'assertion');
+  assert.equal(kindOf(failure('Cannot find module &apos;x&apos;')), 'setup');
+});
