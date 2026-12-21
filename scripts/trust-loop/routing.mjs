@@ -2,6 +2,8 @@
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
 import { classifyEvalRequest, evalStopsBeforeCode, evalWritesAllowed } from './eval-classify.mjs';
+import { evalSkillChoice } from './eval-plan.mjs';
+import { mergeReassessment, reassessEvalPlan } from './plan-reassess.mjs';
 
 export const STAGE_DECISIONS = Object.freeze(['required', 'optional', 'excluded', 'pending-authority']);
 export const MANUAL_ONLY_SKILLS = KNOWN_NON_AUTO;
@@ -62,7 +64,7 @@ const deriveSkills = (intent, risks, repo) => {
   if (intent === 'bootstrap') return skills;
   if (intent === 'clarification') return skills;
   if (intent === 'docs') return uniq([...skills, 'documentation-and-adrs']);
-  if (intent === 'eval') return uniq([...skills, 'eval']);
+  if (intent === 'eval') return evalSkillChoice(repo).select ? uniq([...skills, 'eval']) : skills;
   if (intent === 'plan-only') {
     skills.push('spec-driven-development', 'planning-and-task-breakdown');
     if (risks.includes('ui')) skills.push('frontend-design');
@@ -119,14 +121,18 @@ const toExpectedStages = (stages) => Object.fromEntries(
 export const BOOTSTRAP_COMMANDS = Object.freeze(['node ~/.agents/scripts/trust-loop/bootstrap.mjs --repo . --dry-run', 'node ~/.agents/scripts/trust-loop/doctor.mjs --repo .']);
 const SETUP_REQUEST = /\b(?:set ?up|bootstrap|scaffold|initiali[sz]e|create|add)\b[^.]*\b(?:verification|records?|trust[- ]loop|feature map|ledger|criteria)\b/i;
 
-export const deriveWorkflowPlan = ({ prompt = '', intent = null, changedPaths = [], risks = [], repoCapabilities = {} } = {}) => {
+export const deriveWorkflowPlan = ({ prompt = '', intent = null, evalMode: requestedEvalMode = null, changedPaths = [], risks = [], repoCapabilities = {} } = {}) => {
   const paths = uniq(changedPaths);
   const resolvedIntent = detectIntent(prompt, paths, intent, repoCapabilities);
-  const evalMode = resolvedIntent === 'eval' ? classifyEvalRequest(prompt)?.mode ?? 'run' : null;
+  const evalMode = resolvedIntent === 'eval' ? requestedEvalMode ?? classifyEvalRequest(prompt)?.mode ?? 'run' : null;
   const detectedRisks = detectRisks(prompt, paths, risks);
   const requiredCheckClasses = deriveCheckClasses(resolvedIntent, detectedRisks, repoCapabilities, evalMode);
   const autoSkills = deriveSkills(resolvedIntent, detectedRisks, repoCapabilities);
-  const skillRejections = selectAutoSkills(repoCapabilities.verifySkills ?? [], repoCapabilities.skillCatalog ?? null).rejected;
+  const evalChoice = resolvedIntent === 'eval' ? evalSkillChoice(repoCapabilities) : { rejection: null };
+  const skillRejections = [
+    ...selectAutoSkills(repoCapabilities.verifySkills ?? [], repoCapabilities.skillCatalog ?? null).rejected,
+    ...(evalChoice.rejection ? [evalChoice.rejection] : []),
+  ];
   const stages = buildStages(resolvedIntent, requiredCheckClasses, evalMode);
   return {
     intent: resolvedIntent,
@@ -147,9 +153,16 @@ export const deriveWorkflowPlan = ({ prompt = '', intent = null, changedPaths = 
   };
 };
 
-const DECISION_RANK = { required: 4, 'pending-authority': 3, optional: 2, excluded: 1 };
+const mergePlan = (initialPlan, next, opts) => mergeReassessment(initialPlan, next, {
+  ...opts,
+  manualOnly: MANUAL_ONLY_SKILLS,
+  toExpectedStages,
+});
 
 export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], corrections = [], repoCapabilities = {}, approveImplementation = false } = {}) => {
+  if (initialPlan.intent === 'eval') {
+    return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation }, deriveWorkflowPlan, mergePlan);
+  }
   const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;
   const deltaIntent = stayStopped
     ? initialPlan.intent
@@ -165,27 +178,7 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
     risks: [...initialPlan.risks, ...addedRisks],
     repoCapabilities,
   });
-  const stages = Object.fromEntries(STAGES.map((s) => {
-    const a = initialPlan.stages[s];
-    const b = next.stages[s];
-    const decision = DECISION_RANK[b.decision] > DECISION_RANK[a.decision] ? b.decision : a.decision;
-    const checks = uniq([...(a.checks ?? []), ...(b.checks ?? [])]);
-    const reason = decision === b.decision && b.decision !== a.decision ? b.reason : a.reason;
-    return [s, { decision, checks, reason }];
-  }));
-  return {
-    ...initialPlan,
-    intent: deltaIntent,
-    correctionProof: initialPlan.correctionProof === true || next.correctionProof,
-    stopBeforeCode: stayStopped || next.stopBeforeCode,
-    risks: uniq([...initialPlan.risks, ...next.risks]),
-    autoSkills: uniq([...initialPlan.autoSkills, ...next.autoSkills]).filter((s) => !MANUAL_ONLY_SKILLS.includes(s)),
-    skillRejections: [...(initialPlan.skillRejections ?? []), ...next.skillRejections]
-      .filter((r, i, all) => all.findIndex((o) => o.name === r.name) === i),
-    requiredCheckClasses: uniq([...initialPlan.requiredCheckClasses, ...next.requiredCheckClasses]),
-    stages,
-    expectedStages: toExpectedStages(stages),
-  };
+  return mergePlan(initialPlan, next, { intent: deltaIntent, stayStopped });
 };
 
 export const validatePlanPolicy = (plan) => {
