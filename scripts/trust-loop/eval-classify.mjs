@@ -14,7 +14,8 @@ const unquoted = (text) => text
   .replace(/"[^"]*"/g, ' ')
   .replace(/(^|[^A-Za-z])'(?:[^']|'(?=[A-Za-z]))*'(?![A-Za-z])/g, '$1 ')
   .replace(/“[^”]*”/g, ' ')
-  .replace(/‘(?:[^’]|’(?=[A-Za-z]))*’/g, ' ');
+  .replace(/‘(?:[^’]|’(?=[A-Za-z]))*’/g, ' ')
+  .replace(/「[^」]*」/g, ' ');
 
 const withoutEvalFiles = (text) => text.replace(EVAL_FILE_ALL, ' ').replace(EVAL_PATH_ALL, ' ').replace(EVAL_DIR_ALL, ' ');
 
@@ -40,17 +41,19 @@ const asksHow = (text) => /\b(?:explain|how|what|why|when|where|should|could|wou
   || /如何|怎么|怎样|是否/.test(text);
 
 const negatedImplement = (text) => /\b(?:cannot|can't|can’t|can not|did not|do not|don't|don’t|never|not|avoid|without)\b[\s\S]{0,24}\bimplement(?:ing)?\b/i.test(text)
-  || /(?:不要|不|勿)(?:实现|编写)|(?:不要|不|勿)写(?:一个)?评测/.test(text);
+  || /(?:不要|不|勿|禁止)(?:实现|编写)|(?:不要|不|勿|禁止)写(?:一个)?评测/.test(text);
 
 const statusImplement = (text) => /\b(?:i(?:'m| am)|we(?:'re| are)|will|would|shall|going to|decided to|implemented)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
   || /\b(?:team|they|he|she)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
   || /\bimplement(?:ing|ed)?\b[\s\S]{0,32}\byesterday\b/i.test(text);
 
-export const readOnlyRestriction = (text) => /\b(?:run[- ]only|only run(?: it| the eval)?|no edits?|no writes?|read[- ]only|(?:do not|don't|don’t|never) (?:edit|write|modify))\b/i.test(text);
+const spaced = (text) => String(text ?? '').replace(/\s+/g, ' ');
 
-export const zeroWriteRestriction = (text) => /\b(?:no writes?|never writes?|(?:do not|don't|don’t|never) (?:write|modify))\b/i.test(text);
+export const readOnlyRestriction = (text) => /\b(?:run[- ]only|only run(?: it| the eval)?|no edits?|no writes?|read[- ]only|(?:do not|don't|don’t|never)\s+(?:edit|write|modify|change))\b/i.test(spaced(text));
 
-const visibleDirective = (text) => unquoted(String(text ?? '')).replace(/\s+/g, ' ').trim();
+export const zeroWriteRestriction = (text) => /\b(?:no writes?|never writes?|(?:do not|don't|don’t|never)\s+(?:write|modify|change))\b/i.test(spaced(text));
+
+const visibleDirective = (text) => visibleText(String(text ?? ''));
 
 export const affirmativeRun = (text) => {
   const visible = visibleDirective(text);
