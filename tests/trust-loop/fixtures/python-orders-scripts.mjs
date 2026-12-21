@@ -41,28 +41,51 @@ def drop_guard(path: pathlib.Path, marker: str):
     ast.parse(src)
     return src
 
+HARNESS = """import json, sys, unittest
+res = unittest.TestResult()
+unittest.defaultTestLoader.loadTestsFromName(sys.argv[1]).run(res)
+print(json.dumps({'run': res.testsRun, 'skipped': len(res.skipped), 'failed': [t.id() for t, _ in res.failures], 'errors': [t.id() for t, _ in res.errors]}))
+"""
+
+def run_suite(cwd, module):
+    proc = subprocess.run([sys.executable, '-c', HARNESS, module], cwd=cwd, capture_output=True, text=True)
+    try:
+        return json.loads(proc.stdout)
+    except ValueError:
+        return {'run': 0, 'skipped': 0, 'failed': [], 'errors': ['harness']}
+
+def is_clean(res, test_id):
+    return res['run'] > 0 and not res['skipped'] and not res['failed'] and not res['errors']
+
+def is_kill(res, test_id):
+    return res['run'] > 0 and not res['errors'] and test_id in res['failed']
+
 def run_mutant(rel: str, marker: str, test_id: str, behavior: str, variant: str, assertion: str):
+    survived = {'behavior': behavior, 'variant': variant, 'killed': False, 'killedBy': []}
+    module = '.'.join(test_id.split('.')[:2])
     with tempfile.TemporaryDirectory() as tmp:
         copy = pathlib.Path(tmp) / 'repo'
         shutil.copytree('.', copy, ignore=shutil.ignore_patterns('.git', '__pycache__'))
+        if not is_clean(run_suite(copy, module), test_id):
+            return survived
         target = copy / rel
         mutated = drop_guard(target, marker)
         if mutated is None:
-            return {'behavior': behavior, 'variant': variant, 'killed': False, 'killedBy': []}
+            return survived
         target.write_text(mutated, 'utf-8')
-        proc = subprocess.run([sys.executable, '-m', 'unittest', test_id], cwd=copy, capture_output=True, text=True)
-        out = proc.stdout + proc.stderr
-        is_setup_err = any(e in out for e in ('SyntaxError', 'ImportError', 'IndentationError', 'ModuleNotFoundError'))
-        killed = proc.returncode != 0 and not is_setup_err and 'AssertionError' in out
-        return {'behavior': behavior, 'variant': variant, 'killed': killed, 'killedBy': [assertion] if killed else []}
+        killed = is_kill(run_suite(copy, module), test_id)
+        return {**survived, 'killed': killed, 'killedBy': [assertion] if killed else []}
 
-FAULTS = [
-    run_mutant('${layout.submitPath}', '# guard:dedup', 'tests.test_submit.SubmitTests.test_dedup_on_lost_ack', 'submit.dedup-retry', 'drop-dedup-guard', 'orders.submit.dedup-on-lost-ack'),
-    run_mutant('${layout.decodePath}', '# guard:max-key', 'tests.test_submit.DecodeTests.test_rejects_overlong_key', 'decode.max-key-guard', 'drop-max-key-guard', 'orders.decode.rejects-overlong-key'),
-]
+def all_faults():
+    return [
+        run_mutant('${layout.submitPath}', '# guard:dedup', 'tests.test_submit.SubmitTests.test_dedup_on_lost_ack', 'submit.dedup-retry', 'drop-dedup-guard', 'orders.submit.dedup-on-lost-ack'),
+        run_mutant('${layout.decodePath}', '# guard:max-key', 'tests.test_submit.DecodeTests.test_rejects_overlong_key', 'decode.max-key-guard', 'drop-max-key-guard', 'orders.decode.rejects-overlong-key'),
+    ]
+
 if __name__ == '__main__':
-    print(json.dumps(FAULTS))
-    sys.exit(0 if all(f['killed'] for f in FAULTS) else 1)
+    faults = all_faults()
+    print(json.dumps(faults))
+    sys.exit(0 if all(f['killed'] for f in faults) else 1)
 `;
 
 export const renderMakefile = (layout) => [
