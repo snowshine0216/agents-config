@@ -1,12 +1,14 @@
 // Prove the shared eval route names and can execute the native disposable suite command.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { deriveWorkflowPlan } from '../../scripts/trust-loop/routing.mjs';
 
+const SUITE = join(dirname(fileURLToPath(import.meta.url)), '../../scripts/eval/suite.mjs');
 const env = () => Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'NODE_TEST_CONTEXT'));
 
 const validJoin = `export function joinCustomers(customers, orders) {
@@ -35,11 +37,16 @@ test('the eval route command runs unchanged against the disposable project', () 
   mkdirSync(join(dir, 'src'));
   writeFileSync(join(dir, 'src/join.mjs'), validJoin);
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
-  const wrote = spawnSync('sh', ['-c', implement], { cwd: dir, encoding: 'utf8', env: env() });
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'eval-route-home-')));
+  mkdirSync(join(home, '.agents/scripts/eval'), { recursive: true });
+  copyFileSync(SUITE, join(home, '.agents/scripts/eval/suite.mjs'));
+  const isolated = { ...env(), HOME: home };
+  const wrote = spawnSync('sh', ['-c', implement], { cwd: dir, encoding: 'utf8', env: isolated });
   assert.equal(wrote.status, 0, wrote.stderr);
-  const ran = spawnSync('sh', ['-c', run], { cwd: dir, encoding: 'utf8', env: env() });
+  const ran = spawnSync('sh', ['-c', run], { cwd: dir, encoding: 'utf8', env: isolated });
   const parsed = ran.stdout.trim() ? JSON.parse(ran.stdout) : null;
   assert.equal(ran.status, 0, ran.stderr);
   assert.equal(parsed?.ok, true);
   rmSync(dir, { recursive: true, force: true });
+  rmSync(home, { recursive: true, force: true });
 });

@@ -150,3 +150,28 @@ test('prefixed evaluate filenames stay off eval while quoted eval names keep the
   assert.equal(quotedName.writesAllowed, false);
   assert.equal(route('eval eval-report.md').intent, 'eval');
 });
+
+test('cannot, Chinese write refusals, and implement filenames stay read-only', () => {
+  for (const prompt of [
+    'I cannot implement an eval',
+    '不要编写评测',
+    'Run the eval for implement-eval.md',
+  ]) {
+    const plan = route(prompt);
+    assert.notEqual(plan.writesAllowed, true, prompt);
+    assert.notEqual(plan.evalMode, 'implement', prompt);
+  }
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+});
+
+test('only-run and do-not-edit corrections drop implement writes', () => {
+  const impl = route('Implement an eval for SQL');
+  for (const correction of ['Only run it', 'Do not edit anything']) {
+    const next = reassessPlan(impl, { corrections: [correction] });
+    assert.equal(next.intent, 'eval', correction);
+    assert.notEqual(next.evalMode, 'implement', correction);
+    assert.equal(next.writesAllowed, false, correction);
+    assert.equal(next.stopBeforeCode, true, correction);
+    assert.equal(next.commands.some((command) => command.includes('--mode implement')), false, correction);
+  }
+});

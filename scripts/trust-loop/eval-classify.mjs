@@ -37,17 +37,20 @@ const asksHow = (text) => /\b(?:explain|how|what|why|when|where|should|could|wou
   || /[?？]\s*$/.test(text)
   || /如何|怎么|怎样|是否/.test(text);
 
-const negatedImplement = (text) => /\b(?:did not|do not|don't|don’t|never|not)\b[\s\S]{0,24}\bimplement(?:ing)?\b/i.test(text);
+const negatedImplement = (text) => /\b(?:cannot|can't|can’t|can not|did not|do not|don't|don’t|never|not)\b[\s\S]{0,24}\bimplement(?:ing)?\b/i.test(text)
+  || /(?:不要|不|勿)(?:实现|编写)|(?:不要|不|勿)写(?:一个)?评测/.test(text);
 
-const wantsImplement = (text) => !asksHow(text) && !negatedImplement(text) && (
+const readOnlyRestriction = (text) => /\b(?:run[- ]only|only run(?: it)?|no edits?|(?:do not|don't|don’t) edit)\b/i.test(text);
+
+const wantsImplement = (text) => !asksHow(text) && !negatedImplement(text) && !readOnlyRestriction(text) && (
   /\bimplement\b[\s\S]{0,48}\bevals?\b/i.test(text)
   || /(?:实现|编写)(?:一个)?评测|写一个评测/.test(text)
 );
 
-const modeOf = (text) => {
-  if (/\bplan(?:ning)?\b/i.test(text) || /计划|规划/.test(text)) return 'plan';
-  if (wantsImplement(text)) return 'implement';
-  const bare = text.replace(/\$/g, '').replace(/[?!.,。！？]/g, '').trim().toLowerCase();
+const modeOf = (visible, sanitized = visible) => {
+  if (/\bplan(?:ning)?\b/i.test(sanitized) || /计划|规划/.test(sanitized)) return 'plan';
+  if (wantsImplement(sanitized)) return 'implement';
+  const bare = visible.replace(/\$/g, '').replace(/[?!.,。！？]/g, '').trim().toLowerCase();
   if (['eval', 'evals', 'evaluate', '评测', '评测一下'].includes(bare)) return 'clarify';
   return 'run';
 };
@@ -57,9 +60,9 @@ export const classifyEvalRequest = (prompt) => {
   const visible = unquoted(text).trim();
   if (!text || !visible || jsEval(visible)) return null;
   const remainder = visibleText(text);
-  if (isExplicitEval(visible)) return { mode: modeOf(visible) };
+  if (isExplicitEval(visible)) return { mode: modeOf(visible, remainder || visible) };
   if (!remainder || isNegative(remainder) || !hasTrigger(remainder)) return null;
-  return { mode: modeOf(visible) };
+  return { mode: modeOf(visible, remainder) };
 };
 
 export const evalWritesAllowed = (mode) => mode === 'implement';
