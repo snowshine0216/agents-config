@@ -33,9 +33,9 @@ test('score: (Killed+Timeout) over those plus Survived and NoCoverage; other sta
 
 test('summarize: real Stryker 10.1.1 report counts, overall and per-file score rounded to 2 decimals', () => {
   const s = summarize(report);
-  assert.deepEqual(s.counts, { Killed: 7, NoCoverage: 6, Survived: 6 });
-  assert.equal(s.score, 36.84);
-  assert.deepEqual(s.files, { 'src/calc.js': 36.84 });
+  assert.deepEqual(s.counts, { Killed: 9, NoCoverage: 6, Survived: 8 });
+  assert.equal(s.score, 39.13);
+  assert.deepEqual(s.files, { 'src/calc.js': 39.13 });
 });
 
 test('summarize: per-file scores differ from the overall score', () => {
@@ -70,7 +70,7 @@ test('faults: only killed mutants, only declared assertions, only safeguard beha
   assert.deepEqual(faults[0], { behavior: 'calc.add', variant: 'src/calc.js:1:30 ArithmeticOperator#1', killed: true, killedBy: ['add > sums two numbers'] });
   assert.ok(faults.every((f) => f.killed === true && f.killedBy.length > 0));
   assert.ok(!faults.some((f) => ["calc.clamp", "calc.untested", "calc.add-plain"].includes(f.behavior)));
-  assert.ok(!faults.some((f) => /#(8|9|10|11|12)$/.test(f.variant)), 'survivors are never fault variants');
+  assert.ok(!faults.some((f) => /#(7|8|9|10|11|12|21|22)$/.test(f.variant)), 'survivors are never fault variants');
 });
 
 test('faults: a mutant killed by an undeclared test is not a variant, and killedBy lists only declared names', () => {
@@ -80,11 +80,44 @@ test('faults: a mutant killed by an undeclared test is not a variant, and killed
   assert.deepEqual(faultsFor(rep, ad).map((f) => [f.variant, f.killedBy]), [['src/x.js:1:1 M#1', ['declared']], ['src/x.js:1:1 M#2', ['declared']]]);
 });
 
+// A Killed mutant whose statusReason is a runtime crash only proves the test ran the code, not that it checks it.
+const crashFaults = (reasons) => {
+  const mutants = reasons.map((statusReason, i) => mutant(i, 'Killed', { killedBy: ['a'], ...(statusReason === undefined ? {} : { statusReason }) }));
+  const rep = mk({ 'src/x.js': { mutants } }, { testFiles: { 't.js': { tests: [{ id: 'a', name: 'declared' }] } } });
+  const ad = { capabilities: [{ id: 'c', paths: ['src/x.js'], behaviors: [{ id: 'c.b', assertions: ['declared'], safeguard: true }] }] };
+  return faultsFor(rep, ad).map((f) => Number(f.variant.split('#')[1]));
+};
+
+test('faults: a mutant killed by a runtime crash is not a variant; an assertion failure is kept', () => {
+  assert.deepEqual(crashFaults(["Cannot read properties of undefined (reading 'replace')", 'expected 1 to be 2 // Object.is equality']), [1]);
+});
+
+test('faults: a missing, empty or null statusReason is not a crash, so the mutant is kept', () => {
+  assert.deepEqual(crashFaults([undefined, '', null]), [0, 1, 2]);
+});
+
+test('faults: each crash pattern excludes on its own; lookalikes in assertion messages are kept', () => {
+  const crashes = ['TypeError: x', 'ReferenceError: y', 'RangeError: Invalid array length', 'Cannot read properties of null', 'foo is not a function', 'x is not iterable', 'zed is not defined'];
+  crashes.forEach((reason) => assert.deepEqual(crashFaults([reason]), [], reason));
+  const asserts = ["expected 'TypeErrors' to be 1", 'expected undefined to be 7', 'expected 2 to be 3'];
+  assert.deepEqual(crashFaults(asserts), [0, 1, 2]);
+});
+
 test('faults: only report files that match the capability paths', () => {
   const m = { mutants: [mutant(1, 'Killed', { killedBy: ['a'] })] };
   const rep = mk({ 'src/in.js': m, 'src/out.js': { mutants: [mutant(2, 'Killed', { killedBy: ['a'] })] } }, { testFiles: { 't.js': { tests: [{ id: 'a', name: 'declared' }] } } });
   const ad = { capabilities: [{ id: 'c', paths: ['src/in.js'], behaviors: [{ id: 'c.b', assertions: ['declared'], safeguard: true }] }] };
   assert.deepEqual(faultsFor(rep, ad).map((f) => f.variant), ['src/in.js:1:1 M#1']);
+});
+
+test('faults: the hollow fixture test (calls the code, asserts nothing) is killed only by crashes, so it yields no fault', () => {
+  const hollow = { capabilities: [{ id: 'c', paths: ['src/calc.js'], behaviors: [{ id: 'c.label', assertions: ['label > calls the code but never checks the result'], safeguard: true }] }] };
+  const names = Object.fromEntries(Object.values(report.testFiles).flatMap((f) => f.tests).map((t) => [t.id, t.name]));
+  const killed = Object.values(report.files).flatMap((f) => f.mutants).filter((m) => m.status === 'Killed' && (m.killedBy ?? []).some((id) => names[id] === hollow.capabilities[0].behaviors[0].assertions[0]));
+  assert.equal(killed.length, 2);
+  assert.ok(killed.every((m) => /Cannot read properties/.test(m.statusReason)));
+  assert.deepEqual(faultsFor(report, hollow), []);
+  assert.ok(!faultsFor(report, adapter).some((f) => f.behavior === 'calc.label'));
 });
 
 test('faults: a safeguard with no killing assertion emits nothing; the fixture adapter is valid', () => {
@@ -117,11 +150,11 @@ test('CLI: writes deep-mutation.json with mutation summary, one row and no fault
   assert.deepEqual([env.task, env.runId, env.commit, env.stage, env.id, env.type], ['t', 'r1', 'abc', 'deep', 'mutation', 'mutation']);
   assert.equal(env.assertions.length, 1);
   assert.equal(env.status, 'FAIL');
-  assert.equal(env.assertions[0].failure.message, 'mutation score 36.84% is below break 80');
-  assert.equal(env.mutation.score, 36.84);
+  assert.equal(env.assertions[0].failure.message, 'mutation score 39.13% is below break 80');
+  assert.equal(env.mutation.score, 39.13);
   assert.equal(env.mutation.break, 80);
-  assert.deepEqual(env.mutation.counts, { Killed: 7, NoCoverage: 6, Survived: 6 });
-  assert.deepEqual(env.mutation.files, { 'src/calc.js': 36.84 });
+  assert.deepEqual(env.mutation.counts, { Killed: 9, NoCoverage: 6, Survived: 8 });
+  assert.deepEqual(env.mutation.files, { 'src/calc.js': 39.13 });
   assert.equal('faults' in env, false);
   assert.equal(res.status, 1);
 });
