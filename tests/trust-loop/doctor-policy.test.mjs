@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { VALID_ADAPTER, doctorOf, makeNew1BFixture, put, withFixture } from './fixtures/doctor-fixtures.mjs';
+
+const withAdapter = (body) => withFixture(makeNew1BFixture, (f) => {
+  put(f.repo, { '.trust-loop/adapter.json': VALID_ADAPTER });
+  return body(f);
+});
+const RUN = 'node scripts/trust-loop/trust-loop.mjs verify --repo .';
+
+test('1B: doctor reports an invalid adapter as invalid-policy', () => withFixture(makeNew1BFixture, (f) => {
+  put(f.repo, { '.trust-loop/adapter.json': '{"schema":"wrong"}\n' });
+  assert.ok(doctorOf(f).issues.some((i) => i.code === 'invalid-policy' && i.resource.endsWith('.trust-loop/adapter.json')));
+}));
+
+test('1B: a comment-only reference is detected but not statically wired, and never enforced', () => withAdapter((f) => {
+  put(f.repo, { Makefile: `# ${RUN}\ntest:\n\techo ok\n` });
+  const res = doctorOf(f);
+  assert.ok(res.issues.some((i) => i.code === 'unwired-policy'));
+  assert.deepEqual([res.policyWiring.detected, res.policyWiring.staticallyWired, res.policyWiring.enforced, res.policyWiring.runtimeExecution], [true, false, false, 'UNPROVEN']);
+}));
+
+test('1B: a Makefile gate wires the adapter statically without claiming enforcement', () => withAdapter((f) => {
+  put(f.repo, { Makefile: `gate:\n\t${RUN}\n` });
+  const res = doctorOf(f);
+  assert.equal(res.ok, true, JSON.stringify(res.issues));
+  assert.deepEqual([res.policyWiring.staticallyWired, res.policyWiring.enforced, res.policyWiring.runtimeExecution], [true, false, 'UNPROVEN']);
+  assert.ok(res.policyWiring.callers.includes('Makefile'));
+}));
+
+test('1B: a CI workflow wires the adapter', () => withAdapter((f) => {
+  put(f.repo, { '.github/workflows/verify.yml': 'steps:\n  - run: node trust-loop.mjs run --adapter .trust-loop/adapter.json\n' });
+  const res = doctorOf(f);
+  assert.equal(res.ok, true, JSON.stringify(res.issues));
+  assert.ok(res.policyWiring.callers.includes('.github/workflows/verify.yml'));
+}));
+
+test('1B: a package.json verify script wires the adapter', () => withAdapter((f) => {
+  put(f.repo, { 'package.json': { scripts: { test: 'echo ok', 'check:fast': 'echo ok', verify: 'node scripts/trust-loop/trust-loop.mjs verify', gate: 'node grade.mjs' } } });
+  const res = doctorOf(f);
+  assert.equal(res.ok, true, JSON.stringify(res.issues));
+  assert.ok(res.policyWiring.callers.includes('package.json'));
+}));
+
+test('1B: a wired legacy gate does not make an unused adapter statically wired', () => withAdapter((f) => {
+  put(f.repo, {
+    'scripts/gate-policy.mjs': 'export const checkPolicy = () => true;\n',
+    'scripts/gate.mjs': "import { checkPolicy } from './gate-policy.mjs';\ncheckPolicy();\n",
+  });
+  const res = doctorOf(f);
+  assert.equal(res.policyWiring.source, '.trust-loop/adapter.json');
+  assert.equal(res.policyWiring.staticallyWired, false);
+  assert.deepEqual(res.policyWiring.callers, []);
+  assert.ok(res.issues.some((i) => i.code === 'unwired-policy' && i.resource.endsWith('.trust-loop/adapter.json')));
+  assert.deepEqual(res.policyWiring.callersBySource.gate, ['scripts/gate.mjs']);
+}));
+
+test('1B: a legacy gate with no adapter is still wired through its own callers', () => withFixture(makeNew1BFixture, (f) => {
+  put(f.repo, {
+    'scripts/gate-policy.mjs': 'export const checkPolicy = () => true;\n',
+    'scripts/gate.mjs': "import { checkPolicy } from './gate-policy.mjs';\ncheckPolicy();\n",
+  });
+  const res = doctorOf(f);
+  assert.equal(res.policyWiring.source, 'scripts/gate-policy.mjs');
+  assert.deepEqual(res.policyWiring.callers, ['scripts/gate.mjs']);
+}));

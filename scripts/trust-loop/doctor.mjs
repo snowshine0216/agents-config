@@ -44,7 +44,7 @@ export const diagnose = ({ homeDir, codexHome = null, repoDir = null, which, str
     ...policy.issues,
   ] : [];
   const issues = [...g.issues, ...repoIssues];
-  return { ok: issues.length === 0, issues, clients: g.clients, policyWiring: { detected: policy.detected, enforced: policy.enforced, staticallyWired: policy.staticallyWired ?? false, callers: policy.callers, source: policy.source, runtimeExecution: policy.runtimeExecution } };
+  return { ok: issues.length === 0, issues, clients: g.clients, policyWiring: { detected: policy.detected, enforced: policy.enforced, staticallyWired: policy.staticallyWired ?? false, callers: policy.callers, callersBySource: policy.callersBySource, source: policy.source, runtimeExecution: policy.runtimeExecution } };
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
