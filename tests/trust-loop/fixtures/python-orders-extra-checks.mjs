@@ -101,10 +101,16 @@ def inject_fault(cls, rows):
     if FAULT == 'drop-dedup' and cls == 'integration': return cls, [r for r in rows if r['name'] != 'orders.submit.dedup-on-lost-ack']
     return cls, rows
 
+def zero_count(cls, extra):
+    if FAULT == 'property-zero-count' and cls == 'property': return {**extra, 'cases': 0}
+    if FAULT == 'fuzz-zero-count' and cls == 'fuzz': return {**extra, 'corpus': 0}
+    return extra
+
 def emit(cls, default_stage, rows, **extra):
     stage = STAGE_OVERRIDE or default_stage
     file_cls, ok = cls, bool(rows) and all(r['ok'] for r in rows)
     cls, rows = inject_fault(cls, rows)
+    extra = zero_count(cls, extra)
     if FAULT == 'fuzz-missing' and cls == 'fuzz': return 0
     env = {'schema': 'trust-loop/check-v1', 'task': CTX['task'], 'runId': CTX['runId'], 'commit': CTX['commit'], 'stage': stage, 'id': cls, 'type': cls, 'status': 'PASS' if ok else 'FAIL', 'assertions': rows, **extra}
     if OUT_DIR: pathlib.Path(OUT_DIR, f'{stage}-{file_cls}.json').write_text(json.dumps(env), 'utf-8')
@@ -129,15 +135,20 @@ def do_integration():
         run_case('orders.submit.distinct-keys-persist', 'tests.test_submit.SubmitTests.test_distinct_keys_persist'),
     ])
 
+def need_count(row, counter):
+    # A generator that executed zero cases proves nothing: fail the row at the producer.
+    if COUNTS.get(counter, 0) > 0: return row
+    return {**row, 'ok': False, 'failure': {'kind': 'assertion', 'message': f'{counter} executed zero generated cases'}}
+
 def do_property():
-    return emit('property', 'deep', [
-        run_case('orders.decode.property', 'tests.test_properties.PropertyTests.test_decode_property'),
-        run_case('orders.submit.property', 'tests.test_properties.PropertyTests.test_submit_property'),
-    ], seed=SEED, cases=COUNTS.get('property', 0))
+    rows = [need_count(run_case('orders.decode.property', 'tests.test_properties.PropertyTests.test_decode_property'), 'property'),
+            need_count(run_case('orders.submit.property', 'tests.test_properties.PropertyTests.test_submit_property'), 'submit_property')]
+    return emit('property', 'deep', rows, seed=SEED, cases=COUNTS.get('property', 0) + COUNTS.get('submit_property', 0))
 
 def do_fuzz():
     from tests.test_fuzz import corpus_digest
-    return emit('fuzz', 'deep', [run_case('orders.decode.fuzz', 'tests.test_fuzz.FuzzTests.test_decode_fuzz')], seed=SEED + 7, corpus=COUNTS.get('fuzz', 0), corpusDigest=corpus_digest())
+    row = need_count(run_case('orders.decode.fuzz', 'tests.test_fuzz.FuzzTests.test_decode_fuzz'), 'fuzz')
+    return emit('fuzz', 'deep', [row], seed=SEED + 7, corpus=COUNTS.get('fuzz', 0), corpusDigest=corpus_digest())
 
 def do_model():
     from tests.test_model import run_bounded

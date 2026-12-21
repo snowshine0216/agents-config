@@ -79,7 +79,9 @@ class PropertyTests(unittest.TestCase):
             store, prov = OrderStore(os.path.join(tmp, 'prop.db')), StubProvider(rng)
             try:
                 keys = [f'k-{i}' for i in range(15)]
-                for _ in range(60): submit_order({'key': rng.choice(keys), 'item': 'toy', 'qty': 1}, store, prov)
+                for n in range(60):
+                    submit_order({'key': rng.choice(keys), 'item': 'toy', 'qty': 1}, store, prov)
+                    COUNTS['submit_property'] = n + 1
                 self.assertEqual(len(store.all_keys()), len(prov.accepted))
                 self.assertEqual(set(store.all_keys()), prov.accepted)
             finally: store.close()
