@@ -249,7 +249,7 @@
     {
       "id": "state-on-disk",
       "home": "docs/engineering.md",
-      "marker": "HANDOFF.md"
+      "marker": "docs/handoffs/"
     },
     {
       "id": "knowledge-capture",
