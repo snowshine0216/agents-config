@@ -89,3 +89,29 @@ test('mixed German and English quoted eval text stays off the eval route', () =>
   assert.equal(plan.commands?.some((command) => command.includes('suite.mjs')) ?? false, false);
   assert.equal(route('eval worksheet generation').intent, 'eval');
 });
+
+test('if-approved authority does not grant implement writes or promote run', () => {
+  assertPlanCommand(route('Implement an eval if approved'), 'Implement an eval if approved');
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval if approved'] }), 'Run eval if approved');
+  assertPlanCommand(route('Run eval if approved'), 'intake if approved');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
+});
+
+test('questioned only-if implement and $eval run stay on plan', () => {
+  assertPlanCommand(route('Implement an eval only if I approve?'), 'Implement an eval only if I approve?');
+  assertPlanCommand(route('Run $eval only if I approve'), 'Run $eval only if I approve');
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run $eval only if I approve'] }), 'plan then $eval only if');
+  assert.equal(route('How do I implement an eval?').evalMode, 'run');
+  assert.equal(route('$eval worksheet generation').evalMode, 'run');
+});
+
+test('standalone execute revocations keep the suite command on plan', () => {
+  const running = route('Run eval for SQL');
+  for (const correction of ['Do not execute', '不要执行']) {
+    assertPlanCommand(reassessPlan(running, { corrections: [correction] }), correction);
+  }
+  assert.equal(route('eval worksheet generation').evalMode, 'run');
+});
