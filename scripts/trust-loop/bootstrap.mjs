@@ -1,9 +1,10 @@
 // Non-destructive, idempotent project trust-loop bootstrapper (G06, G1/G5, 1B).
 // Detects existing layout/stack/commands, proposes only missing pieces, supports --dry-run, never adds deps or overwrites user files.
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { discoverRunners, findProjectVerifySkills } from './verify-map.mjs';
+import { ancestorConflict } from './bootstrap-paths.mjs';
 import { detectLayout, parseCliArgs, renderTemplates, resolveProjectName } from './bootstrap-helpers.mjs';
 
 const SKILL_PARENTS = ['.agents', '.agents/skills', '.claude', '.claude/skills'];
@@ -94,21 +95,36 @@ const planSkillAction = (abs, app) => {
   return { ...inspectSkillLink(abs, app), skipFiles: false };
 };
 
+const selectFiles = ({ files, records, existingQa, hasCriteria, skipSkill }) => {
+  const entries = Object.entries(files);
+  const isSkipped = ([rel]) => (existingQa && !hasCriteria && rel === records.criteria) || (skipSkill && rel.startsWith('.agents/skills/verify-'));
+  return { skipped: entries.filter(isSkipped).map(([rel]) => rel), wanted: entries.filter((e) => !isSkipped(e)) };
+};
+
+const SYMLINK_DEST = 'destination is a symlink; refusing to write through it';
+
+const classifyFiles = (abs, wanted) => wanted.map(([rel, content]) => {
+  const blocked = ancestorConflict(abs, rel);
+  if (blocked) return { rel, content, kind: 'ancestor', conflict: blocked };
+  const st = safeLstat(join(abs, rel));
+  if (st?.isSymbolicLink()) return { rel, content, kind: 'symlink', conflict: { path: rel, reason: SYMLINK_DEST } };
+  return { rel, content, kind: st ? 'exists' : 'new' };
+});
+
+const writeNew = (abs, { rel, content }) => {
+  mkdirSync(dirname(join(abs, rel)), { recursive: true });
+  writeFileSync(join(abs, rel), content, { flag: 'wx' });
+};
+
+// Preflight every destination first; any unsafe ancestor aborts all writes.
 const writeRegularFiles = ({ abs, files, records, existingQa, hasCriteria, skipSkill, dryRun }) => {
-  const created = [];
-  const skipped = [];
-  const conflicts = [];
-  for (const [rel, content] of Object.entries(files)) {
-    if (existingQa && !hasCriteria && rel === records.criteria) { skipped.push(rel); continue; }
-    if (skipSkill && rel.startsWith('.agents/skills/verify-')) { skipped.push(rel); continue; }
-    const dest = join(abs, rel);
-    const st = safeLstat(dest);
-    if (st?.isSymbolicLink()) { conflicts.push({ path: rel, reason: 'destination is a symlink; refusing to write through it' }); continue; }
-    if (st) { skipped.push(rel); continue; }
-    created.push(rel);
-    if (!dryRun) { mkdirSync(join(dest, '..'), { recursive: true }); writeFileSync(dest, content); }
-  }
-  return { created, skipped, conflicts };
+  const { skipped, wanted } = selectFiles({ files, records, existingQa, hasCriteria, skipSkill });
+  const plan = classifyFiles(abs, wanted);
+  const blocked = plan.some((p) => p.kind === 'ancestor');
+  const creating = blocked ? [] : plan.filter((p) => p.kind === 'new');
+  if (!dryRun) creating.forEach((p) => writeNew(abs, p));
+  const existing = plan.filter((p) => p.kind === 'exists').map((p) => p.rel);
+  return { created: creating.map((p) => p.rel), skipped: [...skipped, ...existing], conflicts: plan.filter((p) => p.conflict).map((p) => p.conflict), blocked };
 };
 
 const inspectPolicyWiring = (abs, runners, hasCriteria) => {
@@ -143,7 +159,7 @@ export const bootstrapProject = ({ repoDir, dryRun = false, includeGemini = fals
   const skipSkill = skillPlan.skipFiles || skillPlan.state === 'conflict';
   const files = renderTemplates({ app, layout, stack, runners, records, includeGemini });
   const written = writeRegularFiles({ abs, files, records, existingQa, hasCriteria, skipSkill, dryRun });
-  const linkStep = resolveLinkStep(abs, skillPlan, dryRun);
+  const linkStep = written.blocked ? { links: [], conflicts: [], skipped: [] } : resolveLinkStep(abs, skillPlan, dryRun);
   const preservedClaude = layout === 'claude' && existsSync(join(abs, 'CLAUDE.md')) ? ['CLAUDE.md'] : [];
   const policyWiring = inspectPolicyWiring(abs, runners, hasCriteria);
   return {
