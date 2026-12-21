@@ -26,32 +26,38 @@ export const writeRepoFiles = (repo, files) => {
 
 export const readRepoJson = (repo, rel) => JSON.parse(readFileSync(join(repo, rel), 'utf8'));
 
-export const createPythonOrdersRepo = (repo, {
-  layout = DEFAULT_LAYOUT, decode = DECODE_VARIANTS.ok, submit = SUBMIT_VARIANTS.ok,
-  withPropertyFuzz = true, reviewedSubmit = submit,
-} = {}) => {
+const appFiles = (layout, { decode, submit }) => ({
+  '.gitignore': '__pycache__/\n*.pyc\n',
+  'pyproject.toml': `[project]\nname = "${layout.pkg}-pilot"\n`,
+  'Makefile': renderMakefile(layout),
+  [`${layout.pkg}/__init__.py`]: '',
+  [layout.decodePath]: decode,
+  [layout.submitPath]: submit,
+  [layout.retryPolicyPath]: RETRY_POLICY_PY,
+});
+
+const scriptFiles = (layout) => ({
+  'scripts/check.py': checkPy(layout),
+  'scripts/gate.py': gatePy(),
+  'scripts/mutate.py': mutatePy(layout),
+  'scripts/run_check.py': runCheckPy(),
+});
+
+const testFiles = (layout) => ({
+  'tests/__init__.py': 'COUNTS = {}  # executed case counts recorded by the tests themselves\n',
+  'tests/test_submit.py': testSubmitPy(layout),
+  'tests/test_properties.py': testPropertiesPy(layout),
+  'tests/test_fuzz.py': testFuzzPy(layout),
+  'tests/test_model.py': testModelPy(layout),
+  'tests/test_replay.py': testReplayPy(layout),
+});
+
+export const createPythonOrdersRepo = (repo, options = {}) => {
+  const { layout = DEFAULT_LAYOUT, decode = DECODE_VARIANTS.ok, submit = SUBMIT_VARIANTS.ok, withPropertyFuzz = true, reviewedSubmit = submit } = options;
   mkdirSync(repo, { recursive: true });
   git(repo, 'init', '-q', '-b', 'main');
   writeRepoFiles(repo, {
-    '.gitignore': '__pycache__/\n*.pyc\n',
-    'pyproject.toml': `[project]\nname = "${layout.pkg}-pilot"\n`,
-    'Makefile': renderMakefile(layout),
-    [`${layout.pkg}/__init__.py`]: '',
-    [layout.decodePath]: decode,
-    [layout.submitPath]: submit,
-    [layout.retryPolicyPath]: RETRY_POLICY_PY,
-    'scripts/check.py': checkPy(layout),
-    'scripts/gate.py': gatePy(),
-    'scripts/mutate.py': mutatePy(layout),
-    'scripts/run_check.py': runCheckPy(),
-    'tests/__init__.py': 'COUNTS = {}  # executed case counts recorded by the tests themselves\n',
-    'tests/test_submit.py': testSubmitPy(layout),
-    'tests/test_properties.py': testPropertiesPy(layout),
-    'tests/test_fuzz.py': testFuzzPy(layout),
-    'tests/test_model.py': testModelPy(layout),
-    'tests/test_replay.py': testReplayPy(layout),
-    ...CORPUS_FILES,
-    ...runnerFiles(),
+    ...appFiles(layout, { decode, submit }), ...scriptFiles(layout), ...testFiles(layout), ...CORPUS_FILES, ...runnerFiles(),
     '.trust-loop/adapter.json': adapterForPythonOrders(layout, { withPropertyFuzz, reviewedSubmit }),
   });
   return { layout, base: commitRepo(repo, 'base') };
