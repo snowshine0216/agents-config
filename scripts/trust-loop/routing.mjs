@@ -1,7 +1,7 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
-import { classifyEvalRequest, evalStopsBeforeCode, evalWritesAllowed } from './eval-classify.mjs';
+import { classifyEvalRequest, evalStopsBeforeCode, evalWritesAllowed, readOnlyRestriction } from './eval-classify.mjs';
 import { evalCommand, evalSkillChoice } from './eval-plan.mjs';
 import { mergeReassessment, reassessEvalPlan } from './plan-reassess.mjs';
 
@@ -17,8 +17,6 @@ const isTransformPath = (p) => /(?:^|\/)(?:plan-io|parser|format|dates?|schedule
 const planningRestriction = text => /\b(?:stop (?:when|at|before)|plan(?:ning)?[- ]only|only (?:draft )?(?:a )?plan|no (?:implementation|coding|code changes)|for (?:me to )?review|before coding)\b/i.test(text)
   || /\b(?:do not|don't|don’t|never)\s+(?:implement|code|(?:edit|write|change|modify) (?:any |the )?code|start (?:coding|implementation))\b/i.test(text)
   || /(?:只|仅)(?:(?:写|做|制定|输出|提供)(?:计划|规划)|规划)|(?:先|暂时|暂)?(?:不要|不|勿)(?:实现|实施|编码|改代码|写代码|修改代码)/u.test(text);
-const runOnlyRestriction = text => /\b(?:run[- ]only|only run(?: it)?|no edits?|(?:do not|don't|don’t) edit)\b/i.test(text);
-
 const detectIntent = (prompt, paths, explicitIntent, repo) => {
   const text = String(prompt ?? '').trim();
   if (planningRestriction(text)) return 'plan-only';
@@ -123,10 +121,18 @@ const toExpectedStages = (stages) => Object.fromEntries(
 export const BOOTSTRAP_COMMANDS = Object.freeze(['node ~/.agents/scripts/trust-loop/bootstrap.mjs --repo . --dry-run', 'node ~/.agents/scripts/trust-loop/doctor.mjs --repo .']);
 const SETUP_REQUEST = /\b(?:set ?up|bootstrap|scaffold|initiali[sz]e|create|add)\b[^.]*\b(?:verification|records?|trust[- ]loop|feature map|ledger|criteria)\b/i;
 
+const resolvedEvalMode = (prompt, requestedEvalMode) => {
+  const classified = classifyEvalRequest(prompt);
+  const blockedWrite = readOnlyRestriction(String(prompt ?? ''))
+    || (classified != null && classified.mode !== 'implement');
+  const requested = blockedWrite && requestedEvalMode === 'implement' ? null : requestedEvalMode;
+  return requested ?? classified?.mode ?? 'run';
+};
+
 export const deriveWorkflowPlan = ({ prompt = '', intent = null, evalMode: requestedEvalMode = null, changedPaths = [], risks = [], repoCapabilities = {} } = {}) => {
   const paths = uniq(changedPaths);
   const resolvedIntent = detectIntent(prompt, paths, intent, repoCapabilities);
-  const evalMode = resolvedIntent === 'eval' ? requestedEvalMode ?? classifyEvalRequest(prompt)?.mode ?? 'run' : null;
+  const evalMode = resolvedIntent === 'eval' ? resolvedEvalMode(prompt, requestedEvalMode) : null;
   const detectedRisks = detectRisks(prompt, paths, risks);
   const requiredCheckClasses = deriveCheckClasses(resolvedIntent, detectedRisks, repoCapabilities, evalMode);
   const autoSkills = deriveSkills(resolvedIntent, detectedRisks, repoCapabilities);
@@ -166,7 +172,7 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
     const text = corrections.join(' ');
     const classified = classifyEvalRequest(text);
     const forceStop = planningRestriction(text) || classified?.mode === 'plan';
-    const forceRun = (classified?.mode === 'run' || runOnlyRestriction(text)) && forceStop !== true;
+    const forceRun = (classified?.mode === 'run' || readOnlyRestriction(text)) && forceStop !== true;
     return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop, forceRun }, deriveWorkflowPlan, mergePlan);
   }
   const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;
