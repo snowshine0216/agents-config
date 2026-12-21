@@ -30,12 +30,21 @@ test('join.zero-purchase keeps the customer with no orders in the displayed answ
 });
 `;
 
-const isSymlink = (path) => existsSync(path) && lstatSync(path).isSymbolicLink();
+const statOf = (path) => {
+  try { return lstatSync(path); }
+  catch { return null; }
+};
+
+const unsafeWrite = (path) => {
+  const stat = statOf(path);
+  if (!stat) return false;
+  return stat.isSymbolicLink() || (stat.isFile() && stat.nlink > 1);
+};
 
 const write = (dir, rel, text) => {
   mkdirSync(join(dir, 'eval'), { recursive: true });
   const path = join(dir, rel);
-  if (isSymlink(join(dir, 'eval')) || isSymlink(path)) throw new Error('refusing to write through a symlink');
+  if (unsafeWrite(join(dir, 'eval')) || unsafeWrite(path)) throw new Error('refusing to write through a linked path');
   writeFileSync(path, text);
   return rel;
 };
@@ -50,7 +59,11 @@ const readJson = (path) => {
 
 const expectedCases = (projectDir) => {
   const body = readJson(join(projectDir, 'eval/cases.json'));
-  return Array.isArray(body?.cases) ? body.cases.map((row) => row.id).filter(Boolean) : [];
+  if (!Array.isArray(body?.cases)) return [];
+  const ids = body.cases.map((row) => row?.id).filter((id) => typeof id === 'string' && id);
+  if (!ids.length || ids.length !== new Set(ids).size) return [];
+  if (CASES.some((row) => !ids.includes(row.id))) return [];
+  return ids;
 };
 
 const escapeId = (id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -100,7 +113,7 @@ export function implementEval({ projectDir, capability }) {
 }
 
 const savedCase = (saved, id) => {
-  const rows = saved.cases.filter((item) => item.id === id);
+  const rows = saved.cases.filter((item) => item && item.id === id);
   if (rows.length !== 1) return { id, ok: false, missing: true };
   const row = rows[0];
   const typed = (row.ok === true || row.ok === false) && (row.missing === undefined || typeof row.missing === 'boolean');
@@ -108,10 +121,12 @@ const savedCase = (saved, id) => {
   return { id, ok: row.ok === true, missing: false };
 };
 
+const savedRowsOk = (cases) => cases.every((item) => item && typeof item === 'object' && typeof item.id === 'string');
+
 const readResult = (projectDir) => {
   const ids = expectedCases(projectDir);
   const saved = readJson(join(projectDir, 'eval/result.json'));
-  if (!saved || !Array.isArray(saved.cases) || typeof saved.ok !== 'boolean') return unproven('missing evidence');
+  if (!saved || !Array.isArray(saved.cases) || typeof saved.ok !== 'boolean' || !savedRowsOk(saved.cases)) return unproven('missing evidence');
   const observed = ids.map((id) => savedCase(saved, id));
   const result = evidenceOf(ids, observed, saved.ok === true && saved.verdict === 'PASS');
   if (result.ok && (saved.ok !== true || saved.verdict !== 'PASS')) return unproven('saved evidence is inconsistent');
@@ -127,7 +142,7 @@ export function runEval({ projectDir, requireEvidence = false, skipRun = false }
   const output = `${ran.stdout}\n${ran.stderr}`;
   const result = evidenceOf(ids, observeCases(output, ids), nativeFailed(ran, output) !== true);
   try { write(projectDir, 'eval/result.json', `${JSON.stringify(result, null, 2)}\n`); }
-  catch { return unproven('refusing to write through a symlink'); }
+  catch { return unproven('refusing to write through a linked path'); }
   return result;
 }
 
@@ -153,5 +168,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const mode = arg('--mode');
   const result = dispatch({ mode, projectDir: arg('--project'), capability: arg('--capability') ?? 'sql-join' });
   process.stdout.write(`${JSON.stringify(result)}\n`);
-  process.exitCode = result.ok === false && mode === 'run' ? 1 : 0;
+  process.exitCode = result.ok === false ? 1 : 0;
 }

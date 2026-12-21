@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,64 @@ test('implement mode does not follow a check symlink into product code', () => {
   const written = runSuite('implement', dir);
   assert.equal(hashFile(join(dir, 'src/join.mjs')), before);
   assert.notEqual(written.parsed?.ok, true);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('implement mode does not follow a dangling check symlink into product code', () => {
+  const dir = makeProject();
+  mkdirSync(join(dir, 'eval'));
+  const target = join(dir, 'src/join.mjs');
+  rmSync(target);
+  symlinkSync(target, join(dir, 'eval/check.test.mjs'));
+  const written = runSuite('implement', dir);
+  assert.equal(existsSync(target), false);
+  assert.notEqual(written.parsed?.ok, true);
+  assert.notEqual(written.status, 0);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('implement mode does not overwrite a hard-linked product file', () => {
+  const dir = makeProject();
+  mkdirSync(join(dir, 'eval'));
+  linkSync(join(dir, 'src/join.mjs'), join(dir, 'eval/check.test.mjs'));
+  const before = hashFile(join(dir, 'src/join.mjs'));
+  const written = runSuite('implement', dir);
+  assert.equal(hashFile(join(dir, 'src/join.mjs')), before);
+  assert.equal(lstatSync(join(dir, 'src/join.mjs')).nlink, 2);
+  assert.notEqual(written.parsed?.ok, true);
+  assert.notEqual(written.status, 0);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('duplicate manifest ids and a missing journey case cannot pass', () => {
+  const dir = makeProject();
+  runSuite('implement', dir);
+  writeFileSync(join(dir, 'eval/cases.json'), JSON.stringify({
+    capability: 'sql-join',
+    cases: [
+      { id: 'join.same-name', level: 'component' },
+      { id: 'join.same-name', level: 'journey' },
+    ],
+  }));
+  writeFileSync(join(dir, 'eval/check.test.mjs'), `import test from 'node:test';
+test('join.same-name keeps separate totals', () => {});
+`);
+  const ran = runSuite('run', dir);
+  assert.equal(ran.parsed.ok, false);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('a null saved case row is unproven rather than a thrown error', () => {
+  const dir = makeProject();
+  runSuite('implement', dir);
+  writeFileSync(join(dir, 'eval/result.json'), JSON.stringify({
+    ok: true,
+    verdict: 'PASS',
+    cases: [null, { id: 'join.same-name', ok: true, missing: false }, { id: 'join.zero-purchase', ok: true, missing: false }],
+  }));
+  const saved = runSuite('run', dir, ['--require-evidence', '--skip-run']);
+  assert.equal(saved.parsed?.ok, false);
+  assert.equal(saved.parsed?.verdict, 'UNPROVEN');
   rmSync(dir, { recursive: true, force: true });
 });
 
