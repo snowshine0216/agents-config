@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync, mkdirSync, symlinkSync, lstatSync, readlinkSync, realpathSync, renameSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { bootstrapProject } from '../../scripts/trust-loop/bootstrap.mjs';
+
+const BOOTSTRAP_CLI = fileURLToPath(new URL('../../scripts/trust-loop/bootstrap.mjs', import.meta.url));
 
 test('G06 / Checkpoint 4b: bootstrap dry-run writes nothing, preserves existing CLAUDE.md-canonical layout, and second run has zero diff', () => {
   const dir = mkdtempSync(join(tmpdir(), 'agents-g06-'));
@@ -250,6 +254,89 @@ test('AGENTS.md pointing to CLAUDE.md never triggers reciprocal @AGENTS.md impor
     assert.equal(res.created.includes('CLAUDE.md'), false);
     assert.equal(res.created.includes('AGENTS.md'), false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('existing .agents/skills/verify-<name> gets missing .claude symlink and flags tampered symlink on rerun', () => {
+  const parent = mkdtempSync(join(tmpdir(), 'agents-1b-agents-skill-'));
+  const dir = join(parent, 'different-dir-name');
+  mkdirSync(join(dir, '.agents/skills/verify-orders'), { recursive: true });
+  writeFileSync(join(dir, '.agents/skills/verify-orders/SKILL.md'), '---\nname: verify-orders\n---\n');
+  try {
+    const first = bootstrapProject({ repoDir: dir, dryRun: false });
+    assert.equal(first.created.some((p) => p.includes('verify-different-dir-name')), false);
+    assert.deepEqual(first.links, [{ link: '.claude/skills/verify-orders', target: '../../.agents/skills/verify-orders' }]);
+    assert.deepEqual(first.conflicts, []);
+    const linkPath = join(dir, '.claude/skills/verify-orders');
+    assert.equal(readlinkSync(linkPath), '../../.agents/skills/verify-orders');
+
+    const cleanRerun = bootstrapProject({ repoDir: dir, dryRun: true });
+    assert.deepEqual(cleanRerun.created, []);
+    assert.deepEqual(cleanRerun.links, []);
+    assert.deepEqual(cleanRerun.conflicts, []);
+    assert.ok(cleanRerun.skipped.includes('.claude/skills/verify-orders'));
+
+    rmSync(linkPath);
+    symlinkSync('../../does-not-exist', linkPath);
+    const tampered = bootstrapProject({ repoDir: dir, dryRun: true });
+    assert.ok(tampered.conflicts.length > 0);
+    assert.equal(readlinkSync(linkPath), '../../does-not-exist');
+  } finally { rmSync(parent, { recursive: true, force: true }); }
+});
+
+test('AGENTS.md mentioning non-local CLAUDE.md stays in agents layout and --gemini emits @./AGENTS.md', () => {
+  const withoutClaude = mkdtempSync(join(tmpdir(), 'agents-1b-nonlocal-'));
+  const withImport = mkdtempSync(join(tmpdir(), 'agents-1b-import-'));
+  try {
+    writeFileSync(join(withoutClaude, 'AGENTS.md'), '# Rules\nPersonal notes live in ~/.claude/CLAUDE.md and docs/CLAUDE.md.\n');
+    const res1 = bootstrapProject({ repoDir: withoutClaude, dryRun: false, includeGemini: true });
+    assert.equal(res1.layout, 'agents');
+    assert.equal(readFileSync(join(withoutClaude, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n');
+    assert.equal(readFileSync(join(withoutClaude, 'GEMINI.md'), 'utf8'), '@./AGENTS.md\n');
+
+    writeFileSync(join(withImport, 'AGENTS.md'), '# Rules\nCLAUDE.md imports AGENTS.md.\n');
+    writeFileSync(join(withImport, 'CLAUDE.md'), '@AGENTS.md\n');
+    const res2 = bootstrapProject({ repoDir: withImport, dryRun: false, includeGemini: true });
+    assert.equal(res2.layout, 'agents');
+    assert.equal(readFileSync(join(withImport, 'GEMINI.md'), 'utf8'), '@./AGENTS.md\n');
+  } finally {
+    rmSync(withoutClaude, { recursive: true, force: true });
+    rmSync(withImport, { recursive: true, force: true });
+  }
+});
+
+test('dangling symlinks at AGENTS.md or GEMINI.md are reported as conflicts and never written through', () => {
+  for (const name of ['AGENTS.md', 'GEMINI.md']) {
+    const root = mkdtempSync(join(tmpdir(), 'agents-1b-dangling-file-'));
+    const repo = join(root, 'repo');
+    const outsideTarget = join(root, 'outside-target.md');
+    mkdirSync(repo);
+    try {
+      symlinkSync(outsideTarget, join(repo, name));
+      const res = bootstrapProject({ repoDir: repo, dryRun: false, includeGemini: true });
+      assert.ok(res.conflicts.some((c) => c.path === name), `expected conflict for ${name}`);
+      assert.equal(existsSync(outsideTarget), false);
+      assert.equal(lstatSync(join(repo, name)).isSymbolicLink(), true);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  }
+});
+
+test('bootstrap CLI exits 0 when clean and exits 1 when conflicts are detected', () => {
+  const cleanDir = mkdtempSync(join(tmpdir(), 'agents-1b-cli-clean-'));
+  const conflictDir = mkdtempSync(join(tmpdir(), 'agents-1b-cli-conflict-'));
+  try {
+    const cleanRun = spawnSync(process.execPath, [BOOTSTRAP_CLI, '--repo', cleanDir, '--dry-run'], { encoding: 'utf8' });
+    assert.equal(cleanRun.status, 0);
+    assert.deepEqual(JSON.parse(cleanRun.stdout).conflicts, []);
+
+    mkdirSync(join(conflictDir, '.claude/skills'), { recursive: true });
+    writeFileSync(join(conflictDir, '.claude/skills/verify-orders'), 'occupied');
+    const conflictRun = spawnSync(process.execPath, [BOOTSTRAP_CLI, '--repo', conflictDir, '--dry-run', '--name', 'orders'], { encoding: 'utf8' });
+    assert.equal(conflictRun.status, 1);
+    assert.ok(JSON.parse(conflictRun.stdout).conflicts.length > 0);
+  } finally {
+    rmSync(cleanDir, { recursive: true, force: true });
+    rmSync(conflictDir, { recursive: true, force: true });
+  }
 });
 
 test('existing task registries and evidence directories do not get a second criteria file', async () => {

@@ -75,24 +75,40 @@ const applySkillLink = (abs, plan, dryRun) => {
   return { created: false, conflict: { path: plan.linkRel, reason: 'created symlink failed containment verification' } };
 };
 
+const isRealDir = (dir) => {
+  const st = safeLstat(dir);
+  return Boolean(st && st.isDirectory() && !st.isSymbolicLink());
+};
+
 const planSkillAction = (abs, app) => {
   const existing = filterInRepoSkills(abs, findProjectVerifySkills(abs));
-  if (existing.length) return { state: 'preserve', linkRel: `.claude/skills/verify-${app}`, target: `../../.agents/skills/verify-${app}` };
-  return inspectSkillLink(abs, app);
+  if (existing.some((s) => s.location === '.claude/skills' && isRealDir(s.dir))) {
+    return { state: 'preserve', skipFiles: true, linkRel: `.claude/skills/verify-${app}`, target: `../../.agents/skills/verify-${app}` };
+  }
+  const agentsReal = existing.filter((s) => s.location === '.agents/skills' && isRealDir(s.dir));
+  if (agentsReal.length) {
+    const match = agentsReal.find((s) => s.name === `verify-${app}`) ?? agentsReal[0];
+    return { ...inspectSkillLink(abs, match.name.replace(/^verify-/, '')), skipFiles: true };
+  }
+  if (existing.length) return { state: 'preserve', skipFiles: true, linkRel: `.claude/skills/verify-${app}`, target: `../../.agents/skills/verify-${app}` };
+  return { ...inspectSkillLink(abs, app), skipFiles: false };
 };
 
 const writeRegularFiles = ({ abs, files, records, existingQa, hasCriteria, skipSkill, dryRun }) => {
   const created = [];
   const skipped = [];
+  const conflicts = [];
   for (const [rel, content] of Object.entries(files)) {
     if (existingQa && !hasCriteria && rel === records.criteria) { skipped.push(rel); continue; }
     if (skipSkill && rel.startsWith('.agents/skills/verify-')) { skipped.push(rel); continue; }
     const dest = join(abs, rel);
-    if (existsSync(dest)) { skipped.push(rel); continue; }
+    const st = safeLstat(dest);
+    if (st?.isSymbolicLink()) { conflicts.push({ path: rel, reason: 'destination is a symlink; refusing to write through it' }); continue; }
+    if (st) { skipped.push(rel); continue; }
     created.push(rel);
     if (!dryRun) { mkdirSync(join(dest, '..'), { recursive: true }); writeFileSync(dest, content); }
   }
-  return { created, skipped };
+  return { created, skipped, conflicts };
 };
 
 const inspectPolicyWiring = (abs, runners, hasCriteria) => {
@@ -123,7 +139,7 @@ export const bootstrapProject = ({ repoDir, dryRun = false, includeGemini = fals
   const existingQa = Object.values(records).some((p) => !p.startsWith('verification/'));
   const hasCriteria = existsSync(join(abs, records.criteria));
   const skillPlan = planSkillAction(abs, app);
-  const skipSkill = skillPlan.state === 'preserve' || skillPlan.state === 'conflict';
+  const skipSkill = skillPlan.skipFiles || skillPlan.state === 'conflict';
   const files = renderTemplates({ app, layout, stack, runners, records, includeGemini });
   const written = writeRegularFiles({ abs, files, records, existingQa, hasCriteria, skipSkill, dryRun });
   const linkStep = resolveLinkStep(abs, skillPlan, dryRun);
@@ -134,11 +150,12 @@ export const bootstrapProject = ({ repoDir, dryRun = false, includeGemini = fals
     created: written.created,
     links: linkStep.links,
     skipped: [...preservedClaude, ...written.skipped, ...linkStep.skipped],
-    conflicts: linkStep.conflicts,
+    conflicts: [...written.conflicts, ...linkStep.conflicts],
   };
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const res = bootstrapProject(parseCliArgs(process.argv.slice(2), process.cwd()));
   console.log(JSON.stringify(res, null, 2));
+  process.exit(res.conflicts.length ? 1 : 0);
 }

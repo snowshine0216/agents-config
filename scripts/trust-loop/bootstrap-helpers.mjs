@@ -35,18 +35,19 @@ export const resolveProjectName = ({ explicit, pkgText, pyText, repoDir }) => {
   return sanitizeProjectName(raw);
 };
 
+const LOCAL_CLAUDE_REF = /(?:^|[^\w/.~-])(?:\.\/)?CLAUDE\.md(?![\w.-])/m;
+
 export const isClaudeImport = (text) => {
   if (typeof text !== 'string') return false;
   const first = text.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? '';
   return /^@(?:\.\/)?AGENTS\.md$/.test(first);
 };
 
-export const isAgentsPointerToClaude = (text) => typeof text === 'string' && /\bCLAUDE\.md\b/.test(text);
+export const isAgentsPointerToClaude = (text) => typeof text === 'string' && LOCAL_CLAUDE_REF.test(text);
 
 export const detectLayout = ({ claudeText, agentsText }) => {
-  const claudeCanonical = claudeText !== null && !isClaudeImport(claudeText);
-  if (claudeCanonical || isAgentsPointerToClaude(agentsText)) return 'claude';
-  return 'agents';
+  if (claudeText !== null) return isClaudeImport(claudeText) ? 'agents' : 'claude';
+  return isAgentsPointerToClaude(agentsText) ? 'claude' : 'agents';
 };
 
 const renderAgentsRules = ({ app, fastCmd, verifyCmd, records }) => [
