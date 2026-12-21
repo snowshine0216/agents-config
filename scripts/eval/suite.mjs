@@ -1,5 +1,5 @@
 // Smallest native offline suite for a disposable project with no eval harness.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -30,9 +30,13 @@ test('join.zero-purchase keeps the customer with no orders in the displayed answ
 });
 `;
 
+const isSymlink = (path) => existsSync(path) && lstatSync(path).isSymbolicLink();
+
 const write = (dir, rel, text) => {
   mkdirSync(join(dir, 'eval'), { recursive: true });
-  writeFileSync(join(dir, rel), text);
+  const path = join(dir, rel);
+  if (isSymlink(join(dir, 'eval')) || isSymlink(path)) throw new Error('refusing to write through a symlink');
+  writeFileSync(path, text);
   return rel;
 };
 
@@ -49,8 +53,10 @@ const expectedCases = (projectDir) => {
   return Array.isArray(body?.cases) ? body.cases.map((row) => row.id).filter(Boolean) : [];
 };
 
+const escapeId = (id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const caseLine = (output, id) => output.split('\n').map((line) => line.trim())
-  .find((line) => new RegExp(`^(?:not )?ok \\d+ - ${id}\\b`).test(line)) ?? null;
+  .find((line) => new RegExp(`^(?:not )?ok \\d+ - ${escapeId(id)}(?:\\s|$)`).test(line)) ?? null;
 
 const skippedLine = (line) => /#\s*(?:SKIP|TODO)\b/i.test(line);
 
@@ -82,16 +88,23 @@ export function planEval({ capability }) {
 }
 
 export function implementEval({ projectDir, capability }) {
-  const files = [
-    write(projectDir, 'eval/cases.json', `${JSON.stringify({ capability, cases: CASES }, null, 2)}\n`),
-    write(projectDir, 'eval/check.test.mjs', CHECK),
-  ];
-  return { files, modelCalls: 0 };
+  try {
+    const files = [
+      write(projectDir, 'eval/cases.json', `${JSON.stringify({ capability, cases: CASES }, null, 2)}\n`),
+      write(projectDir, 'eval/check.test.mjs', CHECK),
+    ];
+    return { ok: true, files, modelCalls: 0 };
+  } catch (error) {
+    return { ok: false, verdict: 'FAIL', reason: error.message, files: [], modelCalls: 0 };
+  }
 }
 
 const savedCase = (saved, id) => {
-  const row = saved.cases.find((item) => item.id === id);
-  if (!row || (row.ok !== true && row.ok !== false) || row.missing === true) return { id, ok: false, missing: true };
+  const rows = saved.cases.filter((item) => item.id === id);
+  if (rows.length !== 1) return { id, ok: false, missing: true };
+  const row = rows[0];
+  const typed = (row.ok === true || row.ok === false) && (row.missing === undefined || typeof row.missing === 'boolean');
+  if (!typed || row.missing === true) return { id, ok: false, missing: true };
   return { id, ok: row.ok === true, missing: false };
 };
 
@@ -113,7 +126,8 @@ export function runEval({ projectDir, requireEvidence = false, skipRun = false }
   const ran = spawnSync(process.execPath, ['--test', '--test-reporter', 'tap', join(projectDir, 'eval/check.test.mjs')], { encoding: 'utf8', env });
   const output = `${ran.stdout}\n${ran.stderr}`;
   const result = evidenceOf(ids, observeCases(output, ids), nativeFailed(ran, output) !== true);
-  write(projectDir, 'eval/result.json', `${JSON.stringify(result, null, 2)}\n`);
+  try { write(projectDir, 'eval/result.json', `${JSON.stringify(result, null, 2)}\n`); }
+  catch { return unproven('refusing to write through a symlink'); }
   return result;
 }
 
