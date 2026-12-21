@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const CASES = Object.freeze([
   { id: 'join.same-name', level: 'component', purpose: 'regression' },
@@ -17,13 +18,15 @@ const orders = [{ customerId: 'c1', name: 'Ada', amount: 5 }, { customerId: 'c2'
 
 test('join.same-name keeps separate totals for customers who share a name', () => {
   const rows = joinCustomers(customers, orders);
-  assert.equal(rows.find((row) => row.id === 'c1' || (row.name === 'Ada' && row.total === 5))?.total, 5);
-  assert.equal(rows.find((row) => row.id === 'c2' || (row.name === 'Ada' && row.total === 7 && row !== rows[0]))?.total, 7);
+  assert.equal(rows.filter((row) => row.id === 'c1').length, 1);
+  assert.equal(rows.filter((row) => row.id === 'c2').length, 1);
+  assert.equal(rows.find((row) => row.id === 'c1')?.total, 5);
+  assert.equal(rows.find((row) => row.id === 'c2')?.total, 7);
 });
 
 test('join.zero-purchase keeps the customer with no orders in the displayed answer', () => {
   const text = displayAnswer(joinCustomers(customers, orders));
-  assert.match(text, /Lin:0/);
+  assert.match(text, /(?:^|,)Lin:0(?:$|,)/);
 });
 `;
 
@@ -31,6 +34,36 @@ const write = (dir, rel, text) => {
   mkdirSync(join(dir, 'eval'), { recursive: true });
   writeFileSync(join(dir, rel), text);
   return rel;
+};
+
+const unproven = (reason) => ({ ok: false, verdict: 'UNPROVEN', reason, cases: [] });
+
+const readJson = (path) => {
+  if (!existsSync(path)) return null;
+  try { return JSON.parse(readFileSync(path, 'utf8')); }
+  catch { return null; }
+};
+
+const expectedCases = (projectDir) => {
+  const body = readJson(join(projectDir, 'eval/cases.json'));
+  return Array.isArray(body?.cases) ? body.cases.map((row) => row.id).filter(Boolean) : [];
+};
+
+const caseLine = (output, id) => output.split('\n').map((line) => line.trim())
+  .find((line) => new RegExp(`^(?:not )?ok \\d+ - ${id}\\b`).test(line)) ?? null;
+
+const observeCases = (output, ids) => ids.map((id) => {
+  const line = caseLine(output, id);
+  if (!line) return { id, ok: false, missing: true };
+  return { id, ok: line.startsWith('ok '), missing: false };
+});
+
+const evidenceOf = (ids, observed) => {
+  if (!ids.length) return unproven('missing expected cases');
+  if (observed.some((row) => row.missing)) return unproven('missing case evidence');
+  const failed = observed.filter((row) => !row.ok);
+  if (failed.length) return { ok: false, verdict: 'FAIL', reason: failed.map((row) => row.id).join(','), cases: observed };
+  return { ok: true, verdict: 'PASS', reason: 'checks passed', cases: observed };
 };
 
 export function planEval({ capability }) {
@@ -51,20 +84,44 @@ export function implementEval({ projectDir, capability }) {
 }
 
 const readResult = (projectDir) => {
-  const path = join(projectDir, 'eval/result.json');
-  if (!existsSync(path)) return { ok: false, verdict: 'UNPROVEN', reason: 'missing evidence' };
-  return JSON.parse(readFileSync(path, 'utf8'));
+  const ids = expectedCases(projectDir);
+  const saved = readJson(join(projectDir, 'eval/result.json'));
+  if (!saved || !Array.isArray(saved.cases)) return unproven('missing evidence');
+  return evidenceOf(ids, ids.map((id) => saved.cases.find((row) => row.id === id) ?? { id, ok: false, missing: true }));
 };
 
 export function runEval({ projectDir, requireEvidence = false, skipRun = false }) {
-  if (skipRun) return requireEvidence ? readResult(projectDir) : { ok: false, verdict: 'UNPROVEN', reason: 'run skipped' };
+  if (skipRun) return requireEvidence ? readResult(projectDir) : unproven('run skipped');
+  const ids = expectedCases(projectDir);
+  if (!ids.length) return unproven('missing expected cases');
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'NODE_TEST_CONTEXT'));
-  const ran = spawnSync(process.execPath, ['--test', join(projectDir, 'eval/check.test.mjs')], { encoding: 'utf8', env });
-  const result = {
-    ok: ran.status === 0,
-    verdict: ran.status === 0 ? 'PASS' : 'FAIL',
-    reason: ran.status === 0 ? 'checks passed' : (ran.stdout + ran.stderr).slice(0, 500),
-  };
+  const ran = spawnSync(process.execPath, ['--test', '--test-reporter', 'tap', join(projectDir, 'eval/check.test.mjs')], { encoding: 'utf8', env });
+  const result = evidenceOf(ids, observeCases(`${ran.stdout}\n${ran.stderr}`, ids));
   write(projectDir, 'eval/result.json', `${JSON.stringify(result, null, 2)}\n`);
   return result;
+}
+
+const arg = (flag) => {
+  const i = process.argv.indexOf(flag);
+  return i > 0 ? process.argv[i + 1] : null;
+};
+
+const dispatch = ({ mode, projectDir, capability }) => {
+  if (mode === 'plan') return planEval({ capability });
+  if (mode === 'implement') return implementEval({ projectDir, capability });
+  if (mode === 'run') {
+    return runEval({
+      projectDir,
+      requireEvidence: process.argv.includes('--require-evidence'),
+      skipRun: process.argv.includes('--skip-run'),
+    });
+  }
+  return unproven('unknown mode');
+};
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const mode = arg('--mode');
+  const result = dispatch({ mode, projectDir: arg('--project'), capability: arg('--capability') ?? 'sql-join' });
+  process.stdout.write(`${JSON.stringify(result)}\n`);
+  process.exitCode = result.ok === false && mode === 'run' ? 1 : 0;
 }

@@ -4,11 +4,14 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { implementEval, planEval, runEval } from '../../scripts/eval/suite.mjs';
 
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const SUITE = join(ROOT, 'scripts/eval/suite.mjs');
 const hashFile = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
+const env = () => Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'NODE_TEST_CONTEXT'));
 
 const buggyJoin = `export function joinCustomers(customers, orders) {
   return customers.map((customer) => ({
@@ -21,41 +24,7 @@ export function displayAnswer(rows) {
 }
 `;
 
-const makeProject = () => {
-  const dir = mkdtempSync(join(tmpdir(), 'eval-suite-'));
-  mkdirSync(join(dir, 'src'));
-  writeFileSync(join(dir, 'src/join.mjs'), buggyJoin);
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
-  return dir;
-};
-
-test('plan mode returns cases and writes nothing', () => {
-  const dir = makeProject();
-  const before = readdirSync(dir).sort();
-  const planned = planEval({ projectDir: dir, capability: 'sql-join' });
-  assert.deepEqual(readdirSync(dir).sort(), before);
-  assert.ok(planned.cases.length >= 2);
-  assert.ok(planned.rubric);
-  rmSync(dir, { recursive: true, force: true });
-});
-
-test('implement mode writes native checks, catches the name-join defect, and leaves product code unchanged', () => {
-  const dir = makeProject();
-  const product = join(dir, 'src/join.mjs');
-  const before = hashFile(product);
-  const written = implementEval({ projectDir: dir, capability: 'sql-join' });
-  assert.equal(hashFile(product), before);
-  assert.ok(written.files.length >= 1);
-  const failed = runEval({ projectDir: dir });
-  assert.equal(failed.ok, false);
-  assert.match(failed.reason, /join|total|customer/i);
-  rmSync(dir, { recursive: true, force: true });
-});
-
-test('the same checks pass a valid alternative join and fail when evidence is missing', () => {
-  const dir = makeProject();
-  implementEval({ projectDir: dir, capability: 'sql-join' });
-  writeFileSync(join(dir, 'src/join.mjs'), `export function joinCustomers(customers, orders) {
+const validJoin = `export function joinCustomers(customers, orders) {
   return customers.map((customer) => ({
     id: customer.id,
     name: customer.name,
@@ -65,23 +34,106 @@ test('the same checks pass a valid alternative join and fail when evidence is mi
 export function displayAnswer(rows) {
   return rows.map((row) => row.name + ':' + row.total).join(',');
 }
-`);
-  const passed = runEval({ projectDir: dir });
-  assert.equal(passed.ok, true);
-  rmSync(join(dir, 'eval/result.json'), { force: true });
-  const missing = runEval({ projectDir: dir, requireEvidence: true, skipRun: true });
-  assert.equal(missing.ok, false);
-  assert.equal(missing.verdict, 'UNPROVEN');
+`;
+
+const weakJoin = `export function joinCustomers() {
+  return [
+    { id: 'c1', name: 'Ada', total: 5 },
+    { id: 'c1', name: 'Ada', total: 7 },
+    { id: 'c3', name: 'Lin', total: 0.99 },
+  ];
+}
+export function displayAnswer(rows) {
+  return rows.map((row) => row.name + ':' + row.total).join(',');
+}
+`;
+
+const makeProject = (source = buggyJoin) => {
+  const dir = mkdtempSync(join(tmpdir(), 'eval-suite-'));
+  mkdirSync(join(dir, 'src'));
+  writeFileSync(join(dir, 'src/join.mjs'), source);
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
+  return dir;
+};
+
+const runSuite = (mode, projectDir, extra = []) => {
+  const ran = spawnSync(process.execPath, [SUITE, '--mode', mode, '--project', projectDir, '--capability', 'sql-join', ...extra], {
+    encoding: 'utf8',
+    env: env(),
+  });
+  const parsed = ran.stdout.trim() ? JSON.parse(ran.stdout) : null;
+  return { status: ran.status, parsed, stderr: ran.stderr };
+};
+
+test('plan mode returns cases and writes nothing', () => {
+  const dir = makeProject();
+  const before = readdirSync(dir).sort();
+  const planned = runSuite('plan', dir);
+  assert.equal(planned.status, 0);
+  assert.deepEqual(readdirSync(dir).sort(), before);
+  assert.ok(planned.parsed.cases.length >= 2);
+  assert.ok(planned.parsed.rubric);
   rmSync(dir, { recursive: true, force: true });
 });
 
-test('implementEval refuses to run a model or edit files outside eval/', () => {
+test('implement mode writes native checks, catches the name-join defect, and leaves product code unchanged', () => {
   const dir = makeProject();
-  const result = implementEval({ projectDir: dir, capability: 'sql-join' });
-  assert.equal(result.modelCalls, 0);
-  assert.ok(result.files.every((file) => file.startsWith('eval/')));
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'NODE_TEST_CONTEXT'));
-  const listed = spawnSync(process.execPath, ['--test', join(dir, 'eval/check.test.mjs')], { encoding: 'utf8', env });
+  const product = join(dir, 'src/join.mjs');
+  const before = hashFile(product);
+  const written = runSuite('implement', dir);
+  assert.equal(written.status, 0);
+  assert.equal(hashFile(product), before);
+  assert.ok(written.parsed.files.length >= 1);
+  const failed = runSuite('run', dir);
+  assert.equal(failed.parsed.ok, false);
+  assert.match(String(failed.parsed.reason), /join|total|customer|c1|c2|Lin/i);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('the same checks pass a valid alternative join and fail when evidence is missing', () => {
+  const dir = makeProject();
+  runSuite('implement', dir);
+  writeFileSync(join(dir, 'src/join.mjs'), validJoin);
+  const passed = runSuite('run', dir);
+  assert.equal(passed.parsed.ok, true);
+  assert.ok(passed.parsed.cases.length >= 2);
+  rmSync(join(dir, 'eval/result.json'), { force: true });
+  const missing = runSuite('run', dir, ['--require-evidence', '--skip-run']);
+  assert.equal(missing.parsed.ok, false);
+  assert.equal(missing.parsed.verdict, 'UNPROVEN');
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('duplicate ids, a missing customer, and a near-zero display cannot pass', () => {
+  const dir = makeProject(weakJoin);
+  runSuite('implement', dir);
+  const failed = runSuite('run', dir);
+  assert.equal(failed.parsed.ok, false);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('exit status and unchecked saved JSON are not enough for a pass', () => {
+  const dir = makeProject(validJoin);
+  runSuite('implement', dir);
+  writeFileSync(join(dir, 'eval/check.test.mjs'), 'import test from "node:test";\n');
+  const empty = runSuite('run', dir);
+  assert.equal(empty.parsed.ok, false);
+  writeFileSync(join(dir, 'eval/result.json'), JSON.stringify({ ok: true, verdict: 'PASS', reason: 'forged' }));
+  const forged = runSuite('run', dir, ['--require-evidence', '--skip-run']);
+  assert.equal(forged.parsed.ok, false);
+  assert.equal(forged.parsed.verdict, 'UNPROVEN');
+  writeFileSync(join(dir, 'eval/result.json'), JSON.stringify({ ok: true, verdict: 'PASS', cases: [] }));
+  const zero = runSuite('run', dir, ['--require-evidence', '--skip-run']);
+  assert.equal(zero.parsed.ok, false);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('implement mode refuses to run a model or edit files outside eval/', () => {
+  const dir = makeProject();
+  const result = runSuite('implement', dir);
+  assert.equal(result.parsed.modelCalls, 0);
+  assert.ok(result.parsed.files.every((file) => file.startsWith('eval/')));
+  const listed = spawnSync(process.execPath, ['--test', join(dir, 'eval/check.test.mjs')], { encoding: 'utf8', env: env() });
   assert.notEqual(listed.status, 0);
   rmSync(dir, { recursive: true, force: true });
 });
