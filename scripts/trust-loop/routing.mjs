@@ -17,6 +17,7 @@ const isTransformPath = (p) => /(?:^|\/)(?:plan-io|parser|format|dates?|schedule
 const planningRestriction = text => /\b(?:stop (?:when|at|before)|plan(?:ning)?[- ]only|only (?:draft )?(?:a )?plan|no (?:implementation|coding|code changes)|for (?:me to )?review|before coding)\b/i.test(text)
   || /\b(?:do not|don't|don’t|never)\s+(?:implement|code|(?:edit|write|change|modify) (?:any |the )?code|start (?:coding|implementation))\b/i.test(text)
   || /(?:只|仅)(?:(?:写|做|制定|输出|提供)(?:计划|规划)|规划)|(?:先|暂时|暂)?(?:不要|不|勿)(?:实现|实施|编码|改代码|写代码|修改代码)/u.test(text);
+const runOnlyRestriction = text => /\b(?:run[- ]only|no edits?)\b/i.test(text);
 
 const detectIntent = (prompt, paths, explicitIntent, repo) => {
   const text = String(prompt ?? '').trim();
@@ -165,7 +166,7 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
     const text = corrections.join(' ');
     const classified = classifyEvalRequest(text);
     const forceStop = planningRestriction(text) || classified?.mode === 'plan';
-    const forceRun = classified?.mode === 'run' && forceStop !== true;
+    const forceRun = (classified?.mode === 'run' || runOnlyRestriction(text)) && forceStop !== true;
     return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop, forceRun }, deriveWorkflowPlan, mergePlan);
   }
   const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;

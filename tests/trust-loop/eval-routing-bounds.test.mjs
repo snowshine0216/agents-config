@@ -114,3 +114,39 @@ test('questions, negated implement, quoted $eval, and absolute evaluate paths st
   assert.equal(route('$eval worksheet generation').intent, 'eval');
   assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
 });
+
+test('status and declined implement statements stay read-only', () => {
+  for (const prompt of [
+    'I decided not to implement an eval',
+    'I am implementing an eval',
+  ]) {
+    const plan = route(prompt);
+    assert.notEqual(plan.writesAllowed, true, prompt);
+    assert.notEqual(plan.evalMode, 'implement', prompt);
+  }
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+});
+
+test('a run-only correction drops implement writes and the implement command', () => {
+  const impl = route('Implement an eval for SQL');
+  const next = reassessPlan(impl, { corrections: ['Run only, no edits'] });
+  assert.equal(next.intent, 'eval');
+  assert.equal(next.evalMode, 'run');
+  assert.equal(next.writesAllowed, false);
+  assert.equal(next.stopBeforeCode, true);
+  assert.ok(next.commands.some((command) => command.includes('--mode run')));
+  assert.equal(next.commands.some((command) => command.includes('--mode implement')), false);
+});
+
+test('prefixed evaluate filenames stay off eval while quoted eval names keep the route', () => {
+  for (const prompt of ['Open /tmp/foo-evaluate.md', '/tmp/foo-evaluate.md']) {
+    const plan = route(prompt);
+    assert.notEqual(plan.intent, 'eval', prompt);
+    assert.equal(plan.autoSkills.includes('eval'), false, prompt);
+  }
+  const quotedName = route('Run the eval for "eval SQL"');
+  assert.equal(quotedName.intent, 'eval');
+  assert.equal(quotedName.evalMode, 'run');
+  assert.equal(quotedName.writesAllowed, false);
+  assert.equal(route('eval eval-report.md').intent, 'eval');
+});
