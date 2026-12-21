@@ -270,6 +270,11 @@
       "id": "recurring-regressions",
       "home": "docs/engineering.md",
       "marker": "group at least two independent occurrences"
+    },
+    {
+      "id": "hidden-skills-on-request",
+      "home": "AGENTS.md",
+      "marker": "Skills hidden from a client"
     }
   ]
 }
