@@ -55,3 +55,49 @@ test('trailing evaluate directories, unicode evaluate filenames, and quoted cont
   assert.equal(route('eval worksheet generation').intent, 'eval');
   assert.equal(route("Don't run 'eval SQL'").intent === 'eval', false);
 });
+
+test('gerund implement statements and file-modify revocations stay read-only', () => {
+  const forbidden = route('Implementing an eval is forbidden');
+  assert.equal(forbidden.intent, 'eval');
+  assert.notEqual(forbidden.evalMode, 'implement');
+  assert.equal(forbidden.writesAllowed, false);
+  assert.equal(forbidden.stopBeforeCode, true);
+  assert.equal(forbidden.commands.some((command) => command.includes('--mode implement')), false);
+
+  const impl = route('Implement an eval for SQL');
+  const approved = reassessPlan(impl, { approveImplementation: true });
+  const next = reassessPlan(approved, { corrections: ['Do not modify any files'] });
+  assert.equal(next.intent, 'eval');
+  assert.equal(next.evalMode, 'plan');
+  assert.equal(next.writesAllowed, false);
+  assert.ok(next.commands.some((command) => command.includes('--mode plan')));
+  assert.equal(next.commands.some((command) => command.includes('--mode implement')), false);
+  assert.equal(next.commands.some((command) => command.includes('--mode run')), false);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+});
+
+test('unapproved or quoted run text keeps a plan on plan', () => {
+  const planned = route('Plan an eval for SQL');
+  for (const correction of ['We lack approval to run the eval', 'Show "run the eval"']) {
+    const next = reassessPlan(planned, { corrections: [correction] });
+    assert.equal(next.intent, 'eval', correction);
+    assert.equal(next.evalMode, 'plan', correction);
+    assert.equal(next.writesAllowed, false, correction);
+    assert.ok(next.commands.some((command) => command.includes('--mode plan')), correction);
+    assert.equal(next.commands.some((command) => command.includes('--mode run')), false, correction);
+  }
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
+});
+
+test('curly quoted contractions and $eval filenames stay off the eval route', () => {
+  for (const prompt of [
+    'Show \u2018don\u2019t eval SQL\u2019',
+    'Open $eval.md',
+  ]) {
+    const plan = route(prompt);
+    assert.notEqual(plan.intent, 'eval', prompt);
+    assert.equal(plan.autoSkills.includes('eval'), false, prompt);
+  }
+  assert.equal(route('$eval worksheet generation').intent, 'eval');
+  assert.equal(route('eval worksheet generation').intent, 'eval');
+});

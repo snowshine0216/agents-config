@@ -14,7 +14,7 @@ const unquoted = (text) => text
   .replace(/"[^"]*"/g, ' ')
   .replace(/(^|[^A-Za-z])'(?:[^']|'(?=[A-Za-z]))*'(?![A-Za-z])/g, '$1 ')
   .replace(/“[^”]*”/g, ' ')
-  .replace(/‘[^’]*’/g, ' ');
+  .replace(/‘(?:[^’]|’(?=[A-Za-z]))*’/g, ' ');
 
 const withoutEvalFiles = (text) => text.replace(EVAL_FILE_ALL, ' ').replace(EVAL_PATH_ALL, ' ').replace(EVAL_DIR_ALL, ' ');
 
@@ -22,7 +22,7 @@ const visibleText = (text) => withoutEvalFiles(unquoted(text)).replace(/\s+/g, '
 
 const hasBareEval = (text) => /(?:^|[^\w./-])evals?(?=$|[^\w./-]|[.!?](?:\s|$))/i.test(text);
 
-const isExplicitEval = (text) => /(?:^|\s)\$evals?\b/i.test(text);
+const isExplicitEval = (text) => /(?:^|\s)\$evals?(?=$|[^\w./-])/i.test(text);
 
 const hasTrigger = (text) => isExplicitEval(text)
   || /评测/.test(text)
@@ -46,16 +46,24 @@ const statusImplement = (text) => /\b(?:i(?:'m| am)|we(?:'re| are)|will|would|sh
   || /\b(?:team|they|he|she)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
   || /\bimplement(?:ing|ed)?\b[\s\S]{0,32}\byesterday\b/i.test(text);
 
-export const readOnlyRestriction = (text) => /\b(?:run[- ]only|only run(?: it| the eval)?|no edits?|no writes?|read[- ]only|(?:do not|don't|don’t|never) (?:edit|write))\b/i.test(text);
+export const readOnlyRestriction = (text) => /\b(?:run[- ]only|only run(?: it| the eval)?|no edits?|no writes?|read[- ]only|(?:do not|don't|don’t|never) (?:edit|write|modify))\b/i.test(text);
 
-export const zeroWriteRestriction = (text) => /\b(?:no writes?|never writes?|(?:do not|don't|don’t|never) write)\b/i.test(text);
+export const zeroWriteRestriction = (text) => /\b(?:no writes?|never writes?|(?:do not|don't|don’t|never) (?:write|modify))\b/i.test(text);
 
-export const affirmativeRun = (text) => /\b(?:please\s+)?run(?:\s+the)?\s+evals?\b/i.test(text)
-  && !/\b(?:do not|don't|don’t|never|not)\s+run\b/i.test(text);
+const visibleDirective = (text) => unquoted(String(text ?? '')).replace(/\s+/g, ' ').trim();
 
-const negatedRun = (text) => /\b(?:do not|don't|don’t|never|not)\s+run\b/i.test(text);
+export const affirmativeRun = (text) => {
+  const visible = visibleDirective(text);
+  return /(?:^|[.!?]\s+|please\s+)run(?:\s+the)?\s+evals?\b/i.test(visible)
+    && !/\b(?:do not|don't|don’t|never|not)\s+run\b/i.test(visible)
+    && !/\black(?:s|ing)? approval\b/i.test(visible);
+};
 
-const boundImplement = (text) => /(?:^|[.!?]\s+|please\s+)implement(?:ing)?\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text);
+const negatedRun = (text) => /\b(?:do not|don't|don’t|never|not)\s+run\b/i.test(text)
+  || /\black(?:s|ing)? approval\b[\s\S]{0,24}\brun\b/i.test(text);
+
+const boundImplement = (text) => /(?:^|[.!?]\s+|please\s+)implement\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text)
+  && !/\b(?:forbidden|prohibited|not allowed)\b/i.test(text);
 
 const wantsImplement = (text) => !asksHow(text) && !negatedImplement(text) && !statusImplement(text)
   && !readOnlyRestriction(text) && (
@@ -73,7 +81,7 @@ const modeOf = (visible, sanitized = visible) => {
 
 export const evalReassessFlags = (initialPlan, text) => {
   const classified = classifyEvalRequest(text);
-  const wantsRun = affirmativeRun(text);
+  const wantsRun = affirmativeRun(visibleDirective(text));
   const holdPlan = initialPlan.evalMode === 'plan' && text.trim() !== ''
     && wantsRun !== true && classified?.mode !== 'implement';
   const forceStop = classified?.mode === 'plan' || zeroWriteRestriction(text)
