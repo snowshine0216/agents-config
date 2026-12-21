@@ -55,10 +55,31 @@ test('negative controls do not launch the eval route', () => {
     'Rename eval.js to runner.js',
     'Run the quoted command "eval worksheet generation"',
     'Open src/eval.ts and fix the parser',
+    'eval-report.md',
+    'Open eval-report.md',
+    'src/eval/report.md',
+    '"EVAL worksheet generation"',
+    "'EVAL worksheet generation'",
+    'Run the quoted command "EVAL worksheet generation"',
   ]) {
     const plan = route(prompt);
     assert.notEqual(plan.intent, 'eval', prompt);
     assert.equal(plan.autoSkills.includes('eval'), false, prompt);
+  }
+});
+
+test('evaluating an implementation stays read-only run mode', () => {
+  for (const prompt of ['评测一下这个实现', '评测这个实现', 'evaluate this implementation', 'eval this implementation']) {
+    const plan = assertEvalRoute(prompt, 'run');
+    assert.equal(plan.stopBeforeCode, true, prompt);
+    assert.equal(plan.writesAllowed, false, prompt);
+  }
+});
+
+test('asking to implement an eval still grants implement writes', () => {
+  for (const prompt of ['实现一个评测', '编写评测', 'Implement an eval for my SQL generator. Catch wrong joins.']) {
+    const plan = assertEvalRoute(prompt, 'implement');
+    assert.equal(plan.writesAllowed, true, prompt);
   }
 });
 
