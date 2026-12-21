@@ -47,7 +47,9 @@ const asksHow = (text) => howToAsk(text) || /[?？]\s*$/.test(text);
 
 const hasQuestion = (text) => /[?？]/.test(text);
 
-const conditionalAuthority = (text) => /\b(?:only after|only if|if i approve|if approved|after i approve|after approval|once i approve|when i approve)\b/i.test(text);
+const conditionalAuthority = (text) => /\b(?:only after|only if|if i approve|if approved|after i approve|after approval|once i approve|once approved|when i approve)\b/i.test(text);
+
+const runEvalDirective = (text) => /(?:^|[.!?]\s+|please\s+)run(?:\s+(?:a|an|the))?\s+\$?evals?\b/i.test(text);
 
 const negatedImplement = (text) => /\b(?:cannot|can't|can’t|can not|did not|do not|don't|don’t|never|not|avoid|without)\b[\s\S]{0,24}\bimplement(?:ing)?\b/i.test(text)
   || /(?:不要|不|勿|禁止).{0,8}(?:实现|编写|写)/.test(text)
@@ -77,7 +79,7 @@ const visibleDirective = (text) => visibleText(String(text ?? ''));
 
 export const affirmativeRun = (text) => {
   const visible = visibleDirective(text);
-  return /(?:^|[.!?]\s+|please\s+)run(?:\s+the)?\s+\$?evals?\b/i.test(visible)
+  return runEvalDirective(visible)
     && !jsEval(visible)
     && !/[?？]/.test(visible)
     && !/\b(?:do not|don't|don’t|never|not)\s+run\b/i.test(visible)
@@ -89,10 +91,12 @@ export const affirmativeRun = (text) => {
 const runRevocation = (text) => /\b(?:do not|don't|don’t|never|not)\s+(?:run|execute)\b/i.test(spaced(text))
   || /(?:不要|勿|禁止|不)(?:运行|执行)/.test(spaced(text));
 
+export const evalCommandRestriction = (text) => runRevocation(text) || conditionalAuthority(spaced(text));
+
 const negatedRun = (text) => runRevocation(text)
   || /\black(?:s|ing)? approval\b[\s\S]{0,24}\brun\b/i.test(text)
   || /\brun\b[\s\S]{0,32}\b(?:not allowed|not authorized|not approved|unauthorized|forbidden|prohibited)\b/i.test(text)
-  || (/\brun(?:\s+the)?\s+\$?evals?\b/i.test(text) && conditionalAuthority(text));
+  || (/\brun(?:\s+(?:a|an|the))?\s+\$?evals?\b/i.test(text) && conditionalAuthority(text));
 
 const boundImplement = (text) => /(?:^|[.!?]\s+|please\s+)implement\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text)
   && !/\b(?:forbidden|prohibited|not allowed|not authorized|unauthorized|not approved)\b/i.test(text);
@@ -103,7 +107,7 @@ const wantsImplement = (text) => !asksHow(text) && !hasQuestion(text) && !condit
     || /(?:实现|编写)(?:一个)?评测|写一个评测/.test(text)
   );
 
-const runDirective = (text) => /(?:^|[.!?]\s+|please\s+)run(?:\s+the)?\s+\$?evals?\b/i.test(visibleDirective(text));
+const runDirective = (text) => runEvalDirective(visibleDirective(text));
 
 const implementEvalMention = (text) => /\bimplement(?:ing|ed)?\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text)
   || /(?:实现|编写)(?:一个)?评测|写一个评测/.test(text);
@@ -123,7 +127,7 @@ export const evalReassessFlags = (initialPlan, text) => {
   const wantsRun = classified?.mode === 'run' && affirmativeRun(text);
   const holdPlan = initialPlan.evalMode === 'plan' && text.trim() !== ''
     && wantsRun !== true && classified?.mode !== 'implement';
-  const forceStop = classified?.mode === 'plan' || zeroWriteRestriction(text) || runRevocation(text)
+  const forceStop = classified?.mode === 'plan' || zeroWriteRestriction(text) || evalCommandRestriction(text)
     || holdPlan || (initialPlan.evalMode === 'plan' && readOnlyRestriction(text));
   const forceRun = (wantsRun || readOnlyRestriction(text) || (classified?.mode === 'run' && initialPlan.evalMode !== 'plan'))
     && forceStop !== true;

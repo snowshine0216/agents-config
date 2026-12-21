@@ -115,3 +115,36 @@ test('standalone execute revocations keep the suite command on plan', () => {
   }
   assert.equal(route('eval worksheet generation').evalMode, 'run');
 });
+
+test('once-approved authority does not grant implement writes or promote run', () => {
+  assertPlanCommand(route('Implement an eval once approved'), 'Implement an eval once approved');
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval once approved'] }), 'Run eval once approved');
+  assertPlanCommand(route('Run eval once approved'), 'intake once approved');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
+});
+
+test('article run directives with only-if authority stay on plan', () => {
+  assertPlanCommand(route('Run an eval only if I approve'), 'Run an eval only if I approve');
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run an eval only if I approve'] }), 'plan then an eval only if');
+  assert.equal(route('Run an eval for SQL').evalMode, 'run');
+  assert.equal(route('eval worksheet generation').evalMode, 'run');
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
+});
+
+test('standalone conditional authority drops approved implement writes', () => {
+  const approved = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Only if I approve'] }), 'Only if I approve');
+  assert.equal(approved.writesAllowed, true);
+  assert.equal(reassessPlan(route('Plan an eval for SQL'), { approveImplementation: true }).evalMode, 'implement');
+});
+
+test('execute revocations override supplied eval implement mode', () => {
+  for (const prompt of ['Do not execute', '不要执行']) {
+    assertPlanCommand(route(prompt, { intent: 'eval', evalMode: 'implement' }), prompt);
+  }
+  assert.equal(route('Only run the eval for SQL', { evalMode: 'implement' }).evalMode, 'run');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+});

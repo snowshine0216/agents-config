@@ -1,7 +1,7 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
-import { classifyEvalRequest, evalReassessFlags, evalStopsBeforeCode, evalWritesAllowed, readOnlyRestriction, zeroWriteRestriction } from './eval-classify.mjs';
+import { classifyEvalRequest, evalCommandRestriction, evalReassessFlags, evalStopsBeforeCode, evalWritesAllowed, readOnlyRestriction, zeroWriteRestriction } from './eval-classify.mjs';
 import { evalCommand, evalSkillChoice } from './eval-plan.mjs';
 import { mergeReassessment, reassessEvalPlan } from './plan-reassess.mjs';
 
@@ -122,9 +122,11 @@ export const BOOTSTRAP_COMMANDS = Object.freeze(['node ~/.agents/scripts/trust-l
 const SETUP_REQUEST = /\b(?:set ?up|bootstrap|scaffold|initiali[sz]e|create|add)\b[^.]*\b(?:verification|records?|trust[- ]loop|feature map|ledger|criteria)\b/i;
 
 const resolvedEvalMode = (prompt, requestedEvalMode) => {
+  const text = String(prompt ?? '');
+  if (zeroWriteRestriction(text) || evalCommandRestriction(text)) return 'plan';
   const classified = classifyEvalRequest(prompt);
-  if (classified?.mode === 'plan' || zeroWriteRestriction(String(prompt ?? ''))) return 'plan';
-  const blockedWrite = readOnlyRestriction(String(prompt ?? ''))
+  if (classified?.mode === 'plan') return 'plan';
+  const blockedWrite = readOnlyRestriction(text)
     || (classified != null && classified.mode !== 'implement');
   const requested = blockedWrite && requestedEvalMode === 'implement' ? null : requestedEvalMode;
   return requested ?? classified?.mode ?? 'run';
