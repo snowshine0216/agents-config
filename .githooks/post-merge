@@ -1,0 +1,5 @@
+#!/bin/sh
+# Warn, never block, when a merge or pull deleted skill files the new commit no longer tracks.
+git rev-parse --verify --quiet ORIG_HEAD >/dev/null || exit 0
+command -v node >/dev/null 2>&1 || exit 0
+node "$(git rev-parse --show-toplevel)/scripts/trust-loop/skill-guard.mjs" ORIG_HEAD HEAD || true
