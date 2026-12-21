@@ -5,6 +5,7 @@
       "id": "trust-loop-tooling",
       "paths": [
         "scripts/trust-loop/**",
+        "scripts/eval/**",
         "tests/trust-loop/**"
       ],
       "boundaries": [

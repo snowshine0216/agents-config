@@ -1,0 +1,7 @@
+interface:
+  display_name: "Eval"
+  short_description: "Run, plan or implement a local eval."
+  default_prompt: "Use $eval to evaluate the current capability."
+
+policy:
+  allow_implicit_invocation: false
