@@ -4,15 +4,15 @@ const textOf = (prompt) => String(prompt ?? '').trim();
 
 const EVAL_NAME = '(?:[\\w.-]*(?:evaluate|evals?)[\\w.-]*|[^\\s/]*评测[^\\s/]*)\\.[A-Za-z0-9]+';
 const EVAL_FILE_ALL = new RegExp(`(?:^|[^\\w.-])\\/?(?:[\\w.-]+\\/)*${EVAL_NAME}`, 'gi');
-const EVAL_PATH_ALL = /(?:^|[^\w.-])\/?(?:[\w.-]+\/)+[\w./-]*(?:evaluate|evals?|评测)[\w./-]*/gi;
-const EVAL_DIR_ALL = /(?:^|[^\w.-])\/?(?:evaluate|evals?|评测)(?:\/[\w.-]+)+/gi;
+const EVAL_PATH_ALL = /(?:^|[^\w.-])\/?(?:[^/\s]+\/)+[^/\s]*(?:evaluate|evals?|评测)[^/\s]*/gi;
+const EVAL_DIR_ALL = /(?:^|[^\w.-])\/?(?:evaluate|evals?|评测)(?:\/[^/\s]+)+/gi;
 
 const unquoted = (text) => text
   .replace(/```[\s\S]*?```/g, ' ')
   .replace(/``[^`]*``/g, ' ')
   .replace(/`[^`]*`/g, ' ')
   .replace(/"[^"]*"/g, ' ')
-  .replace(/'[^']*'/g, ' ')
+  .replace(/(^|[^A-Za-z])'[^']*'(?![A-Za-z])/g, '$1 ')
   .replace(/“[^”]*”/g, ' ')
   .replace(/‘[^’]*’/g, ' ');
 
@@ -39,7 +39,7 @@ const asksHow = (text) => /\b(?:explain|how|what|why|when|where|should|could|wou
   || /[?？]\s*$/.test(text)
   || /如何|怎么|怎样|是否/.test(text);
 
-const negatedImplement = (text) => /\b(?:cannot|can't|can’t|can not|did not|do not|don't|don’t|never|not)\b[\s\S]{0,24}\bimplement(?:ing)?\b/i.test(text)
+const negatedImplement = (text) => /\b(?:cannot|can't|can’t|can not|did not|do not|don't|don’t|never|not|avoid|without)\b[\s\S]{0,24}\bimplement(?:ing)?\b/i.test(text)
   || /(?:不要|不|勿)(?:实现|编写)|(?:不要|不|勿)写(?:一个)?评测/.test(text);
 
 const statusImplement = (text) => /\b(?:i(?:'m| am)|we(?:'re| are)|will|would|shall|going to|decided to|implemented)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
@@ -47,6 +47,8 @@ const statusImplement = (text) => /\b(?:i(?:'m| am)|we(?:'re| are)|will|would|sh
   || /\bimplement(?:ing|ed)?\b[\s\S]{0,32}\byesterday\b/i.test(text);
 
 export const readOnlyRestriction = (text) => /\b(?:run[- ]only|only run(?: it| the eval)?|no edits?|no writes?|read[- ]only|(?:do not|don't|don’t) (?:edit|write))\b/i.test(text);
+
+export const zeroWriteRestriction = (text) => /\b(?:no writes?|(?:do not|don't|don’t) write)\b/i.test(text);
 
 const boundImplement = (text) => /\bimplement(?:ing)?\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text);
 

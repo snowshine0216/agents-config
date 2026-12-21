@@ -1,7 +1,7 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
-import { classifyEvalRequest, evalStopsBeforeCode, evalWritesAllowed, readOnlyRestriction } from './eval-classify.mjs';
+import { classifyEvalRequest, evalStopsBeforeCode, evalWritesAllowed, readOnlyRestriction, zeroWriteRestriction } from './eval-classify.mjs';
 import { evalCommand, evalSkillChoice } from './eval-plan.mjs';
 import { mergeReassessment, reassessEvalPlan } from './plan-reassess.mjs';
 
@@ -123,7 +123,7 @@ const SETUP_REQUEST = /\b(?:set ?up|bootstrap|scaffold|initiali[sz]e|create|add)
 
 const resolvedEvalMode = (prompt, requestedEvalMode) => {
   const classified = classifyEvalRequest(prompt);
-  if (classified?.mode === 'plan') return 'plan';
+  if (classified?.mode === 'plan' || zeroWriteRestriction(String(prompt ?? ''))) return 'plan';
   const blockedWrite = readOnlyRestriction(String(prompt ?? ''))
     || (classified != null && classified.mode !== 'implement');
   const requested = blockedWrite && requestedEvalMode === 'implement' ? null : requestedEvalMode;
@@ -172,9 +172,13 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
   if (initialPlan.intent === 'eval') {
     const text = corrections.join(' ');
     const classified = classifyEvalRequest(text);
-    const keepPlan = initialPlan.evalMode === 'plan' && readOnlyRestriction(text);
-    const forceStop = planningRestriction(text) || classified?.mode === 'plan' || keepPlan;
-    const forceRun = (classified?.mode === 'run' || readOnlyRestriction(text)) && forceStop !== true;
+    const wantsRun = classified?.mode === 'run' && /\brun\b/i.test(text);
+    const holdPlan = initialPlan.evalMode === 'plan' && text.trim() !== ''
+      && wantsRun !== true && classified?.mode !== 'implement';
+    const forceStop = planningRestriction(text) || classified?.mode === 'plan' || zeroWriteRestriction(text)
+      || holdPlan || (initialPlan.evalMode === 'plan' && readOnlyRestriction(text));
+    const forceRun = (wantsRun || readOnlyRestriction(text) || (classified?.mode === 'run' && initialPlan.evalMode !== 'plan'))
+      && forceStop !== true;
     return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop, forceRun }, deriveWorkflowPlan, mergePlan);
   }
   const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;

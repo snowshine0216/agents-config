@@ -45,15 +45,17 @@ test('do-not-write restrictions drop implement writes at intake and after approv
 
   const impl = route('Implement an eval for SQL');
   const afterIntake = reassessPlan(impl, { corrections: ['Do not write any files'] });
-  assert.equal(afterIntake.evalMode, 'run');
+  assert.equal(afterIntake.evalMode, 'plan');
   assert.equal(afterIntake.writesAllowed, false);
   assert.equal(afterIntake.commands.some((command) => command.includes('--mode implement')), false);
+  assert.equal(afterIntake.commands.some((command) => command.includes('--mode run')), false);
 
   const approved = reassessPlan(impl, { approveImplementation: true });
   const afterApproval = reassessPlan(approved, { corrections: ['Do not write any files'] });
-  assert.equal(afterApproval.evalMode, 'run');
+  assert.equal(afterApproval.evalMode, 'plan');
   assert.equal(afterApproval.writesAllowed, false);
   assert.equal(afterApproval.stopBeforeCode, true);
+  assert.equal(afterApproval.commands.some((command) => command.includes('--mode run')), false);
 });
 
 test('a supplied implement mode cannot override a read-only eval request', () => {
@@ -118,4 +120,53 @@ test('plan and no-write constraints keep the suite command on plan', () => {
   assert.equal(next.stopBeforeCode, true);
   assert.ok(next.commands.some((command) => command.includes('--mode plan')));
   assert.equal(next.commands.some((command) => command.includes('--mode run')), false);
+});
+
+test('avoid and without implement refusals stay read-only', () => {
+  for (const prompt of [
+    'Avoid implementing an eval',
+    'Run the eval without implementing an eval',
+  ]) {
+    const plan = route(prompt);
+    assert.equal(plan.intent, 'eval', prompt);
+    assert.notEqual(plan.evalMode, 'implement', prompt);
+    assert.equal(plan.writesAllowed, false, prompt);
+    assert.equal(plan.stopBeforeCode, true, prompt);
+    assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false, prompt);
+  }
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+});
+
+test('unicode evaluate paths and apostrophe-quoted eval text stay off the eval route', () => {
+  for (const prompt of [
+    'Open evaluate/中文.md',
+    "Don't run 'eval SQL'",
+  ]) {
+    const plan = route(prompt);
+    assert.notEqual(plan.intent, 'eval', prompt);
+    assert.equal(plan.autoSkills.includes('eval'), false, prompt);
+  }
+  assert.equal(route('evaluate the SQL generator').intent, 'eval');
+  assert.equal(route('eval worksheet generation').intent, 'eval');
+});
+
+test('zero-write and plan refinements keep the suite command off run', () => {
+  const impl = route('Implement an eval for SQL');
+  const approved = reassessPlan(impl, { approveImplementation: true });
+  const noWrites = reassessPlan(approved, { corrections: ['No writes'] });
+  assert.equal(noWrites.intent, 'eval');
+  assert.equal(noWrites.evalMode, 'plan');
+  assert.equal(noWrites.writesAllowed, false);
+  assert.equal(noWrites.stopBeforeCode, true);
+  assert.ok(noWrites.commands.some((command) => command.includes('--mode plan')));
+  assert.equal(noWrites.commands.some((command) => command.includes('--mode run')), false);
+
+  const planned = route('Plan an eval for SQL');
+  const refined = reassessPlan(planned, { corrections: ['The eval should cover wrong joins'] });
+  assert.equal(refined.intent, 'eval');
+  assert.equal(refined.evalMode, 'plan');
+  assert.equal(refined.writesAllowed, false);
+  assert.ok(refined.commands.some((command) => command.includes('--mode plan')));
+  assert.equal(refined.commands.some((command) => command.includes('--mode run')), false);
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
 });
