@@ -7,6 +7,7 @@ const QUOTED_EVAL = [
   /'[^']*\b(?:evals?|evaluate)\b[^']*'/i,
   /“[^”]*\b(?:evals?|evaluate)\b[^”]*”/i,
   /‘[^’]*\b(?:evals?|evaluate)\b[^’]*’/i,
+  /`[^`]*\b(?:evals?|evaluate|implement)\b[^`]*`/i,
   /"[^"]*评测[^"]*"/,
   /'[^']*评测[^']*'/,
   /“[^”]*评测[^”]*”/,
@@ -14,6 +15,13 @@ const QUOTED_EVAL = [
 ];
 
 const EVAL_FILE = /(?:^|[^\w./-])(?:[\w.-]+\/)*(?:(?:evals?|evaluate)(?:[-./][\w./-]+)|[^\s/]*评测[^\s/]*\.[A-Za-z0-9]+)/i;
+
+const unquoted = (text) => text
+  .replace(/`[^`]*`/g, ' ')
+  .replace(/"[^"]*"/g, ' ')
+  .replace(/'[^']*'/g, ' ')
+  .replace(/“[^”]*”/g, ' ')
+  .replace(/‘[^’]*’/g, ' ');
 
 const isQuotedEval = (text) => QUOTED_EVAL.some((pattern) => pattern.test(text));
 
@@ -42,7 +50,8 @@ const isNegative = (text) => jsEval(text) || (!isExplicitEval(text) && (
   || (isEvalFilename(text) && !hasIndependentTrigger(text))
 ));
 
-const asksHow = (text) => /\b(?:explain|how|what|why|when|where)\b/i.test(text)
+const asksHow = (text) => /\b(?:explain|how|what|why|when|where|should|could|would)\b/i.test(text)
+  || /\?\s*$/.test(text)
   || /如何|怎么|怎样/.test(text);
 
 const wantsImplement = (text) => !asksHow(text) && (
@@ -60,8 +69,9 @@ const modeOf = (text) => {
 
 export const classifyEvalRequest = (prompt) => {
   const text = textOf(prompt);
-  if (!text || isNegative(text) || !hasTrigger(text)) return null;
-  return { mode: modeOf(text) };
+  const visible = unquoted(text).trim();
+  if (!text || isNegative(text) || !visible || isNegative(visible) || !hasTrigger(visible)) return null;
+  return { mode: modeOf(visible) };
 };
 
 export const evalWritesAllowed = (mode) => mode === 'implement';

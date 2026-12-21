@@ -32,7 +32,7 @@ export const mergeReassessment = (initialPlan, next, { intent, stayStopped, manu
     requiredCheckClasses: uniq([...initialPlan.requiredCheckClasses, ...next.requiredCheckClasses]),
     stages,
     expectedStages: toExpectedStages(stages),
-    ...(next.evalMode && !stayStopped ? evalPlanState(next.evalMode) : {}),
+    ...(next.evalMode ? evalPlanState(next.evalMode) : {}),
   };
 };
 

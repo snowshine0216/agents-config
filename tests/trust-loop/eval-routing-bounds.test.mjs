@@ -33,18 +33,49 @@ test('explicit $eval still routes when the prompt names eval.js', () => {
   assert.equal(route('src/eval.js').intent === 'eval', false);
 });
 
-test('a plan-eval correction drops implement writes', () => {
+test('a plan-eval correction drops implement writes and the implement command', () => {
   const impl = route('Implement an eval for my SQL generator. Catch wrong joins.');
   const next = reassessPlan(impl, { corrections: ['Plan an eval instead'] });
   assert.equal(next.intent, 'eval');
   assert.equal(next.evalMode, 'plan');
   assert.equal(next.writesAllowed, false);
   assert.equal(next.stopBeforeCode, true);
+  assert.ok(next.commands.some((command) => command.includes('--mode plan')));
+  assert.equal(next.commands.some((command) => command.includes('--mode implement')), false);
 });
 
-test('the eval route names the native disposable suite command', () => {
+test('approving an eval plan switches the command to implement', () => {
+  const planned = route('Plan an eval for my SQL generator');
+  const approved = reassessPlan(planned, { approveImplementation: true });
+  assert.equal(approved.evalMode, 'implement');
+  assert.equal(approved.writesAllowed, true);
+  assert.ok(approved.commands.some((command) => command.includes('--mode implement')));
+  assert.equal(approved.commands.some((command) => command.includes('--mode plan')), false);
+});
+
+test('should-implement questions and quoted implement examples stay read-only', () => {
+  for (const prompt of [
+    'Should I implement an eval?',
+    '`Implement an eval for my SQL generator`',
+  ]) {
+    const plan = route(prompt);
+    assert.notEqual(plan.writesAllowed, true, prompt);
+    assert.notEqual(plan.evalMode, 'implement', prompt);
+  }
+});
+
+test('a quoted $eval example does not launch the eval route', () => {
+  const plan = route('Print "run $eval worksheet generation"');
+  assert.notEqual(plan.intent, 'eval');
+  assert.equal(plan.autoSkills.includes('eval'), false);
+  assert.equal(route('$eval worksheet generation').intent, 'eval');
+});
+
+test('the eval route names a project-aware native suite command', () => {
   const plan = route('eval worksheet generation');
   assert.equal(plan.intent, 'eval');
   assert.ok(Array.isArray(plan.commands));
   assert.ok(plan.commands.some((command) => command.includes('scripts/eval/suite.mjs')));
+  assert.ok(plan.commands.some((command) => command.includes('--project .')));
+  assert.equal(plan.commands.some((command) => command.startsWith('node scripts/eval/suite.mjs')), false);
 });

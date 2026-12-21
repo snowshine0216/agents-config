@@ -14,13 +14,14 @@ export const nextEvalMode = (initialPlan, approveImplementation) => {
   return initialPlan.evalMode ?? 'run';
 };
 
+export const evalCommand = (mode) => {
+  const suiteMode = mode === 'implement' || mode === 'run' ? mode : 'plan';
+  return `node ~/.agents/scripts/eval/suite.mjs --mode ${suiteMode} --project .`;
+};
+
 export const evalPlanState = (mode) => ({
   evalMode: mode,
   writesAllowed: evalWritesAllowed(mode),
   stopBeforeCode: evalStopsBeforeCode(mode),
+  commands: [evalCommand(mode)],
 });
-
-export const evalCommand = (mode) => {
-  const suiteMode = mode === 'implement' || mode === 'run' ? mode : 'plan';
-  return `node scripts/eval/suite.mjs --mode ${suiteMode} --project .`;
-};
