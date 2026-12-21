@@ -1,7 +1,7 @@
 // App source variants, layouts, and corpus for the Python 3 stdlib orders pilot fixture.
 
 export const DEFAULT_LAYOUT = Object.freeze({
-  pkg: 'orders', decodePath: 'orders/decode.py', submitPath: 'orders/submit.py',
+  pkg: 'orders', decodePath: 'orders/decode.py', submitPath: 'orders/submit.py', retryPolicyPath: 'orders/retry_policy.py',
   commands: Object.freeze({
     unit: 'test', static: 'check', integration: 'contract', property: 'property',
     fuzz: 'fuzz', model: 'model', mutation: 'mutate', replay: 'replay',
@@ -9,12 +9,14 @@ export const DEFAULT_LAYOUT = Object.freeze({
 });
 
 export const PORTED_LAYOUT = Object.freeze({
-  pkg: 'ingest', decodePath: 'ingest/parse.py', submitPath: 'ingest/dispatch.py',
+  pkg: 'ingest', decodePath: 'ingest/parse.py', submitPath: 'ingest/dispatch.py', retryPolicyPath: 'ingest/retry_policy.py',
   commands: Object.freeze({
     unit: 'py-unit', static: 'py-ast', integration: 'py-contract', property: 'py-prop',
     fuzz: 'py-fuzz', model: 'py-model', mutation: 'py-mutate', replay: 'py-replay',
   }),
 });
+
+export const RETRY_POLICY_PY = 'DEFAULT_MAX_RETRIES = 2\n';
 
 const decodeBody = ({ maxKeyGuard, keyExpr }) => `import json
 MAX_KEY_LEN = 64

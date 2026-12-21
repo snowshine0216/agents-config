@@ -85,9 +85,18 @@ class PropertyTests(unittest.TestCase):
 
 export const testFuzzPy = (layout) => `import hashlib, os, pathlib, random, tempfile, unittest
 from ${moduleImport(layout.decodePath)} import DecodeError, decode_order
-from ${moduleImport(layout.submitPath)} import OrderStore
+from ${moduleImport(layout.submitPath)} import OrderStore, submit_order
 
 CORPUS = pathlib.Path('tests/corpus/orders')
+
+class LocalProvider:
+    def __init__(self): self.accepted = set()
+    def has_accepted(self, key): return key in self.accepted
+    def send(self, order):
+        self.accepted.add(order['key']); return order
+
+def handle_raw_order(raw: bytes, store: OrderStore, provider: LocalProvider):
+    return submit_order(decode_order(raw), store, provider)
 
 def corpus_digest():
     h = hashlib.sha256()
@@ -97,22 +106,27 @@ def corpus_digest():
 class FuzzTests(unittest.TestCase):
     def test_decode_fuzz(self):
         rng = random.Random(int(os.environ.get('TRUST_LOOP_SEED', '1')) + 7)
-        samples = [p.read_bytes() for p in sorted(CORPUS.iterdir())]
-        samples.extend([b'\\xff\\xfe', ('{"key":"' + 'z' * 70 + '","item":"x","qty":1}').encode('utf-8')])
+        invalid_samples = [p.read_bytes() for p in sorted(CORPUS.iterdir()) if p.name != 'valid.json']
+        invalid_samples.extend([b'\\xff\\xfe', ('{"key":"' + 'z' * 70 + '","item":"x","qty":1}').encode('utf-8')])
         with tempfile.TemporaryDirectory() as tmp:
-            store = OrderStore(os.path.join(tmp, 'fuzz.db'))
+            store, prov = OrderStore(os.path.join(tmp, 'fuzz.db')), LocalProvider()
             try:
-                self.assertEqual(decode_order(b'{"key":"ctrl-1","item":"book","qty":1}')['key'], 'ctrl-1')
+                handle_raw_order((CORPUS / 'valid.json').read_bytes(), store, prov)
+                self.assertEqual(store.all_keys(), ['ord-1'])
+                for raw in invalid_samples:
+                    rejected = False
+                    try: handle_raw_order(raw, store, prov)
+                    except DecodeError: rejected = True
+                    self.assertTrue(rejected, f'invalid sample accepted; db={store.all_keys()}')
+                    self.assertEqual(store.all_keys(), ['ord-1'])
                 for i in range(150):
-                    raw = samples[i % len(samples)] if i < len(samples) else bytes(rng.randrange(256) for _ in range(rng.randint(0, 80)))
-                    if len(raw) > 1024: continue
+                    raw = bytes(rng.randrange(256) for _ in range(rng.randint(0, 80)))
+                    before = list(store.all_keys())
                     try:
-                        parsed = decode_order(raw)
-                        self.assertIsInstance(parsed['key'], str)
-                        self.assertLessEqual(len(parsed['key']), 64, f'overlong key accepted on mutation {i}')
-                        self.assertIsInstance(parsed['qty'], int)
-                        self.assertGreater(parsed['qty'], 0)
-                    except DecodeError: pass
-                self.assertEqual(store.all_keys(), [])
+                        res = handle_raw_order(raw, store, prov)
+                        self.assertLessEqual(len(res['order']['key']), 64, f'overlong key on mutation {i}')
+                        self.assertGreater(res['order']['qty'], 0)
+                    except DecodeError:
+                        self.assertEqual(store.all_keys(), before)
             finally: store.close()
 `;

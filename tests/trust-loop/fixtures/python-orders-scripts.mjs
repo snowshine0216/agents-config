@@ -87,7 +87,7 @@ export const adapterForPythonOrders = (layout = DEFAULT_LAYOUT, { withPropertyFu
       { id: 'decode.rejects-malformed', class: 'fuzz', assertions: ['orders.decode.fuzz'] },
       { id: 'decode.max-key-guard', class: 'integration', assertions: ['orders.decode.rejects-overlong-key'], safeguard: true },
     ] },
-    { id: 'submit', paths: [layout.submitPath], boundaries: ['variable-input', 'concurrency', 'external-integration', 'critical-invariant'], behaviors: [
+    { id: 'submit', paths: [layout.submitPath, layout.retryPolicyPath], boundaries: ['variable-input', 'concurrency', 'external-integration', 'critical-invariant'], behaviors: [
       { id: 'submit.dedup-retry', class: 'integration', assertions: ['orders.submit.dedup-on-lost-ack'], safeguard: true },
       { id: 'submit.distinct-keys', class: 'integration', assertions: ['orders.submit.distinct-keys-persist'] },
       { id: 'submit.property-keys', class: 'property', assertions: ['orders.submit.property'] },

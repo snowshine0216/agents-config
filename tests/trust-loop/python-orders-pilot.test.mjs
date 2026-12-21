@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bootstrapProject } from '../../scripts/trust-loop/bootstrap.mjs';
 import { diagnose } from '../../scripts/trust-loop/doctor.mjs';
-import { DECODE_VARIANTS, DEFAULT_LAYOUT, PORTED_LAYOUT, SUBMIT_VARIANTS } from './fixtures/python-orders-app.mjs';
+import { DECODE_VARIANTS, DEFAULT_LAYOUT, PORTED_LAYOUT, RETRY_POLICY_PY, SUBMIT_VARIANTS } from './fixtures/python-orders-app.mjs';
 import { commitRepo, createPythonOrdersRepo, readRepoJson, writeRepoFiles } from './fixtures/python-orders.mjs';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '../../scripts/trust-loop/trust-loop.mjs');
@@ -105,9 +105,21 @@ test('Python pilot Control 3: submit retry dedup, forbidden import, stale receip
 
   const okRepo = join(dirname(repo), 'ok-submit');
   const ok = createPythonOrdersRepo(okRepo);
+  writeRepoFiles(okRepo, { [ok.layout.retryPolicyPath]: `${RETRY_POLICY_PY}# tuned\n` });
+  commitRepo(okRepo, 'touch submit capability retry policy');
   const okArgs = ['--repo', okRepo, '--base', ok.base, '--task', 'P3', '--run-id', 'g1', '--out', `${out}-ok`];
-  assert.equal(cli(home, 'run', ...okArgs).code, 0);
-  assert.equal(cli(home, 'verify', ...okArgs).code, 0);
+  const okRun = cli(home, 'run', ...okArgs);
+  assert.equal(okRun.code, 0);
+  const okClasses = new Set(okRun.json.attempts.map((a) => a.class));
+  for (const cls of ['unit', 'static', 'integration', 'property', 'model', 'mutation', 'replay']) {
+    assert.ok(okClasses.has(cls), `expected ${cls} to execute`);
+  }
+  const okVerdict = cli(home, 'verify', ...okArgs);
+  assert.equal(okVerdict.code, 0);
+  assert.equal(okVerdict.json.rules['behavior.proof'].verdict, 'PASS');
+  assert.equal(okVerdict.json.rules['model.scope'].verdict, 'PASS');
+  assert.equal(okVerdict.json.rules['model.freshness'].verdict, 'PASS');
+  assert.equal(okVerdict.json.rules['check.classes'].verdict, 'PASS');
 
   writeRepoFiles(okRepo, { 'orders/bypass.py': 'import sqlite3\n' });
   const bypass = spawnSync('python3', ['scripts/check.py'], { cwd: okRepo, encoding: 'utf8' });
@@ -123,13 +135,18 @@ test('Python pilot Control 3: submit retry dedup, forbidden import, stale receip
 
   const dropRepo = join(dirname(repo), 'drop-case');
   const d = createPythonOrdersRepo(dropRepo);
-  writeRepoFiles(dropRepo, { [d.layout.submitPath]: `${SUBMIT_VARIANTS.ok}# edited\n` });
+  writeRepoFiles(dropRepo, { [d.layout.retryPolicyPath]: `${RETRY_POLICY_PY}# edited\n` });
   const adapter = readRepoJson(dropRepo, '.trust-loop/adapter.json');
   adapter.capabilities = adapter.capabilities.map((c) => (c.id === 'submit' ? { ...c, behaviors: c.behaviors.filter((b) => b.id !== 'submit.dedup-retry') } : c));
   writeRepoFiles(dropRepo, { '.trust-loop/adapter.json': adapter });
   commitRepo(dropRepo, 'try dropping dedup behavior');
-  const dropPlan = cli(home, 'plan', '--repo', dropRepo, '--base', d.base);
-  assert.ok(dropPlan.json.obligations.some((o) => o.id === 'submit.dedup-retry'), 'base requirement survives candidate removal');
+  const dropArgs = ['--repo', dropRepo, '--base', d.base, '--task', 'P3', '--run-id', 'd1', '--out', `${out}-drop`];
+  assert.ok(cli(home, 'plan', '--repo', dropRepo, '--base', d.base).json.obligations.some((o) => o.id === 'submit.dedup-retry'));
+  assert.equal(cli(home, 'run', ...dropArgs).code, 0);
+  const intFile = findResult(`${out}-drop`, 'd1', 'integration', 'full-integration.json');
+  const intEnv = JSON.parse(readFileSync(intFile, 'utf8'));
+  writeFileSync(intFile, JSON.stringify({ ...intEnv, assertions: intEnv.assertions.filter((r) => r.name !== 'orders.submit.dedup-on-lost-ack') }));
+  assert.equal(cli(home, 'verify', ...dropArgs).code, 2);
 }));
 
 test('Python pilot Control 4: porting to renamed modules and Make targets preserves normalized verdicts', () => withSandbox('py-pilot-c4-', ({ home, repo, out }) => {

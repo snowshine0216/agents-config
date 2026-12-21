@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { CORPUS_FILES, DECODE_VARIANTS, DEFAULT_LAYOUT, SUBMIT_VARIANTS } from './python-orders-app.mjs';
+import { CORPUS_FILES, DECODE_VARIANTS, DEFAULT_LAYOUT, RETRY_POLICY_PY, SUBMIT_VARIANTS } from './python-orders-app.mjs';
 import { adapterForPythonOrders, checkPy, gatePy, mutatePy, renderMakefile } from './python-orders-scripts.mjs';
 import { testFuzzPy, testPropertiesPy, testSubmitPy } from './python-orders-checks.mjs';
 import { runCheckPy, testModelPy, testReplayPy } from './python-orders-extra-checks.mjs';
@@ -38,6 +38,7 @@ export const createPythonOrdersRepo = (repo, {
     [`${layout.pkg}/__init__.py`]: '',
     [layout.decodePath]: decode,
     [layout.submitPath]: submit,
+    [layout.retryPolicyPath]: RETRY_POLICY_PY,
     'scripts/check.py': checkPy(layout),
     'scripts/gate.py': gatePy(),
     'scripts/mutate.py': mutatePy(layout),
