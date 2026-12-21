@@ -140,3 +140,42 @@ test('JavaScript line terminators and comment order stay off the eval route', ()
   assert.equal(route('eval /* comment */ (source)').intent === 'eval', false);
   assert.equal(route('eval worksheet generation').evalMode, 'run');
 });
+
+test('ask-approval and remain-in-planning drop implement writes', () => {
+  assertPlanCommand(route('Implement an eval. Ask for my approval before writing files'), 'Implement an eval. Ask for my approval before writing files');
+  assertPlanCommand(route('Implement an eval. Remain in planning mode'), 'Implement an eval. Remain in planning mode');
+  const approved = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Ask for my approval before writing files'] }), 'Ask for my approval before writing files');
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Remain in planning mode'] }), 'Remain in planning mode');
+  assertPlanCommand(route('Ask for my approval before writing files', { intent: 'eval', evalMode: 'implement' }), 'intake ask approval');
+  assertPlanCommand(route('Remain in planning mode', { intent: 'eval', evalMode: 'implement' }), 'intake remain planning');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+});
+
+test('only-with-approval stays plan while noun targets stay run', () => {
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval only with my approval'] }), 'Run eval only with my approval');
+  assertPlanCommand(route('Run eval only with my approval'), 'intake only with my approval');
+  for (const prompt of ['Run eval for approval prediction', 'Run eval for travel planning']) {
+    const intake = route(prompt);
+    assert.equal(intake.intent, 'eval', prompt);
+    assert.equal(intake.evalMode, 'run', prompt);
+    assert.equal(intake.writesAllowed, false, prompt);
+    assert.ok(intake.commands.some((command) => command.includes('--mode run')), prompt);
+    assert.equal(reassessPlan(planned, { corrections: [prompt] }).evalMode, 'run', prompt);
+  }
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
+});
+
+test('quoted-comment and parenthesized JavaScript eval stay off the eval route', () => {
+  for (const prompt of ['eval /* " */ (source) /* " */', '(eval)(source)']) {
+    const plan = route(prompt);
+    assert.notEqual(plan.intent, 'eval', JSON.stringify(prompt));
+    assert.equal(plan.autoSkills.includes('eval'), false, JSON.stringify(prompt));
+    assert.equal(plan.commands?.some((command) => command.includes('suite.mjs')) ?? false, false, JSON.stringify(prompt));
+    const planned = route('Plan an eval for SQL');
+    assertPlanCommand(reassessPlan(planned, { corrections: [prompt] }), JSON.stringify(prompt));
+  }
+  assert.equal(route('eval(source)').intent === 'eval', false);
+  assert.equal(route('eval worksheet generation').evalMode, 'run');
+});
