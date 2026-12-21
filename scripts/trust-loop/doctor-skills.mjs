@@ -35,7 +35,8 @@ const checkSkillEntry = (skillPath, repoReal) => {
   }
   const readme = join(skillPath, 'features/README.md');
   const records = [join(skillPath, 'SKILL.md'), readme].flatMap((r) => checkRecord(r, repoReal));
-  return records.length ? records : checkRecipeLinks(readme, repoReal);
+  const readable = existsSync(readme) && isInsideRepo(safeRealpath(readme), repoReal);
+  return readable ? [...records, ...checkRecipeLinks(readme, repoReal)] : records;
 };
 
 const entriesOf = (repoDir, unsafeParents) => ['.claude/skills', '.agents/skills']
