@@ -18,7 +18,8 @@ const unquoted = (text) => text
   .replace(/「[^」]*」/g, ' ')
   .replace(/『[^』]*』/g, ' ')
   .replace(/«[^»]*»/g, ' ')
-  .replace(/‹[^›]*›/g, ' ');
+  .replace(/‹[^›]*›/g, ' ')
+  .replace(/„[^“]*“/g, ' ');
 
 const withoutEvalFiles = (text) => text.replace(EVAL_FILE_ALL, ' ').replace(EVAL_PATH_ALL, ' ').replace(EVAL_DIR_ALL, ' ');
 
@@ -45,7 +46,7 @@ const asksHow = (text) => /\b(?:explain|how|what|why|when|where|should|could|wou
 
 const negatedImplement = (text) => /\b(?:cannot|can't|can’t|can not|did not|do not|don't|don’t|never|not|avoid|without)\b[\s\S]{0,24}\bimplement(?:ing)?\b/i.test(text)
   || /(?:不要|不|勿|禁止).{0,8}(?:实现|编写|写)/.test(text)
-  || /(?:实现|编写|写).{0,16}(?:禁止|不允许)/.test(text);
+  || /(?:实现|编写|写).{0,16}(?:禁止|不允许|未获授权|未授权|未批准)/.test(text);
 
 const statusImplement = (text) => /\b(?:i(?:'m| am)|we(?:'re| are)|will|would|shall|going to|decided to|implemented)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
   || /\b(?:team|they|he|she)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
@@ -56,8 +57,8 @@ const spaced = (text) => String(text ?? '').replace(/\s+/g, ' ');
 
 const fileWriteRevocation = (text) => {
   const visible = spaced(text);
-  return /\b(?:do not|don't|don’t|never)\s+(?:(?:edit|write|modify|change|create|touch)|make\s+(?:any\s+)?changes?)\b/i.test(visible)
-    || /(?:不要|勿|禁止|不)(?:写入|创建|新增|修改|改写|改|写)(?:任何)?文件/.test(visible);
+  return /\b(?:do not|don't|don’t|never)\s+(?:(?:edit|write|modify|change|create|touch|add)|make\s+(?:any\s+)?changes?)\b/i.test(visible)
+    || /(?:不要|勿|禁止|不)(?:写入|创建|新增|新建|修改|改写|改|写)(?:任何)?文件/.test(visible);
 };
 
 export const readOnlyRestriction = (text) => fileWriteRevocation(text)
@@ -74,16 +75,16 @@ export const affirmativeRun = (text) => {
     && !jsEval(visible)
     && !/[?？]/.test(visible)
     && !/\b(?:do not|don't|don’t|never|not)\s+run\b/i.test(visible)
-    && !/\b(?:not allowed|not authorized|unauthorized|forbidden|prohibited)\b/i.test(visible)
+    && !/\b(?:not allowed|not authorized|not approved|unauthorized|forbidden|prohibited|only after)\b/i.test(visible)
     && !/\black(?:s|ing)? approval\b/i.test(visible);
 };
 
 const negatedRun = (text) => /\b(?:do not|don't|don’t|never|not)\s+run\b/i.test(text)
   || /\black(?:s|ing)? approval\b[\s\S]{0,24}\brun\b/i.test(text)
-  || /\brun\b[\s\S]{0,24}\b(?:not allowed|not authorized|unauthorized|forbidden|prohibited)\b/i.test(text);
+  || /\brun\b[\s\S]{0,32}\b(?:not allowed|not authorized|not approved|unauthorized|forbidden|prohibited|only after)\b/i.test(text);
 
 const boundImplement = (text) => /(?:^|[.!?]\s+|please\s+)implement\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text)
-  && !/\b(?:forbidden|prohibited|not allowed)\b/i.test(text);
+  && !/\b(?:forbidden|prohibited|not allowed|not authorized|unauthorized|not approved)\b/i.test(text);
 
 const wantsImplement = (text) => !asksHow(text) && !negatedImplement(text) && !statusImplement(text)
   && !readOnlyRestriction(text) && (
@@ -91,9 +92,12 @@ const wantsImplement = (text) => !asksHow(text) && !negatedImplement(text) && !s
     || /(?:实现|编写)(?:一个)?评测|写一个评测/.test(text)
   );
 
+const runDirective = (text) => /(?:^|[.!?]\s+|please\s+)run(?:\s+the)?\s+evals?\b/i.test(visibleDirective(text));
+
 const modeOf = (visible, sanitized = visible) => {
   if (/\bplan(?:ning)?\b/i.test(sanitized) || /计划|规划/.test(sanitized) || negatedRun(sanitized)) return 'plan';
   if (wantsImplement(sanitized)) return 'implement';
+  if (runDirective(sanitized) && affirmativeRun(sanitized) !== true) return 'plan';
   const bare = visible.replace(/\$/g, '').replace(/[?!.,。！？]/g, '').trim().toLowerCase();
   if (['eval', 'evals', 'evaluate', '评测', '评测一下'].includes(bare)) return 'clarify';
   return 'run';
