@@ -69,9 +69,10 @@ const prevToken = (src, i, comments) => {
   return src.slice(k + 1, j + 1);
 };
 
-const openParen = (src, close) => {
+const openParen = (src, close, comments) => {
   let depth = 0;
   for (let j = close; j >= 0; j -= 1) {
+    if (comments[j] === 1) continue;
     if (src[j] === ')') depth += 1;
     else if (src[j] === '(') {
       depth -= 1;
@@ -84,7 +85,7 @@ const openParen = (src, close) => {
 const controlHeader = (src, i, comments) => {
   const close = skipBack(src, i - 1, comments);
   if (src[close] !== ')') return false;
-  const open = openParen(src, close);
+  const open = openParen(src, close, comments);
   return open >= 0 && /^(?:if|while|for|with)$/i.test(prevToken(src, open, comments));
 };
 

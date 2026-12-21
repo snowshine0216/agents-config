@@ -57,7 +57,7 @@ const hasQuestion = (text) => /[?？]/.test(text);
 
 const pendingAuthority = (text) => /\b(?:wait(?:ing)?(?:\s+(?:for|until))?|once|after|until|when|without|if|get|give|need|require|ask(?:ing)?|before|only with)\b[\s\S]{0,48}\b(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
   || /\b(?:approv(?:e|es|ed|ing|al)|permissions?)\s+(?:first|(?:is\s+|are\s+)?(?:still\s+)?(?:required|pending))\b/i.test(text)
-  || /\bpending(?:\s+\w+){0,3}\s+(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
+  || /\bpending\b[\s\S]{0,48}\b(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
   || /\black(?:s|ing)? approval\b/i.test(text)
   || /(?:等|待|未经).{0,12}(?:许可|同意)|批准/.test(text);
 
