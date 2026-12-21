@@ -6,11 +6,11 @@ Source plan: Tutor checkout `tasks/plan-global-verification.md` (20 December 202
 
 | Field | Value |
 |---|---|
-| Revision | `37d3b336891e32adc70f11852d81a56de1e89fbc` (earlier pins: `52e67c9`, `81c5be1`) |
-| Bundle | `trust-loop-37d3b336891e.tar.gz`, sha256 `e943b833566e070d8213c206fe020278d9b5aa893ac186f4df2af9f7f9264c43`; ships no skill files |
+| Revision | `ebd61cbad7464a4852334edda888a0b1f85769c9` (merge of PR #16, 21 December; earlier pins: `37d3b33`, `52e67c9`, `81c5be1`) |
+| Bundle | sha256 `767749dc0f2ec066edf68acccaae5cf7a56eaa88a38f4b16a7663d34477304e0`; ships no skill files |
 | Schemas | `trust-loop/adapter-v1`, `plan-v1`, `run-v1`, `verdict-v1`, `check-v1` |
 | CLI | `1.0.0`, digest in `PIN.json` |
-| Clean rerun | 152 passed, 1 skipped (Pstack content check: no skills in the bundle), 0 failed from the extracted bundle, no global skills or hooks (Node v24.14.1) |
+| Clean rerun | 157 passed, 0 skipped, 0 failed from the extracted bundle, no global skills or hooks (Node v24.14.1) |
 | Evidence | `~/Work/agent/trust-loop-1a-pin/<revision>/` (`PIN.json`, `test-output.txt`, `fixture-report.json`, bundle) |
 
 This proves the shared mechanism in fixtures only. Real cross-project portability still needs the two repository pilots below.
@@ -64,11 +64,11 @@ The owner approved retiring the three skills and turning the checks on as a bloc
 | Gemini CLI / Antigravity entries | Still a regular `GEMINI.md` reading the contract alias | Gemini CLI not on PATH; Antigravity probe not run. Then link with `entry-links.mjs --clients gemini` and delete the alias plus the legacy-path detection in the tooling |
 | Tooling-checkout override (`~/.agents/AGENTS.override.md`, machine-local) | Not created | Optional: inside `~/.agents` Codex loads the canonical text as both global and project file |
 | Required status check for `trust-loop` on `main` | Not configured | GitHub branch-protection change (owner) |
-| Two repository pilots | Not run | Owner chose direct activation; cross-project portability stays UNPROVEN until Tutor and a second stack bind adapters |
-| Skill catalog trim (large rarely used descriptions) | Proposed only | Not requested in this round |
+| Two repository pilots | Not run; handoff written | Owner chose direct activation; portability stays UNPROVEN until Tutor and a Python repo bind adapters. Steps, gaps (no Vitest/pytest result translator, no Python `Makefile`) and candidates: [`handoffs/2026-12-21-repository-pilots.md`](handoffs/2026-12-21-repository-pilots.md) |
+| Skill catalog trim (large rarely used descriptions) | Planned, awaiting owner decisions | [`plans/2026-12-21-skill-catalog-trim.md`](plans/2026-12-21-skill-catalog-trim.md): per-client hiding from a tracked manifest, budget 13,500 characters, plus a checkout guard |
 
 ## Pending owner decisions
 
-1. **Merge PR #16** (`feat/agents-1a-live` → `main`). Its CI gate is UNPROVEN by design until `main` has an adapter; the full suite must be green.
+1. ~~Merge PR #16~~: merged 21 December (`ebd61cb`). The pull into `~/.agents` deleted 35 untracked third-party skill folders' files (tracked on the old `main`); restored the same day from `~/Archive/agents-pre-1a-20261220/agents-dir.tgz` and the upstream Addy clone; `make parity` 27/27, catalog identical to before.
 2. **Gemini / Antigravity probe and switch** (row above).
 3. **Tutor binding** of the gate (its own adapter) is plan "Tutor next", outside 1A.
