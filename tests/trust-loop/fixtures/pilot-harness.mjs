@@ -1,6 +1,6 @@
 // Shared sandbox and CLI helpers for the disposable Python orders pilot tests.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,3 +39,9 @@ export const runThenVerify = (home, args) => ({ run: cli(home, 'run', ...args), 
 
 export const failedObligations = (verdict) => Object.entries(verdict.json.rules)
   .flatMap(([rule, r]) => (r.obligations ?? []).filter((o) => o.verdict !== 'PASS').map((o) => ({ rule, id: o.id, verdict: o.verdict, detail: o.detail })));
+
+// Runs make in a checkout with an empty HOME and a minimal environment (no BASE unless passed as an argument).
+export const makeIn = (dir, home, ...args) => {
+  mkdirSync(home, { recursive: true });
+  return spawnSync('make', args, { cwd: dir, env: { PATH: process.env.PATH, HOME: home, CODEX_HOME: join(home, '.codex') }, encoding: 'utf8' });
+};
