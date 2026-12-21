@@ -1,0 +1,180 @@
+<testsuites id="" name="" tests="8" failures="1" skipped="1" errors="5" time="4.324042">
+<testsuite name="sample.spec.mjs" timestamp="2026-12-21T03:16:43.445Z" hostname="" tests="8" failures="1" skipped="1" time="2.062" errors="5">
+<testcase name="passes" classname="sample.spec.mjs" time="0.169">
+</testcase>
+<testcase name="expect mismatch" classname="sample.spec.mjs" time="0.584">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|test-results/sample-expect-mismatch/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toHaveText(expected) failed" type="expect.toHaveText">
+<![CDATA[  sample.spec.mjs:4:1 › expect mismatch ────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('#t')
+    Expected: "goodbye"
+    Received: "hello"
+    Timeout:  500ms
+
+    Call log:
+      - Expect "toHaveText" locator('#t') with timeout 500ms
+      - waiting for locator('#t')
+        7 × locator resolved to <p id="t">hello</p>
+          - unexpected value "hello"
+
+
+      2 | const html = '<button id="b">Save</button><p id="t">hello</p>';
+      3 | test('passes', async ({ page }) => { await page.setContent(html); await expect(page.locator('#t')).toHaveText('hello'); });
+    > 4 | test('expect mismatch', async ({ page }) => { await page.setContent(html); await expect(page.locator('#t')).toHaveText('goodbye', { timeout: 500 }); });
+        |                                                                                                             ^
+      5 | test('locator click timeout', async ({ page }) => { await page.setContent(html); await page.locator('#missing').click({ timeout: 500 }); });
+      6 | test('test timeout exceeded', async ({ page }) => { test.setTimeout(500); await page.setContent(html); await page.waitForTimeout(5000); });
+      7 | test('thrown error', async ({ page }) => { await page.setContent(html); throw new Error('boom'); });
+        at /home/user/project/tests/sample.spec.mjs:4:109
+
+    Error Context: ../test-results/sample-expect-mismatch/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="locator click timeout" classname="sample.spec.mjs" time="0.627">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|test-results/sample-locator-click-timeout/error-context.md]]
+]]>
+</system-out>
+<error message="locator.click: Timeout 500ms exceeded." type="TimeoutError">
+<![CDATA[  sample.spec.mjs:5:1 › locator click timeout ──────────────────────────────────────────────────────
+
+    TimeoutError: locator.click: Timeout 500ms exceeded.
+    Call log:
+      - waiting for locator('#missing')
+
+
+      3 | test('passes', async ({ page }) => { await page.setContent(html); await expect(page.locator('#t')).toHaveText('hello'); });
+      4 | test('expect mismatch', async ({ page }) => { await page.setContent(html); await expect(page.locator('#t')).toHaveText('goodbye', { timeout: 500 }); });
+    > 5 | test('locator click timeout', async ({ page }) => { await page.setContent(html); await page.locator('#missing').click({ timeout: 500 }); });
+        |                                                                                                                 ^
+      6 | test('test timeout exceeded', async ({ page }) => { test.setTimeout(500); await page.setContent(html); await page.waitForTimeout(5000); });
+      7 | test('thrown error', async ({ page }) => { await page.setContent(html); throw new Error('boom'); });
+      8 | test('skipped case', async () => { test.skip(true, 'not today'); });
+        at /home/user/project/tests/sample.spec.mjs:5:113
+
+    Error Context: ../test-results/sample-locator-click-timeout/error-context.md
+]]>
+</error>
+</testcase>
+<testcase name="test timeout exceeded" classname="sample.spec.mjs" time="0.522">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|test-results/sample-test-timeout-exceeded/error-context.md]]
+]]>
+</system-out>
+<error message="Test timeout of 500ms exceeded." type="Error">
+<![CDATA[  sample.spec.mjs:6:1 › test timeout exceeded ──────────────────────────────────────────────────────
+
+    Test timeout of 500ms exceeded.
+
+    Error: page.waitForTimeout: Test timeout of 500ms exceeded.
+
+      4 | test('expect mismatch', async ({ page }) => { await page.setContent(html); await expect(page.locator('#t')).toHaveText('goodbye', { timeout: 500 }); });
+      5 | test('locator click timeout', async ({ page }) => { await page.setContent(html); await page.locator('#missing').click({ timeout: 500 }); });
+    > 6 | test('test timeout exceeded', async ({ page }) => { test.setTimeout(500); await page.setContent(html); await page.waitForTimeout(5000); });
+        |                                                                                                                   ^
+      7 | test('thrown error', async ({ page }) => { await page.setContent(html); throw new Error('boom'); });
+      8 | test('skipped case', async () => { test.skip(true, 'not today'); });
+      9 | test('missing executable', async ({ playwright }) => { await playwright.chromium.launch({ executablePath: '/nonexistent/chrome' }); });
+        at /home/user/project/tests/sample.spec.mjs:6:115
+
+    Error Context: ../test-results/sample-test-timeout-exceeded/error-context.md
+]]>
+</error>
+</testcase>
+<testcase name="thrown error" classname="sample.spec.mjs" time="0.156">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|test-results/sample-thrown-error/error-context.md]]
+]]>
+</system-out>
+<error message="boom" type="Error">
+<![CDATA[  sample.spec.mjs:7:1 › thrown error ───────────────────────────────────────────────────────────────
+
+    Error: boom
+
+       5 | test('locator click timeout', async ({ page }) => { await page.setContent(html); await page.locator('#missing').click({ timeout: 500 }); });
+       6 | test('test timeout exceeded', async ({ page }) => { test.setTimeout(500); await page.setContent(html); await page.waitForTimeout(5000); });
+    >  7 | test('thrown error', async ({ page }) => { await page.setContent(html); throw new Error('boom'); });
+         |                                                                               ^
+       8 | test('skipped case', async () => { test.skip(true, 'not today'); });
+       9 | test('missing executable', async ({ playwright }) => { await playwright.chromium.launch({ executablePath: '/nonexistent/chrome' }); });
+      10 | test('missing browser download', async ({ playwright }) => { await playwright.chromium.launch({ channel: 'chromium' }); });
+        at /home/user/project/tests/sample.spec.mjs:7:79
+
+    Error Context: ../test-results/sample-thrown-error/error-context.md
+]]>
+</error>
+</testcase>
+<testcase name="skipped case" classname="sample.spec.mjs">
+<properties>
+<property name="skip" value="not today">
+</property>
+</properties>
+<skipped>
+</skipped>
+</testcase>
+<testcase name="missing executable" classname="sample.spec.mjs" time="0.002">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|test-results/sample-missing-executable/error-context.md]]
+]]>
+</system-out>
+<error message="browserType.launch: Failed to launch chromium because executable doesn&apos;t exist at /nonexistent/chrome" type="Error">
+<![CDATA[  sample.spec.mjs:9:1 › missing executable ─────────────────────────────────────────────────────────
+
+    Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /nonexistent/chrome
+
+       7 | test('thrown error', async ({ page }) => { await page.setContent(html); throw new Error('boom'); });
+       8 | test('skipped case', async () => { test.skip(true, 'not today'); });
+    >  9 | test('missing executable', async ({ playwright }) => { await playwright.chromium.launch({ executablePath: '/nonexistent/chrome' }); });
+         |                                                                                  ^
+      10 | test('missing browser download', async ({ playwright }) => { await playwright.chromium.launch({ channel: 'chromium' }); });
+      11 |
+        at /home/user/project/tests/sample.spec.mjs:9:82
+
+    Error Context: ../test-results/sample-missing-executable/error-context.md
+]]>
+</error>
+</testcase>
+<testcase name="missing browser download" classname="sample.spec.mjs" time="0.002">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|test-results/sample-missing-browser-download/error-context.md]]
+]]>
+</system-out>
+<error message="browserType.launch: Executable doesn&apos;t exist at /home/user/project/empty-browsers/chromium-1259/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" type="Error">
+<![CDATA[  sample.spec.mjs:10:1 › missing browser download ──────────────────────────────────────────────────
+
+    Error: browserType.launch: Executable doesn't exist at /home/user/project/empty-browsers/chromium-1259/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+       8 | test('skipped case', async () => { test.skip(true, 'not today'); });
+       9 | test('missing executable', async ({ playwright }) => { await playwright.chromium.launch({ executablePath: '/nonexistent/chrome' }); });
+    > 10 | test('missing browser download', async ({ playwright }) => { await playwright.chromium.launch({ channel: 'chromium' }); });
+         |                                                                                        ^
+      11 |
+        at /home/user/project/tests/sample.spec.mjs:10:88
+
+    Error Context: ../test-results/sample-missing-browser-download/error-context.md
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>
