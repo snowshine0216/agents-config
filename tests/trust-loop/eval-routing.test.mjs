@@ -36,7 +36,11 @@ test('plan and implement eval requests stay in eval mode with the matching write
   assert.equal(planned.stopBeforeCode, true);
   assert.equal(planned.writesAllowed, false);
 
-  const impl = assertEvalRoute('Implement an eval for my SQL generator. Catch wrong joins.', 'implement');
+  const asked = assertEvalRoute('Implement an eval for my SQL generator. Catch wrong joins.', 'plan');
+  assert.equal(asked.stopBeforeCode, true);
+  assert.equal(asked.writesAllowed, false);
+  const impl = reassessPlan(asked, { approveImplementation: true });
+  assert.equal(impl.evalMode, 'implement');
   assert.equal(impl.stopBeforeCode, false);
   assert.equal(impl.writesAllowed, true);
   assert.equal(impl.autoSkills.includes('incremental-implementation'), false);
@@ -84,10 +88,11 @@ test('evaluating an implementation stays read-only run mode', () => {
   }
 });
 
-test('asking to implement an eval still grants implement writes', () => {
+test('asking to implement an eval plans first and writes only after approval', () => {
   for (const prompt of ['实现一个评测', '编写评测', 'Implement an eval for my SQL generator. Catch wrong joins.']) {
-    const plan = assertEvalRoute(prompt, 'implement');
-    assert.equal(plan.writesAllowed, true, prompt);
+    const plan = assertEvalRoute(prompt, 'plan');
+    assert.equal(plan.writesAllowed, false, prompt);
+    assert.equal(reassessPlan(plan, { approveImplementation: true }).writesAllowed, true, prompt);
   }
 });
 
@@ -130,7 +135,7 @@ test('approving an eval plan stays on the eval route instead of feature work', (
 });
 
 test('reassessing an unchanged implement eval plan keeps implement writes', () => {
-  const impl = route('Implement an eval for my SQL generator. Catch wrong joins.');
+  const impl = reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true });
   const next = reassessPlan(impl, { changedPaths: [] });
   assert.equal(next.intent, 'eval');
   assert.equal(next.evalMode, 'implement');

@@ -1,5 +1,6 @@
 // Classify eval requests for the shared router. Negative controls win over trigger words.
-import { hasEvalCall, withoutJsComments } from './eval-js.mjs';
+// Prompt text can only select plan, run or clarify; implement needs a separate approval (see plan-reassess.mjs).
+import { hasEvalCall } from './eval-js.mjs';
 
 const textOf = (prompt) => String(prompt ?? '').trim();
 
@@ -39,10 +40,7 @@ const hasTrigger = (text) => isExplicitEval(text)
   || /\bevaluate\b/i.test(text)
   || hasBareEval(text);
 
-const jsEval = (text) => {
-  const visible = unquoted(withoutJsComments(text)).replace(/\s+/g, ' ');
-  return hasEvalCall(visible) || /\bjavascript eval\b/i.test(visible);
-};
+const jsEval = (text) => hasEvalCall(text) || /\bjavascript eval\b/i.test(unquoted(text).replace(/\s+/g, ' '));
 
 const isNegative = (text) => jsEval(text)
   || /\beval\.[a-z0-9]+\b/i.test(text)
@@ -51,38 +49,18 @@ const isNegative = (text) => jsEval(text)
 const howToAsk = (text) => /\b(?:explain|how|what|why|when|where|should|could|would)\b/i.test(text)
   || /如何|怎么|怎样|是否/.test(text);
 
-const asksHow = (text) => howToAsk(text) || /[?？]\s*$/.test(text);
-
-const hasQuestion = (text) => /[?？]/.test(text);
-
-const APPROVAL = '(?:approv(?:e|es|ed|ing|als?)|permissions?)';
-const APPROVAL_WORD = new RegExp(`\\b${APPROVAL}\\b`, 'i');
-const HOLD_WORD = '(?:wait(?:ing)?(?:\\s+(?:for|until))?|once|after|until|when|without|if|get|give|need|require|ask(?:ing)?|before|only with)';
-const HOLD_BEFORE = new RegExp(`\\b${HOLD_WORD}\\b[\\s\\S]{0,48}\\b${APPROVAL}\\b`, 'i');
-const APPROVAL_FIRST = new RegExp(`\\b${APPROVAL}\\s+(?:first|(?:is\\s+|are\\s+)?(?:still\\s+)?(?:required|pending))\\b`, 'i');
-
-// A withheld-approval word anywhere holds authority, however far the approval noun is.
-const heldApproval = (text) => /\b(?:pending|await(?:s|ing|ed)?|on hold)\b/i.test(text) && APPROVAL_WORD.test(text);
-
-const pendingAuthority = (text) => heldApproval(text)
-  || HOLD_BEFORE.test(text)
-  || APPROVAL_FIRST.test(text)
-  || /\black(?:s|ing)? approvals?\b/i.test(text)
-  || /(?:等|待|未经).{0,12}(?:许可|同意)|批准/.test(text);
+// Any unquoted approval or permission word holds eval authority, whatever the phrasing or distance.
+// Quote a target such as "approval prediction" to run it.
+const approvalMention = (text) => {
+  const visible = unquoted(String(text ?? ''));
+  return /\b(?:approv\w*|permissions?|sign[- ]?offs?)\b/i.test(visible)
+    || /批准|审批|许可|授权|(?:等|待|未经).{0,12}同意/.test(visible);
+};
 
 const conditionalAuthority = (text) => /\b(?:only after|only if)\b/i.test(text)
-  || pendingAuthority(text);
+  || approvalMention(text);
 
 const runEvalDirective = (text) => /(?:^|[.!?]\s+|please\s+)run(?:\s+(?:a|an|the))?\s+\$?evals?\b/i.test(text);
-
-const negatedImplement = (text) => /\b(?:cannot|can't|can’t|can not|did not|do not|don't|don’t|never|not|avoid|without)\b[\s\S]{0,24}\bimplement(?:ing)?\b/i.test(text)
-  || /(?:不要|不|勿|禁止).{0,8}(?:实现|编写|写)/.test(text)
-  || /(?:实现|编写|写).{0,16}(?:禁止|不允许|未获授权|未授权|未批准)/.test(text);
-
-const statusImplement = (text) => /\b(?:i(?:'m| am)|we(?:'re| are)|will|would|shall|going to|decided to|implemented)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
-  || /\b(?:team|they|he|she)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
-  || /\bimplement(?:ing|ed)?\b[\s\S]{0,32}\byesterday\b/i.test(text)
-  || /已经.{0,8}(?:实现|编写|写)|(?:实现|编写).{0,6}了/.test(text);
 
 const spaced = (text) => String(text ?? '').replace(/\s+/g, ' ');
 
@@ -108,8 +86,7 @@ export const affirmativeRun = (text) => {
     && !/[?？]/.test(visible)
     && !/\b(?:do not|don't|don’t|never|not)\s+run\b/i.test(visible)
     && !/\b(?:not allowed|not authorized|not approved|unauthorized|forbidden|prohibited)\b/i.test(visible)
-    && !conditionalAuthority(visible)
-    && !/\black(?:s|ing)? approval\b/i.test(visible);
+    && !conditionalAuthority(visible);
 };
 
 const runRevocation = (text) => /\b(?:do not|don't|don’t|never|not)\s+(?:run|execute)\b/i.test(spaced(text))
@@ -137,18 +114,8 @@ const planningDirective = (text) => {
 };
 
 const negatedRun = (text) => runRevocation(text)
-  || /\black(?:s|ing)? approval\b[\s\S]{0,24}\brun\b/i.test(text)
   || /\brun\b[\s\S]{0,32}\b(?:not allowed|not authorized|not approved|unauthorized|forbidden|prohibited)\b/i.test(text)
   || (/\brun(?:\s+(?:a|an|the))?\s+\$?evals?\b/i.test(text) && conditionalAuthority(text));
-
-const boundImplement = (text) => /(?:^|[.!?]\s+|please\s+)implement\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text)
-  && !/\b(?:forbidden|prohibited|not allowed|not authorized|unauthorized|not approved)\b/i.test(text);
-
-const wantsImplement = (text) => !asksHow(text) && !hasQuestion(text) && !conditionalAuthority(text)
-  && !negatedImplement(text) && !statusImplement(text) && !readOnlyRestriction(text) && (
-    boundImplement(text)
-    || /(?:实现|编写)(?:一个)?评测|写一个评测/.test(text)
-  );
 
 const runDirective = (text) => runEvalDirective(visibleDirective(text));
 
@@ -157,7 +124,6 @@ const implementEvalMention = (text) => /\bimplement(?:ing|ed)?\s+(?:an?\s+|the\s
 
 const modeOf = (visible, sanitized = visible) => {
   if (planningDirective(sanitized) || negatedRun(sanitized)) return 'plan';
-  if (wantsImplement(sanitized)) return 'implement';
   if (implementEvalMention(sanitized) && !howToAsk(sanitized) && affirmativeRun(sanitized) !== true) return 'plan';
   if (runDirective(sanitized) && affirmativeRun(sanitized) !== true) return 'plan';
   const bare = visible.replace(/\$/g, '').replace(/[?!.,。！？]/g, '').trim().toLowerCase();
@@ -168,10 +134,12 @@ const modeOf = (visible, sanitized = visible) => {
 export const evalReassessFlags = (initialPlan, text) => {
   const classified = classifyEvalRequest(text);
   const wantsRun = classified?.mode === 'run' && affirmativeRun(text);
-  const holdPlan = initialPlan.evalMode === 'plan' && text.trim() !== ''
-    && wantsRun !== true && classified?.mode !== 'implement';
+  const spoke = text.trim() !== '';
+  const holdPlan = initialPlan.evalMode === 'plan' && spoke && wantsRun !== true;
+  // New text on an implement plan always drops writes; only a fresh text-free approval restores them.
+  const dropWrites = initialPlan.evalMode === 'implement' && spoke;
   const forceStop = classified?.mode === 'plan' || zeroWriteRestriction(text) || evalCommandRestriction(text)
-    || holdPlan || (initialPlan.evalMode === 'plan' && readOnlyRestriction(text));
+    || holdPlan || dropWrites || (initialPlan.evalMode === 'plan' && readOnlyRestriction(text));
   const forceRun = (wantsRun || readOnlyRestriction(text) || (classified?.mode === 'run' && initialPlan.evalMode !== 'plan'))
     && forceStop !== true;
   return { forceStop, forceRun };

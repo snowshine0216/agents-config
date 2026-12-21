@@ -15,8 +15,10 @@ test('filename and future implement statements stay read-only', () => {
     assert.equal(plan.writesAllowed, false, prompt);
     assert.equal(plan.stopBeforeCode, true, prompt);
   }
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
-  assert.equal(route('Please implement an eval').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('Please implement an eval').writesAllowed, false);
+  assert.equal(reassessPlan(route('Please implement an eval'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('sentence punctuation keeps a run eval on the eval route', () => {
@@ -58,10 +60,10 @@ test('do-not-write restrictions drop implement writes at intake and after approv
   assert.equal(afterApproval.commands.some((command) => command.includes('--mode run')), false);
 });
 
-test('a supplied implement mode cannot override a read-only eval request', () => {
+test('a supplied implement mode cannot survive any prompt text', () => {
   const plan = route('Only run the eval for SQL', { evalMode: 'implement' });
   assert.equal(plan.intent, 'eval');
-  assert.equal(plan.evalMode, 'run');
+  assert.equal(plan.evalMode, 'plan');
   assert.equal(plan.writesAllowed, false);
   assert.equal(plan.stopBeforeCode, true);
   assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false);
@@ -79,8 +81,10 @@ test('nearby product implement and past status reports stay read-only', () => {
     assert.equal(plan.stopBeforeCode, true, prompt);
     assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false, prompt);
   }
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
-  assert.equal(route('Please implement an eval').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('Please implement an eval').writesAllowed, false);
+  assert.equal(reassessPlan(route('Please implement an eval'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('first-segment evaluate paths stay off the eval route', () => {
@@ -134,7 +138,8 @@ test('avoid and without implement refusals stay read-only', () => {
     assert.equal(plan.stopBeforeCode, true, prompt);
     assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false, prompt);
   }
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('unicode evaluate paths and apostrophe-quoted eval text stay off the eval route', () => {

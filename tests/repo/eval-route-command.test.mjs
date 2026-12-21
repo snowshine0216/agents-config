@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { deriveWorkflowPlan } from '../../scripts/trust-loop/routing.mjs';
+import { deriveWorkflowPlan, reassessPlan } from '../../scripts/trust-loop/routing.mjs';
 
 const SUITE = join(dirname(fileURLToPath(import.meta.url)), '../../scripts/eval/suite.mjs');
 const env = () => Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'NODE_TEST_CONTEXT'));
@@ -23,13 +23,14 @@ export function displayAnswer(rows) {
 }
 `;
 
-const commandOf = (prompt) => {
-  const plan = deriveWorkflowPlan({ prompt });
+const commandOf = (prompt, { approve = false } = {}) => {
+  const intake = deriveWorkflowPlan({ prompt });
+  const plan = approve ? reassessPlan(intake, { approveImplementation: true }) : intake;
   return (plan.commands ?? []).find((row) => row.includes('scripts/eval/suite.mjs')) ?? null;
 };
 
 test('the eval route command runs unchanged against the disposable project', () => {
-  const implement = commandOf('Implement an eval for my SQL generator. Catch wrong joins.');
+  const implement = commandOf('Implement an eval for my SQL generator. Catch wrong joins.', { approve: true });
   const run = commandOf('eval worksheet generation');
   assert.equal(typeof implement, 'string');
   assert.equal(typeof run, 'string');

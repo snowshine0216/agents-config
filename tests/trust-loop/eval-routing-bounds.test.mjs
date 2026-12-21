@@ -81,13 +81,14 @@ test('the eval route names a project-aware native suite command', () => {
 });
 
 test('a run-eval correction drops implement writes and the implement command', () => {
-  const impl = route('Implement an eval for my SQL generator. Catch wrong joins.');
+  const impl = reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true });
+  assert.equal(impl.evalMode, 'implement');
   const next = reassessPlan(impl, { corrections: ['Run the existing eval instead'] });
   assert.equal(next.intent, 'eval');
-  assert.equal(next.evalMode, 'run');
+  assert.equal(next.evalMode, 'plan');
   assert.equal(next.writesAllowed, false);
   assert.equal(next.stopBeforeCode, true);
-  assert.ok(next.commands.some((command) => command.includes('--mode run')));
+  assert.ok(next.commands.some((command) => command.includes('--mode plan')));
   assert.equal(next.commands.some((command) => command.includes('--mode implement')), false);
 });
 
@@ -112,7 +113,8 @@ test('questions, negated implement, quoted $eval, and absolute evaluate paths st
     assert.equal(plan.autoSkills.includes('eval'), false, prompt);
   }
   assert.equal(route('$eval worksheet generation').intent, 'eval');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('status and declined implement statements stay read-only', () => {
@@ -124,17 +126,19 @@ test('status and declined implement statements stay read-only', () => {
     assert.notEqual(plan.writesAllowed, true, prompt);
     assert.notEqual(plan.evalMode, 'implement', prompt);
   }
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('a run-only correction drops implement writes and the implement command', () => {
-  const impl = route('Implement an eval for SQL');
+  const impl = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  assert.equal(impl.evalMode, 'implement');
   const next = reassessPlan(impl, { corrections: ['Run only, no edits'] });
   assert.equal(next.intent, 'eval');
-  assert.equal(next.evalMode, 'run');
+  assert.equal(next.evalMode, 'plan');
   assert.equal(next.writesAllowed, false);
   assert.equal(next.stopBeforeCode, true);
-  assert.ok(next.commands.some((command) => command.includes('--mode run')));
+  assert.ok(next.commands.some((command) => command.includes('--mode plan')));
   assert.equal(next.commands.some((command) => command.includes('--mode implement')), false);
 });
 
@@ -161,7 +165,8 @@ test('cannot, Chinese write refusals, and implement filenames stay read-only', (
     assert.notEqual(plan.writesAllowed, true, prompt);
     assert.notEqual(plan.evalMode, 'implement', prompt);
   }
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('only-run and do-not-edit corrections drop implement writes', () => {

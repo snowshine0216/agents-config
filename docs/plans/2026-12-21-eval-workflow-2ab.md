@@ -52,5 +52,12 @@ Owner authorization on 2026-12-21: implement **2A and 2B only** on a non-main br
 - [ ] no live calls, no gate activation
 - [ ] independent review of the candidate
 
+## Revision 2026-12-22: write authority and JavaScript detection
+
+After 35 review rounds of phrase-level patches, routing authority moved from text matching to structure:
+- Prompt text selects only plan, run or clarify. Implement mode needs `approveImplementation` with no new text, and any later text on an implement plan returns it to plan.
+- Any unquoted approval or permission word holds the request at plan. Quoted targets still run.
+- Any `eval` outside prose quotes that is followed by a call (after whitespace, closing parens, `?.` or comments) is JavaScript and stays off the eval route. No comment or regex lexer.
+
 ## Out of scope
 Tutor 3A/3B, instruction experiments, SQL portability claim, judge calibration, skill-creator live trigger probes, client discovery transcripts.

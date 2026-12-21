@@ -11,8 +11,10 @@ test('lack of approval to implement an eval stays read-only', () => {
   assert.equal(plan.writesAllowed, false);
   assert.equal(plan.stopBeforeCode, true);
   assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false);
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
-  assert.equal(route('Please implement an eval').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('Please implement an eval').writesAllowed, false);
+  assert.equal(reassessPlan(route('Please implement an eval'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('never-write corrections drop approved implement writes', () => {
@@ -73,7 +75,8 @@ test('gerund implement statements and file-modify revocations stay read-only', (
   assert.ok(next.commands.some((command) => command.includes('--mode plan')));
   assert.equal(next.commands.some((command) => command.includes('--mode implement')), false);
   assert.equal(next.commands.some((command) => command.includes('--mode run')), false);
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('unapproved or quoted run text keeps a plan on plan', () => {
@@ -109,8 +112,10 @@ test('Chinese implement refusals stay read-only', () => {
   assert.equal(plan.writesAllowed, false);
   assert.equal(plan.stopBeforeCode, true);
   assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false);
-  assert.equal(route('实现一个评测').writesAllowed, true);
-  assert.equal(route('编写评测').writesAllowed, true);
+  assert.equal(route('实现一个评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('实现一个评测'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('编写评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('编写评测'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('change and spaced modify revocations drop approved implement writes', () => {
@@ -153,8 +158,10 @@ test('Chinese self-implement refusals stay read-only', () => {
   assert.equal(plan.writesAllowed, false);
   assert.equal(plan.stopBeforeCode, true);
   assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false);
-  assert.equal(route('实现一个评测').writesAllowed, true);
-  assert.equal(route('编写评测').writesAllowed, true);
+  assert.equal(route('实现一个评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('实现一个评测'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('编写评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('编写评测'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('Chinese and make-any-changes revocations drop approved implement writes', () => {

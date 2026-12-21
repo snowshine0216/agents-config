@@ -30,8 +30,9 @@ test('punctuated pending approval stays on plan', () => {
   const planned = route('Plan an eval for SQL');
   assertPlanCommand(reassessPlan(planned, { corrections: [`Run eval. ${hold}`] }), `plan then ${hold}`);
   assertPlanCommand(route(hold, { intent: 'eval', evalMode: 'implement' }), `intake ${hold}`);
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
-  assert.equal(route('Run eval for approval prediction').evalMode, 'run');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('Run eval for "approval prediction"').evalMode, 'run');
   assertPlanCommand(route('Implement an eval. Pending my explicit approval'), 'Pending my explicit approval');
 });
 
@@ -68,9 +69,10 @@ test('long and plural pending approval holds stay on plan at intake and reassess
     assertPlanCommand(reassessPlan(approved, { corrections: [hold] }), `approved then ${hold}`);
     assertPlanCommand(reassessPlan(planned, { corrections: [`Run eval. ${hold}`] }), `plan then ${hold}`);
   }
-  assert.equal(route('Run eval for approval prediction').evalMode, 'run');
-  assert.equal(route('Run eval for approvals dashboard ranking').evalMode, 'run');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Run eval for "approval prediction"').evalMode, 'run');
+  assert.equal(route('Run eval for "approvals dashboard" ranking').evalMode, 'run');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('regex and string parentheses in control headers do not hide a following JavaScript eval call', () => {

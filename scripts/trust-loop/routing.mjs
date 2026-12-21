@@ -1,7 +1,7 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
-import { classifyEvalRequest, evalCommandRestriction, evalReassessFlags, evalStopsBeforeCode, evalWritesAllowed, readOnlyRestriction, zeroWriteRestriction } from './eval-classify.mjs';
+import { classifyEvalRequest, evalCommandRestriction, evalReassessFlags, evalStopsBeforeCode, evalWritesAllowed, zeroWriteRestriction } from './eval-classify.mjs';
 import { evalCommand, evalSkillChoice } from './eval-plan.mjs';
 import { mergeReassessment, reassessEvalPlan } from './plan-reassess.mjs';
 
@@ -126,9 +126,7 @@ const resolvedEvalMode = (prompt, requestedEvalMode) => {
   if (zeroWriteRestriction(text) || evalCommandRestriction(text)) return 'plan';
   const classified = classifyEvalRequest(prompt);
   if (classified?.mode === 'plan') return 'plan';
-  const blockedWrite = readOnlyRestriction(text)
-    || (classified != null && classified.mode !== 'implement');
-  const requested = blockedWrite && requestedEvalMode === 'implement' ? null : requestedEvalMode;
+  const requested = requestedEvalMode === 'implement' && text.trim() !== '' ? 'plan' : requestedEvalMode;
   return requested ?? classified?.mode ?? 'run';
 };
 
@@ -176,7 +174,9 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
     const flags = evalReassessFlags(initialPlan, text);
     const forceStop = planningRestriction(text) || flags.forceStop;
     const forceRun = flags.forceRun && forceStop !== true;
-    return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop, forceRun }, deriveWorkflowPlan, mergePlan);
+    // Approval binds to the plan as shown; approval sent with new text does not grant writes.
+    const approved = approveImplementation === true && text.trim() === '';
+    return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation: approved, forceStop, forceRun }, deriveWorkflowPlan, mergePlan);
   }
   const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;
   const deltaIntent = stayStopped

@@ -20,8 +20,10 @@ test('conditional or questioned implement statements stay on plan', () => {
     'Implement an eval? I am asking for clarification',
     'Implement an eval only if I approve',
   ]) assertPlanCommand(route(prompt), prompt);
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
-  assert.equal(route('Please implement an eval').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('Please implement an eval').writesAllowed, false);
+  assert.equal(reassessPlan(route('Please implement an eval'), { approveImplementation: true }).writesAllowed, true);
   assert.equal(route('How do I implement an eval?').evalMode, 'run');
 });
 
@@ -95,7 +97,8 @@ test('if-approved authority does not grant implement writes or promote run', () 
   const planned = route('Plan an eval for SQL');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval if approved'] }), 'Run eval if approved');
   assertPlanCommand(route('Run eval if approved'), 'intake if approved');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
   assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
 });
 
@@ -121,7 +124,8 @@ test('once-approved authority does not grant implement writes or promote run', (
   const planned = route('Plan an eval for SQL');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval once approved'] }), 'Run eval once approved');
   assertPlanCommand(route('Run eval once approved'), 'intake once approved');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
   assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
 });
 
@@ -145,8 +149,9 @@ test('execute revocations override supplied eval implement mode', () => {
   for (const prompt of ['Do not execute', '不要执行']) {
     assertPlanCommand(route(prompt, { intent: 'eval', evalMode: 'implement' }), prompt);
   }
-  assert.equal(route('Only run the eval for SQL', { evalMode: 'implement' }).evalMode, 'run');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Only run the eval for SQL', { evalMode: 'implement' }).evalMode, 'plan');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('standalone planning and authorization restrictions drop implement writes', () => {
@@ -156,7 +161,8 @@ test('standalone planning and authorization restrictions drop implement writes',
     assertPlanCommand(reassessPlan(approved, { corrections: [prompt] }), `reassess ${prompt}`);
   }
   assert.equal(approved.writesAllowed, true);
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('after-my-approval authority does not grant implement writes or promote run', () => {
@@ -165,7 +171,9 @@ test('after-my-approval authority does not grant implement writes or promote run
   const planned = route('Plan an eval for SQL');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval after my approval'] }), 'Run eval after my approval');
   assertPlanCommand(route('Run eval after my approval'), 'intake after my approval');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
   assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
-  assert.equal(route('实现一个评测').writesAllowed, true);
+  assert.equal(route('实现一个评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('实现一个评测'), { approveImplementation: true }).writesAllowed, true);
 });
