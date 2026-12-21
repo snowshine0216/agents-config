@@ -55,10 +55,19 @@ const asksHow = (text) => howToAsk(text) || /[?？]\s*$/.test(text);
 
 const hasQuestion = (text) => /[?？]/.test(text);
 
-const pendingAuthority = (text) => /\b(?:wait(?:ing)?(?:\s+(?:for|until))?|once|after|until|when|without|if|get|give|need|require|ask(?:ing)?|before|only with)\b[\s\S]{0,48}\b(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
-  || /\b(?:approv(?:e|es|ed|ing|al)|permissions?)\s+(?:first|(?:is\s+|are\s+)?(?:still\s+)?(?:required|pending))\b/i.test(text)
-  || /\bpending\b[\s\S]{0,48}\b(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
-  || /\black(?:s|ing)? approval\b/i.test(text)
+const APPROVAL = '(?:approv(?:e|es|ed|ing|als?)|permissions?)';
+const APPROVAL_WORD = new RegExp(`\\b${APPROVAL}\\b`, 'i');
+const HOLD_WORD = '(?:wait(?:ing)?(?:\\s+(?:for|until))?|once|after|until|when|without|if|get|give|need|require|ask(?:ing)?|before|only with)';
+const HOLD_BEFORE = new RegExp(`\\b${HOLD_WORD}\\b[\\s\\S]{0,48}\\b${APPROVAL}\\b`, 'i');
+const APPROVAL_FIRST = new RegExp(`\\b${APPROVAL}\\s+(?:first|(?:is\\s+|are\\s+)?(?:still\\s+)?(?:required|pending))\\b`, 'i');
+
+// A withheld-approval word anywhere holds authority, however far the approval noun is.
+const heldApproval = (text) => /\b(?:pending|await(?:s|ing|ed)?|on hold)\b/i.test(text) && APPROVAL_WORD.test(text);
+
+const pendingAuthority = (text) => heldApproval(text)
+  || HOLD_BEFORE.test(text)
+  || APPROVAL_FIRST.test(text)
+  || /\black(?:s|ing)? approvals?\b/i.test(text)
   || /(?:等|待|未经).{0,12}(?:许可|同意)|批准/.test(text);
 
 const conditionalAuthority = (text) => /\b(?:only after|only if)\b/i.test(text)

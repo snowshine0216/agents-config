@@ -1,4 +1,4 @@
-// Detect JavaScript eval calls after skipping comments outside quoted spans.
+// Detect JavaScript eval calls after skipping comments outside quoted spans and regex literals.
 
 const QUOTES = [
   ['```', '```', false], ['``', '``', false], ['`', '`', false],
@@ -54,25 +54,30 @@ const skipQuoted = (src, i, unclosed) => {
 
 const REGEX_PREFIX = /^(?:return|case|throw|typeof|void|delete|new|in|instanceof|yield|await|else|do)$/i;
 
-const skipBack = (src, i, comments) => {
+// Lexical mask: COMMENT reads as whitespace; LITERAL (string or regex) reads as one operand.
+const COMMENT = 1;
+const LITERAL = 2;
+
+const skipBack = (src, i, mask) => {
   let j = i;
-  while (j >= 0 && (comments[j] === 1 || /\s/.test(src[j]))) j -= 1;
+  while (j >= 0 && (mask[j] === COMMENT || /\s/.test(src[j]))) j -= 1;
   return j;
 };
 
-const prevToken = (src, i, comments) => {
-  const j = skipBack(src, i - 1, comments);
+const prevToken = (src, i, mask) => {
+  const j = skipBack(src, i - 1, mask);
   if (j < 0) return '';
+  if (mask[j] === LITERAL) return 'literal';
   if (!/[A-Za-z0-9_]/.test(src[j])) return src[j];
   let k = j;
-  while (k >= 0 && /[A-Za-z0-9_]/.test(src[k]) && comments[k] !== 1) k -= 1;
+  while (k >= 0 && /[A-Za-z0-9_]/.test(src[k]) && mask[k] === 0) k -= 1;
   return src.slice(k + 1, j + 1);
 };
 
-const openParen = (src, close, comments) => {
+const openParen = (src, close, mask) => {
   let depth = 0;
   for (let j = close; j >= 0; j -= 1) {
-    if (comments[j] === 1) continue;
+    if (mask[j] !== 0) continue;
     if (src[j] === ')') depth += 1;
     else if (src[j] === '(') {
       depth -= 1;
@@ -82,24 +87,24 @@ const openParen = (src, close, comments) => {
   return -1;
 };
 
-const controlHeader = (src, i, comments) => {
-  const close = skipBack(src, i - 1, comments);
-  if (src[close] !== ')') return false;
-  const open = openParen(src, close, comments);
-  return open >= 0 && /^(?:if|while|for|with)$/i.test(prevToken(src, open, comments));
+const controlHeader = (src, i, mask) => {
+  const close = skipBack(src, i - 1, mask);
+  if (src[close] !== ')' || mask[close] !== 0) return false;
+  const open = openParen(src, close, mask);
+  return open >= 0 && /^(?:if|while|for|with)$/i.test(prevToken(src, open, mask));
 };
 
-const regexAllowed = (src, i, comments) => {
-  const token = prevToken(src, i, comments);
+const regexAllowed = (src, i, mask) => {
+  const token = prevToken(src, i, mask);
   if (!token) return true;
-  if (token === ')') return controlHeader(src, i, comments);
+  if (token === ')') return controlHeader(src, i, mask);
   if (token.length === 1) return !/[A-Za-z0-9_\]]/.test(token);
   return REGEX_PREFIX.test(token);
 };
 
-const skipRegex = (src, i, comments) => {
+const skipRegex = (src, i, mask) => {
   if (src[i] !== '/' || src.startsWith('//', i) || src.startsWith('/*', i)) return i;
-  if (!regexAllowed(src, i, comments)) return i;
+  if (!regexAllowed(src, i, mask)) return i;
   let inClass = false;
   for (let j = i + 1; j < src.length; j += 1) {
     if (src[j] === '\\') { j += 1; continue; }
@@ -118,15 +123,14 @@ const skipRegex = (src, i, comments) => {
 export const withoutJsComments = (text) => {
   const src = String(text ?? '');
   const unclosed = new Set();
-  const comments = new Uint8Array(src.length);
+  const mask = new Uint8Array(src.length);
   let out = '';
   for (let i = 0; i < src.length; ) {
     const quoted = skipQuoted(src, i, unclosed);
-    if (quoted !== i) { out += src.slice(i, quoted); i = quoted; continue; }
-    const regex = skipRegex(src, i, comments);
-    if (regex !== i) { out += src.slice(i, regex); i = regex; continue; }
+    const literal = quoted !== i ? quoted : skipRegex(src, i, mask);
+    if (literal !== i) { mask.fill(LITERAL, i, literal); out += src.slice(i, literal); i = literal; continue; }
     const next = skipJsComment(src, i);
-    if (next !== i) { comments.fill(1, i, next); out += ' '; i = next; continue; }
+    if (next !== i) { mask.fill(COMMENT, i, next); out += ' '; i = next; continue; }
     out += src[i];
     i += 1;
   }
