@@ -1,0 +1,112 @@
+// Static AST checker, mutation runner, Makefile, and adapter builder for the Python orders pilot.
+import { createHash } from 'node:crypto';
+import { DEFAULT_LAYOUT, SUBMIT_VARIANTS } from './python-orders-app.mjs';
+
+export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+
+export const checkPy = (layout) => `import ast, pathlib, sys
+ROOT = pathlib.Path('.').resolve()
+ALLOWED = '${layout.submitPath}'
+bad = []
+for path in sorted(ROOT.rglob('*.py')):
+    rel = path.relative_to(ROOT).as_posix()
+    if rel.startswith('tests/') or rel.startswith('scripts/') or rel == ALLOWED:
+        continue
+    tree = ast.parse(path.read_text('utf-8'), filename=rel)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import) and any(a.name == 'sqlite3' for a in node.names):
+            bad.append(f'{rel}: forbidden import sqlite3')
+        if isinstance(node, ast.ImportFrom) and node.module == 'sqlite3':
+            bad.append(f'{rel}: forbidden from sqlite3 import')
+if bad:
+    print('\\n'.join(bad))
+    sys.exit(1)
+print('static AST check ok')
+`;
+
+export const mutatePy = (layout) => `import ast, json, pathlib, shutil, subprocess, sys, tempfile
+
+def drop_guard(path: pathlib.Path, marker: str):
+    lines = path.read_text('utf-8').splitlines()
+    out, replaced = [], False
+    for line in lines:
+        if marker in line:
+            out.append(f'{line[:len(line) - len(line.lstrip())]}pass  # mutated')
+            replaced = True
+        else:
+            out.append(line)
+    if not replaced:
+        return None
+    src = '\\n'.join(out) + '\\n'
+    ast.parse(src)
+    return src
+
+def run_mutant(rel: str, marker: str, test_id: str, behavior: str, variant: str, assertion: str):
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = pathlib.Path(tmp) / 'repo'
+        shutil.copytree('.', copy, ignore=shutil.ignore_patterns('.git', '__pycache__'))
+        target = copy / rel
+        mutated = drop_guard(target, marker)
+        if mutated is None:
+            return {'behavior': behavior, 'variant': variant, 'killed': False, 'killedBy': []}
+        target.write_text(mutated, 'utf-8')
+        proc = subprocess.run([sys.executable, '-m', 'unittest', test_id], cwd=copy, capture_output=True, text=True)
+        out = proc.stdout + proc.stderr
+        is_setup_err = any(e in out for e in ('SyntaxError', 'ImportError', 'IndentationError', 'ModuleNotFoundError'))
+        killed = proc.returncode != 0 and not is_setup_err and 'AssertionError' in out
+        return {'behavior': behavior, 'variant': variant, 'killed': killed, 'killedBy': [assertion] if killed else []}
+
+FAULTS = [
+    run_mutant('${layout.submitPath}', '# guard:dedup', 'tests.test_submit.SubmitTests.test_dedup_on_lost_ack', 'submit.dedup-retry', 'drop-dedup-guard', 'orders.submit.dedup-on-lost-ack'),
+    run_mutant('${layout.decodePath}', '# guard:max-key', 'tests.test_submit.DecodeTests.test_rejects_overlong_key', 'decode.max-key-guard', 'drop-max-key-guard', 'orders.decode.rejects-overlong-key'),
+]
+if __name__ == '__main__':
+    print(json.dumps(FAULTS))
+    sys.exit(0 if all(f['killed'] for f in FAULTS) else 1)
+`;
+
+export const renderMakefile = (layout) => [
+  ...Object.entries(layout.commands).map(([cls, target]) => `${target}:\n\tpython3 scripts/run_check.py ${cls}\n`),
+  'check-fast:\n\tpython3 scripts/run_check.py unit\n',
+  'verify:\n\tpython3 scripts/run_check.py all\n',
+  'gate:\n\tpython3 scripts/gate.py\n',
+].join('\n');
+
+export const gatePy = () => `import subprocess, sys
+# Delegates gate verification to the pinned shared runner when configured with .trust-loop/adapter.json.
+RUNNER = 'trust-loop.mjs'
+if __name__ == '__main__':
+    raise SystemExit(subprocess.call(['node', RUNNER, 'verify', '--repo', '.', '--base', 'main']))
+`;
+
+export const adapterForPythonOrders = (layout = DEFAULT_LAYOUT, { withPropertyFuzz = true, reviewedSubmit = SUBMIT_VARIANTS.ok } = {}) => ({
+  schema: 'trust-loop/adapter-v1',
+  capabilities: [
+    { id: 'decode', paths: [layout.decodePath], boundaries: ['untrusted-input', 'typed'], behaviors: [
+      { id: 'decode.preserves-key', class: 'property', assertions: ['orders.decode.property'] },
+      { id: 'decode.rejects-malformed', class: 'fuzz', assertions: ['orders.decode.fuzz'] },
+      { id: 'decode.max-key-guard', class: 'integration', assertions: ['orders.decode.rejects-overlong-key'], safeguard: true },
+    ] },
+    { id: 'submit', paths: [layout.submitPath], boundaries: ['variable-input', 'concurrency', 'external-integration', 'critical-invariant'], behaviors: [
+      { id: 'submit.dedup-retry', class: 'integration', assertions: ['orders.submit.dedup-on-lost-ack'], safeguard: true },
+      { id: 'submit.distinct-keys', class: 'integration', assertions: ['orders.submit.distinct-keys-persist'] },
+      { id: 'submit.property-keys', class: 'property', assertions: ['orders.submit.property'] },
+      { id: 'submit.replay-deterministic', class: 'replay', assertions: ['orders.submit.replay'] },
+      { id: 'submit.retry-limit', class: 'unit', assertions: ['orders.submit.retry-limit-recoverable'] },
+    ], model: {
+      id: 'submit-retry-model', invariant: 'stored keys equal distinct accepted keys',
+      symbols: ['submit_order'], events: ['accepted', 'lost_ack', 'retry', 'late_ack'], files: [layout.submitPath],
+      reviewed: { revision: 'pilot-review', events: ['accepted', 'lost_ack', 'retry', 'late_ack'], files: { [layout.submitPath]: sha256(reviewedSubmit) } },
+    } },
+  ],
+  edges: [{ from: 'decode', to: 'submit' }],
+  cases: {
+    'decode.valid': { class: 'integration', assertions: ['orders.decode.valid-contract'] },
+    'decode.invalid': { class: 'integration', assertions: ['orders.decode.rejects-overlong-key', 'orders.decode.rejects-invalid-json'] },
+  },
+  commands: withPropertyFuzz
+    ? { ...layout.commands }
+    : Object.fromEntries(Object.entries(layout.commands).filter(([k]) => k !== 'property' && k !== 'fuzz')),
+  exempt: ['tests/**', 'scripts/**', 'pyproject.toml', 'Makefile', 'verification/**', 'AGENTS.md', 'CLAUDE.md', '.agents/**', '.claude/**'],
+  ledger: 'verification/corrections.md',
+});
