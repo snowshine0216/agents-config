@@ -29,21 +29,24 @@ const findClose = (src, i, close, letters) => {
   return -1;
 };
 
-const skipGerman = (src, i) => {
+const skipGerman = (src, i, unclosed) => {
   if (!src.startsWith('„', i)) return i;
+  if (unclosed.has('„')) return i;
   const ends = [src.indexOf('“', i + 1), src.indexOf('”', i + 1)].filter((n) => n >= 0);
-  return ends.length ? Math.min(...ends) + 1 : i;
+  if (ends.length) return Math.min(...ends) + 1;
+  unclosed.add('„');
+  return i;
 };
 
 const skipQuoted = (src, i, unclosed) => {
-  const german = skipGerman(src, i);
+  const german = skipGerman(src, i, unclosed);
   if (german !== i) return german;
   for (const [open, close, letters] of QUOTES) {
     if (!src.startsWith(open, i)) continue;
     if (open === "'" && /[A-Za-z]/.test(src[i - 1] ?? '')) return i;
-    if (letters !== true && unclosed.has(open)) return i;
+    if (unclosed.has(open)) return i;
     const end = findClose(src, i + open.length, close, letters);
-    if (end < 0 && letters !== true) unclosed.add(open);
+    if (end < 0) unclosed.add(open);
     return end < 0 ? i : end;
   }
   return i;
@@ -61,10 +64,31 @@ const prevToken = (src, i) => {
   return src.slice(k + 1, j + 1);
 };
 
+const openParen = (src, close) => {
+  let depth = 0;
+  for (let j = close; j >= 0; j -= 1) {
+    if (src[j] === ')') depth += 1;
+    else if (src[j] === '(') {
+      depth -= 1;
+      if (depth === 0) return j;
+    }
+  }
+  return -1;
+};
+
+const controlHeader = (src, i) => {
+  let close = i - 1;
+  while (close >= 0 && /\s/.test(src[close])) close -= 1;
+  if (src[close] !== ')') return false;
+  const open = openParen(src, close);
+  return open >= 0 && /^(?:if|while|for|with)$/i.test(prevToken(src, open));
+};
+
 const regexAllowed = (src, i) => {
   const token = prevToken(src, i);
   if (!token) return true;
-  if (token.length === 1) return !/[A-Za-z0-9_)\]]/.test(token);
+  if (token === ')') return controlHeader(src, i);
+  if (token.length === 1) return !/[A-Za-z0-9_\]]/.test(token);
   return REGEX_PREFIX.test(token);
 };
 
