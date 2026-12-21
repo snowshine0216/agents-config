@@ -1,6 +1,6 @@
 ---
 name: codebase-analysis
-description: Use when the user asks to analyze a codebase — generate a REST API inventory grouped by module, describe the core data model with an ER diagram, or draw a technical diagram (architecture, module dependency, external dependency, sequence, or database). Detects the project language (Java, Python, TypeScript, Rust, Go) and inspects controllers, entities, DTOs, and SQL.
+description: Use when asked to analyze a codebase - a REST API inventory by module, the core data model as an ER diagram, or an architecture, dependency, sequence or database diagram.
 ---
 
 # Codebase Analysis
