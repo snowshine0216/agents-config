@@ -156,4 +156,3 @@ test('German quoted eval text stays off the eval route', () => {
   assert.equal(route('eval worksheet generation').intent, 'eval');
   assert.equal(route('$eval worksheet generation').intent, 'eval');
 });
-
