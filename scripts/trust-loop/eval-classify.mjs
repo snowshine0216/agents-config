@@ -34,7 +34,14 @@ const hasTrigger = (text) => isExplicitEval(text)
   || /\bevaluate\b/i.test(text)
   || hasBareEval(text);
 
-const jsEval = (text) => /\beval\s*\(/i.test(text) || /\bjavascript\s+eval\b/i.test(text);
+const withoutJsComments = (text) => String(text ?? '')
+  .replace(/\/\*[\s\S]*?\*\//g, ' ')
+  .replace(/\/\/[^\n]*/g, ' ');
+
+const jsEval = (text) => {
+  const visible = withoutJsComments(text);
+  return /\beval\s*\(/i.test(visible) || /\bjavascript\s+eval\b/i.test(visible);
+};
 
 const isNegative = (text) => jsEval(text)
   || /\beval\.[a-z0-9]+\b/i.test(text)
@@ -47,7 +54,11 @@ const asksHow = (text) => howToAsk(text) || /[?？]\s*$/.test(text);
 
 const hasQuestion = (text) => /[?？]/.test(text);
 
+const pendingPermission = (text) => /\b(?:wait(?:ing)?(?:\s+(?:for|until))?|once|after|until|when|without)\b[\s\S]{0,48}\bpermissions?\b/i.test(text)
+  || /(?:等|待|未经).{0,12}(?:许可|同意)/.test(text);
+
 const conditionalAuthority = (text) => /\b(?:only after|only if|approv(?:e|es|ed|ing|al))\b/i.test(text)
+  || pendingPermission(text)
   || /批准/.test(text);
 
 const runEvalDirective = (text) => /(?:^|[.!?]\s+|please\s+)run(?:\s+(?:a|an|the))?\s+\$?evals?\b/i.test(text);
@@ -98,7 +109,18 @@ export const evalCommandRestriction = (text) => {
     || conditionalAuthority(visible)
     || /\b(?:not allowed|not authorized|not approved|unauthorized|forbidden|prohibited)\b/i.test(visible)
     || /未获授权|未授权|未批准|禁止/.test(visible)
-    || /\bplan(?:ning)?\b/i.test(visible)
+    || planningDirective(visible);
+};
+
+const planningDirective = (text) => {
+  const visible = spaced(text)
+    .replace(/\b(?:query|execution|explain)\s+plans?\b/gi, ' ')
+    .replace(/查询计划|执行计划/g, ' ');
+  return /\bplanning\b/i.test(visible)
+    || /\b(?:just|only)\s+plan\b/i.test(visible)
+    || /\bplan\s+(?:this|first|only|instead)\b/i.test(visible)
+    || /\bplan\s+(?:an?\s+|the\s+)?evals?\b/i.test(visible)
+    || /(?:^|[.!?]\s+)plan\b/i.test(visible)
     || /计划|规划/.test(visible);
 };
 
@@ -122,7 +144,7 @@ const implementEvalMention = (text) => /\bimplement(?:ing|ed)?\s+(?:an?\s+|the\s
   || /(?:实现|编写)(?:一个)?评测|写一个评测/.test(text);
 
 const modeOf = (visible, sanitized = visible) => {
-  if (/\bplan(?:ning)?\b/i.test(sanitized) || /计划|规划/.test(sanitized) || negatedRun(sanitized)) return 'plan';
+  if (planningDirective(sanitized) || negatedRun(sanitized)) return 'plan';
   if (wantsImplement(sanitized)) return 'implement';
   if (implementEvalMention(sanitized) && !howToAsk(sanitized) && affirmativeRun(sanitized) !== true) return 'plan';
   if (runDirective(sanitized) && affirmativeRun(sanitized) !== true) return 'plan';

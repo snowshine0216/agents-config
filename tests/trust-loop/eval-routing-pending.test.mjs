@@ -63,3 +63,40 @@ test('wait-until and once-you-get approval stay on plan', () => {
   assert.equal(reassessPlan(planned, { approveImplementation: true }).evalMode, 'implement');
   assert.equal(route('实现一个评测').writesAllowed, true);
 });
+
+test('pending permission does not grant implement writes or promote run', () => {
+  assertPlanCommand(route('Implement an eval. Wait for my permission.'), 'Implement an eval. Wait for my permission.');
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval once I give permission'] }), 'Run eval once I give permission');
+  assertPlanCommand(route('Run eval once I give permission'), 'intake once I give permission');
+  const approved = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Wait for my permission'] }), 'Wait for my permission');
+  assertPlanCommand(route('Wait for my permission', { intent: 'eval', evalMode: 'implement' }), 'intake wait for my permission');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
+  assert.equal(route('实现一个评测').writesAllowed, true);
+});
+
+test('query plan target nouns stay on run', () => {
+  const intake = route('Run eval for SQL query plan generation');
+  assert.equal(intake.intent, 'eval');
+  assert.equal(intake.evalMode, 'run');
+  assert.equal(intake.writesAllowed, false);
+  assert.ok(intake.commands.some((command) => command.includes('--mode run')));
+  const planned = route('Plan an eval for SQL');
+  assert.equal(reassessPlan(planned, { corrections: ['Run eval for SQL query plan generation'] }).evalMode, 'run');
+  assert.equal(route('Plan an eval for SQL').evalMode, 'plan');
+  assert.equal(route('Just plan', { intent: 'eval', evalMode: 'implement' }).evalMode, 'plan');
+  assert.equal(route('先做计划', { intent: 'eval', evalMode: 'implement' }).evalMode, 'plan');
+});
+
+test('commented JavaScript eval calls stay off the eval route', () => {
+  const plan = route('eval /* comment */ (source)');
+  assert.notEqual(plan.intent, 'eval');
+  assert.equal(plan.autoSkills.includes('eval'), false);
+  assert.equal(plan.commands?.some((command) => command.includes('suite.mjs')) ?? false, false);
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['eval /* comment */ (source)'] }), 'commented eval after plan');
+  assert.equal(route('eval(source)').intent === 'eval', false);
+  assert.equal(route('eval worksheet generation').evalMode, 'run');
+});
