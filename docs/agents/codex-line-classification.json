@@ -1,6 +1,6 @@
 {
-  "source": "~/.codex/AGENTS.md reviewed 2026-12-20 (68 lines; lines 65-68 are the managed contract block the installer replaces)",
-  "sourceSha256": "867c16defcce254f0d71fd4dd0cccad036e38976751ff14d8963990708d5cba0",
+  "source": "~/.codex/AGENTS.md reviewed 2026-12-21 (workspace rule now keeps repo work in the repo)",
+  "sourceSha256": "dca9c537687db3626cf0c88e325307573776c98e0ed6f745cc88c5f863280d91",
   "destinations": [
     "canonical",
     "client-local",
@@ -74,7 +74,7 @@
       "lines": "31",
       "rule": "resumable state on disk",
       "to": "canonical",
-      "marker": "HANDOFF.md",
+      "marker": "docs/handoffs/",
       "in": "docs/engineering.md"
     },
     {

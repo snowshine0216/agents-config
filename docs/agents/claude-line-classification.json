@@ -1,6 +1,6 @@
 {
-  "source": "~/.claude/CLAUDE.md reviewed 2026-12-20 (78 lines). Kept local: heading, PLAYBOOK pointer, who you're working with, steering vocabulary, merge:safe exception, Next: convention, FACTS.md no-ask, 70% handoff, delegate reading, recommend an option, AFK limits, GitHub CLI accounts, immutable-data idioms.",
-  "sourceSha256": "56ec4ffd055812ab70734f7c34f34d1920cfd42ca8714df79cf7c29c0c2d1e8b",
+  "source": "~/.claude/CLAUDE.md reviewed 2026-12-21 (handoff path now docs/handoffs/). Kept local: heading, PLAYBOOK pointer, who you're working with, steering vocabulary, merge:safe exception, Next: convention, FACTS.md no-ask, 70% handoff, delegate reading, recommend an option, AFK limits, GitHub CLI accounts, immutable-data idioms.",
+  "sourceSha256": "93525f1b8831044baa08829ad7099a9a2f6538d1a1896f8ead78d2120e675d0f",
   "destinations": ["canonical", "client-local", "drop"],
   "lines": [
     { "lines": "3-4", "rule": "Agent Skills workflow routed by using-agent-skills", "to": "canonical", "in": "docs/engineering.md", "marker": "routed by `using-agent-skills`" },
@@ -10,7 +10,7 @@
     { "lines": "26", "rule": "merge or deploy needs explicit go-ahead", "to": "canonical", "marker": "Merging needs the human's explicit go-ahead" },
     { "lines": "27", "rule": "completion needs executed evidence", "to": "canonical", "marker": "Missing critical data stops a claim" },
     { "lines": "28", "rule": "record decisions in ledger or handoff", "to": "canonical", "in": "docs/engineering.md", "marker": "Record consequential decisions" },
-    { "lines": "35", "rule": "state lives on disk", "to": "canonical", "in": "docs/engineering.md", "marker": "HANDOFF.md" },
+    { "lines": "35", "rule": "state lives on disk", "to": "canonical", "in": "docs/engineering.md", "marker": "docs/handoffs/" },
     { "lines": "39", "rule": "reversible in-scope work proceeds", "to": "canonical", "marker": "Complete reversible in-scope work" },
     { "lines": "41", "rule": "ask only for destructive, scope, spend, credentials", "to": "canonical", "marker": "Stop only for" },
     { "lines": "58", "rule": "functional core, imperative shell", "to": "canonical", "in": "docs/engineering.md", "marker": "Functional core, imperative shell" },

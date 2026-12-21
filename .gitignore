@@ -23,3 +23,5 @@ __pycache__/
 /skills/*
 # Local trust-loop install backups.
 /backups/
+# Owned extra worktrees stay inside the repo.
+/.worktrees/
