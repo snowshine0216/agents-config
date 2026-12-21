@@ -10,7 +10,7 @@ OUT ?= $(shell mktemp -d "$${TMPDIR:-/tmp}/trust-loop-agents.XXXXXX")
 RUN_ID := $(RUN_ID)
 OUT := $(OUT)
 
-.PHONY: unit static integration test plan gate parity
+.PHONY: unit static integration test plan gate parity catalog
 
 unit:
 	$(NODE) $(TL)/node-check.mjs unit $(UNIT_TESTS)
@@ -36,3 +36,7 @@ plan:
 gate:
 	-$(NODE) $(TL)/trust-loop.mjs run --repo . --base $(BASE) --task $(TASK) --run-id $(RUN_ID) --out $(OUT)
 	$(NODE) $(TL)/trust-loop.mjs verify --repo . --base $(BASE) --task $(TASK) --run-id $(RUN_ID) --out $(OUT)
+
+# Live client catalog against docs/agents/skill-catalog.json (reads $$HOME; not part of test or gate).
+catalog:
+	$(NODE) $(TL)/skill-catalog.mjs --check
