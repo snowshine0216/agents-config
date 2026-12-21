@@ -91,11 +91,23 @@ def run_case(name, test_id):
     kind = 'setup' if any(e in msg for e in ('SyntaxError', 'ImportError', 'ModuleNotFoundError')) else 'assertion'
     return {'name': name, 'ok': False, 'skipped': False, 'failure': {'kind': kind, 'message': msg}}
 
+FAULT_FILE = pathlib.Path('scripts/fault.txt')
+FAULT = FAULT_FILE.read_text('utf-8').strip() if FAULT_FILE.exists() else ''
+
+def inject_fault(cls, rows):
+    # Test-only malformed evidence produced by the native runner itself (committed scripts/fault.txt), before the receipt is hashed.
+    if FAULT == 'fuzz-empty' and cls == 'fuzz': return cls, []
+    if FAULT == 'fuzz-as-property' and cls == 'fuzz': return 'property', rows
+    if FAULT == 'drop-dedup' and cls == 'integration': return cls, [r for r in rows if r['name'] != 'orders.submit.dedup-on-lost-ack']
+    return cls, rows
+
 def emit(cls, default_stage, rows, **extra):
     stage = STAGE_OVERRIDE or default_stage
-    ok = bool(rows) and all(r['ok'] for r in rows)
+    file_cls, ok = cls, bool(rows) and all(r['ok'] for r in rows)
+    cls, rows = inject_fault(cls, rows)
+    if FAULT == 'fuzz-missing' and cls == 'fuzz': return 0
     env = {'schema': 'trust-loop/check-v1', 'task': CTX['task'], 'runId': CTX['runId'], 'commit': CTX['commit'], 'stage': stage, 'id': cls, 'type': cls, 'status': 'PASS' if ok else 'FAIL', 'assertions': rows, **extra}
-    if OUT_DIR: pathlib.Path(OUT_DIR, f'{stage}-{cls}.json').write_text(json.dumps(env), 'utf-8')
+    if OUT_DIR: pathlib.Path(OUT_DIR, f'{stage}-{file_cls}.json').write_text(json.dumps(env), 'utf-8')
     print(f'{cls}: {"PASS" if ok else "FAIL"} ({len(rows)} assertions)')
     return 0 if ok else 1
 
