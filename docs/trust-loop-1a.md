@@ -6,11 +6,11 @@ Source plan: Tutor checkout `tasks/plan-global-verification.md` (20 December 202
 
 | Field | Value |
 |---|---|
-| Revision | `b25749e23d85c5b4c3db4f885bca73fb137d12bb` (21 December, after #25-#27; earlier pins: `ebd61cb`, `37d3b33`, `52e67c9`, `81c5be1`; `d30c8c4` failed its rerun, fixed by #26) |
-| Bundle | sha256 `aee957bace4b6542d2ee40082eabd0ff6b3bb9ae7d84019c4430782f29f60ecb`; ships no skill files |
+| Revision | `0efeb28059dc6999460f26a452ff970c169a6144` (21 December, after #29-#33; earlier pins: `b25749e`, `ebd61cb`, `37d3b33`, `52e67c9`, `81c5be1`; `d30c8c4` failed its rerun, fixed by #26) |
+| Bundle | sha256 `6a4971bc209f13772d637b54b8f961b1840da0d4750dcebad97c7d8f94cc2723`; ships no skill files |
 | Schemas | `trust-loop/adapter-v1`, `plan-v1`, `run-v1`, `verdict-v1`, `check-v1` |
 | CLI | `1.0.0`, digest in `PIN.json` |
-| Clean rerun | 193 passed, 0 skipped, 0 failed from the extracted bundle, no global skills or hooks (Node v24.14.1) |
+| Clean rerun | 214 passed, 0 skipped, 0 failed from the extracted bundle, throwaway `HOME`, no global skills or hooks (Node v24.14.1) |
 | Evidence | `~/Work/agent/trust-loop-1a-pin/<revision>/` (`PIN.json`, `test-output.txt`, `fixture-report.json`, bundle) |
 
 This proves the shared mechanism in fixtures only. Real cross-project portability still needs the two repository pilots below.
@@ -64,7 +64,7 @@ The owner approved retiring the three skills and turning the checks on as a bloc
 | Gemini CLI / Antigravity entries | `~/.gemini/GEMINI.md` now links to `~/.agents/AGENTS.md`; the contract alias is gone | Gemini CLI still not on PATH; Antigravity live probe still UNPROVEN |
 | Tooling-checkout override (`~/.agents/AGENTS.override.md`, machine-local) | Not created | Optional: inside `~/.agents` Codex loads the canonical text as both global and project file |
 | Required status check for `trust-loop` on `main` | Not configured | GitHub branch-protection change (owner) |
-| Two repository pilots | Tutor slice 1 passing (report-only, local); Python not started | Tutor `chore/trust-loop-pilot` (local, not pushed) vendors pin `b25749e`; 5 controls give the expected verdicts (good PASS, defect FAIL, removed case UNPROVEN, backend-only change needs only unit + static). Evidence: `~/Work/qa-runs/2026-12-21-tutor-trust-pilot/SUMMARY.md`. Still open: all-workspace unit, mutation (Stryker translator), a browser journey, CI, independent review; then `agent-eval-lab` |
+| Two repository pilots | Tutor slices 1-3 passing (report-only, local) on pin `0efeb28`; Python not started | Tutor `chore/trust-loop-pilot` (local, not pushed) vendors pin `0efeb28`. Controls: good PASS; calculator or browser defect FAIL; hollow safeguard test UNPROVEN; mutation score below break FAIL; skipped journey FAIL or UNPROVEN; backend-only change needs no browser. Evidence: `~/Work/qa-runs/2026-12-21-tutor-trust-pilot/SUMMARY.md`. Still open: CI job, independent review, owner approval, Stryker for `backend` and `qa`, then `agent-eval-lab` |
 | Skill catalog trim (large rarely used descriptions) | Planned, awaiting owner decisions | [`plans/2026-12-21-skill-catalog-trim.md`](plans/2026-12-21-skill-catalog-trim.md): per-client hiding from a tracked manifest, budget 13,500 characters, plus a checkout guard |
 
 ## Pending owner decisions
