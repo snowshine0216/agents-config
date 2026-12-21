@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { deriveWorkflowPlan, validatePlanPolicy } from '../../scripts/trust-loop/routing.mjs';
+
+const FEATURE_SKILLS = ['spec-driven-development', 'planning-and-task-breakdown', 'incremental-implementation'];
+
+const route = (prompt) => deriveWorkflowPlan({ prompt });
+
+const assertEvalRoute = (prompt, mode) => {
+  const plan = route(prompt);
+  assert.equal(plan.intent, 'eval', prompt);
+  assert.equal(plan.evalMode, mode, prompt);
+  assert.ok(plan.autoSkills.includes('eval'), prompt);
+  for (const skill of FEATURE_SKILLS) assert.equal(plan.autoSkills.includes(skill), false, `${skill} for ${prompt}`);
+  assert.equal(plan.allowPaidCalls, false, prompt);
+  assert.equal(validatePlanPolicy(plan).ok, true, prompt);
+  return plan;
+};
+
+test('the four observed eval misses select the eval route instead of feature work', () => {
+  assertEvalRoute('eval', 'clarify');
+  assertEvalRoute('eval the SQL generator', 'run');
+  assertEvalRoute('eval worksheet generation', 'run');
+  assertEvalRoute('eval AGENTS.md, CLAUDE.md and GEMINI.md', 'run');
+});
+
+test('Chinese and explicit $eval invocations select the eval route', () => {
+  assertEvalRoute('评测一下', 'clarify');
+  assertEvalRoute('评测 worksheet generation', 'run');
+  assertEvalRoute('$eval worksheet generation', 'run');
+  assertEvalRoute('evaluate the SQL generator', 'run');
+});
+
+test('plan and implement eval requests stay in eval mode with the matching write policy', () => {
+  const planned = assertEvalRoute('Plan an eval for my SQL generator', 'plan');
+  assert.equal(planned.stopBeforeCode, true);
+  assert.equal(planned.writesAllowed, false);
+
+  const impl = assertEvalRoute('Implement an eval for my SQL generator. Catch wrong joins.', 'implement');
+  assert.equal(impl.stopBeforeCode, false);
+  assert.equal(impl.writesAllowed, true);
+  assert.equal(impl.autoSkills.includes('incremental-implementation'), false);
+});
+
+test('run mode stays read-only apart from run artifacts', () => {
+  const plan = assertEvalRoute('eval worksheet generation', 'run');
+  assert.equal(plan.stopBeforeCode, true);
+  assert.equal(plan.writesAllowed, false);
+});
+
+test('negative controls do not launch the eval route', () => {
+  for (const prompt of [
+    'Explain JavaScript eval()',
+    'What does eval() do in this file?',
+    'Rename eval.js to runner.js',
+    'Run the quoted command "eval worksheet generation"',
+    'Open src/eval.ts and fix the parser',
+  ]) {
+    const plan = route(prompt);
+    assert.notEqual(plan.intent, 'eval', prompt);
+    assert.equal(plan.autoSkills.includes('eval'), false, prompt);
+  }
+});
+
+test('a planning restriction still dominates an eval request', () => {
+  const plan = route('Plan an eval for my SQL generator. Stop before coding.');
+  assert.equal(plan.intent, 'plan-only');
+  assert.equal(plan.stopBeforeCode, true);
+  assert.equal(plan.autoSkills.includes('eval'), false);
+});

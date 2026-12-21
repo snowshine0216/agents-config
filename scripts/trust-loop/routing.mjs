@@ -1,6 +1,7 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
+import { classifyEvalRequest, evalStopsBeforeCode, evalWritesAllowed } from '../eval/classify.mjs';
 
 export const STAGE_DECISIONS = Object.freeze(['required', 'optional', 'excluded', 'pending-authority']);
 export const MANUAL_ONLY_SKILLS = KNOWN_NON_AUTO;
@@ -18,6 +19,7 @@ const planningRestriction = text => /\b(?:stop (?:when|at|before)|plan(?:ning)?[
 const detectIntent = (prompt, paths, explicitIntent, repo) => {
   const text = String(prompt ?? '').trim();
   if (planningRestriction(text)) return 'plan-only';
+  if (classifyEvalRequest(text)) return 'eval';
   if (explicitIntent) return explicitIntent;
   if (repo?.missingVerificationSetup) return 'bootstrap';
   if (/\b(?:you missed|you forgot|missed|omitted|forgot|regressed|mistake|wrong behavior|still fails|broke the|regression in|not caught|defect)\b/i.test(text)) return 'correction';
@@ -40,8 +42,9 @@ const detectRisks = (prompt, paths, extraRisks) => {
   return uniq(risks);
 };
 
-const deriveCheckClasses = (intent, risks, repo) => {
+const deriveCheckClasses = (intent, risks, repo, evalMode = null) => {
   if (intent === 'plan-only' || intent === 'clarification' || intent === 'bootstrap') return [];
+  if (intent === 'eval' && evalMode !== 'implement') return [];
   if (intent === 'docs') return ['static'];
   const classes = ['unit', 'static'];
   if (risks.includes('untrusted-input')) classes.push('integration', 'property', 'fuzz');
@@ -59,6 +62,7 @@ const deriveSkills = (intent, risks, repo) => {
   if (intent === 'bootstrap') return skills;
   if (intent === 'clarification') return skills;
   if (intent === 'docs') return uniq([...skills, 'documentation-and-adrs']);
+  if (intent === 'eval') return uniq([...skills, 'eval']);
   if (intent === 'plan-only') {
     skills.push('spec-driven-development', 'planning-and-task-breakdown');
     if (risks.includes('ui')) skills.push('frontend-design');
@@ -77,8 +81,9 @@ const deriveSkills = (intent, risks, repo) => {
   return uniq(skills).filter((s) => !MANUAL_ONLY_SKILLS.includes(s));
 };
 
-const buildStages = (intent, classes) => {
-  const noCode = intent === 'plan-only' || intent === 'clarification' || intent === 'bootstrap';
+const buildStages = (intent, classes, evalMode = null) => {
+  const noCode = intent === 'plan-only' || intent === 'clarification' || intent === 'bootstrap'
+    || (intent === 'eval' && evalMode !== 'implement');
   const deepChecks = classes.filter((c) => ['property', 'fuzz', 'model', 'mutation'].includes(c));
   const fullChecks = classes.filter((c) => ['unit', 'static', 'integration', 'browser'].includes(c));
   const replayChecks = classes.filter((c) => c === 'replay');
@@ -117,16 +122,20 @@ const SETUP_REQUEST = /\b(?:set ?up|bootstrap|scaffold|initiali[sz]e|create|add)
 export const deriveWorkflowPlan = ({ prompt = '', intent = null, changedPaths = [], risks = [], repoCapabilities = {} } = {}) => {
   const paths = uniq(changedPaths);
   const resolvedIntent = detectIntent(prompt, paths, intent, repoCapabilities);
+  const evalMode = resolvedIntent === 'eval' ? classifyEvalRequest(prompt)?.mode ?? 'run' : null;
   const detectedRisks = detectRisks(prompt, paths, risks);
-  const requiredCheckClasses = deriveCheckClasses(resolvedIntent, detectedRisks, repoCapabilities);
+  const requiredCheckClasses = deriveCheckClasses(resolvedIntent, detectedRisks, repoCapabilities, evalMode);
   const autoSkills = deriveSkills(resolvedIntent, detectedRisks, repoCapabilities);
   const skillRejections = selectAutoSkills(repoCapabilities.verifySkills ?? [], repoCapabilities.skillCatalog ?? null).rejected;
-  const stages = buildStages(resolvedIntent, requiredCheckClasses);
+  const stages = buildStages(resolvedIntent, requiredCheckClasses, evalMode);
   return {
     intent: resolvedIntent,
+    ...(evalMode ? { evalMode } : {}),
     ...(resolvedIntent === 'bootstrap' ? { commands: [...BOOTSTRAP_COMMANDS], writesAllowed: SETUP_REQUEST.test(String(prompt)) } : {}),
+    ...(resolvedIntent === 'eval' ? { writesAllowed: evalWritesAllowed(evalMode) } : {}),
     correctionProof: resolvedIntent === 'correction',
-    stopBeforeCode: resolvedIntent === 'plan-only' || resolvedIntent === 'clarification',
+    stopBeforeCode: resolvedIntent === 'plan-only' || resolvedIntent === 'clarification'
+      || (resolvedIntent === 'eval' && evalStopsBeforeCode(evalMode)),
     risks: detectedRisks,
     autoSkills,
     skillRejections,
