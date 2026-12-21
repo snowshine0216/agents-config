@@ -12,6 +12,7 @@
 // reports UNPROVEN. Survivors are deliberately NOT emitted as fault variants: a project keeps documented survivors
 // (equivalent or accepted mutants) and the rule would FAIL the gate on each, while the break threshold already
 // bounds the survivors in aggregate.
+// Run Stryker with --disableBail when a safeguard is bound: otherwise killedBy names only the first killing test.
 // Exit codes: 0 PASS, max(1, command status) otherwise, 2 usage error. Stage comes from TRUST_LOOP_STAGE (default deep).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
