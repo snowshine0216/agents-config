@@ -100,3 +100,43 @@ test('commented JavaScript eval calls stay off the eval route', () => {
   assert.equal(route('eval(source)').intent === 'eval', false);
   assert.equal(route('eval worksheet generation').evalMode, 'run');
 });
+
+test('get-permission and plan-it-first drop implement writes', () => {
+  assertPlanCommand(route('Implement an eval. Get my permission first.'), 'Implement an eval. Get my permission first.');
+  assertPlanCommand(route('Implement an eval. Please plan it first.'), 'Implement an eval. Please plan it first.');
+  const approved = reassessPlan(route('Implement an eval for SQL'), { approveImplementation: true });
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Get my permission first'] }), 'Get my permission first');
+  assertPlanCommand(reassessPlan(approved, { corrections: ['Please plan it first'] }), 'Please plan it first');
+  assertPlanCommand(route('Get my permission first', { intent: 'eval', evalMode: 'implement' }), 'intake get permission first');
+  assertPlanCommand(route('Please plan it first', { intent: 'eval', evalMode: 'implement' }), 'intake please plan it first');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+});
+
+test('if-permission stays plan while approval and planning nouns stay run', () => {
+  const planned = route('Plan an eval for SQL');
+  assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval if I give permission'] }), 'Run eval if I give permission');
+  assertPlanCommand(route('Run eval if I give permission'), 'intake if I give permission');
+  for (const prompt of ['Run eval for approval prediction', 'Run eval for travel planning']) {
+    const intake = route(prompt);
+    assert.equal(intake.intent, 'eval', prompt);
+    assert.equal(intake.evalMode, 'run', prompt);
+    assert.equal(intake.writesAllowed, false, prompt);
+    assert.ok(intake.commands.some((command) => command.includes('--mode run')), prompt);
+    assert.equal(reassessPlan(planned, { corrections: [prompt] }).evalMode, 'run', prompt);
+  }
+  assert.equal(route('Plan an eval for SQL').evalMode, 'plan');
+  assert.equal(reassessPlan(planned, { corrections: ['Run the eval'] }).evalMode, 'run');
+});
+
+test('JavaScript line terminators and comment order stay off the eval route', () => {
+  for (const prompt of ['eval // comment\r(source)', 'eval // /*\n(source) /* */']) {
+    const plan = route(prompt);
+    assert.notEqual(plan.intent, 'eval', JSON.stringify(prompt));
+    assert.equal(plan.autoSkills.includes('eval'), false, JSON.stringify(prompt));
+    assert.equal(plan.commands?.some((command) => command.includes('suite.mjs')) ?? false, false, JSON.stringify(prompt));
+    const planned = route('Plan an eval for SQL');
+    assertPlanCommand(reassessPlan(planned, { corrections: [prompt] }), JSON.stringify(prompt));
+  }
+  assert.equal(route('eval /* comment */ (source)').intent === 'eval', false);
+  assert.equal(route('eval worksheet generation').evalMode, 'run');
+});

@@ -34,9 +34,29 @@ const hasTrigger = (text) => isExplicitEval(text)
   || /\bevaluate\b/i.test(text)
   || hasBareEval(text);
 
-const withoutJsComments = (text) => String(text ?? '')
-  .replace(/\/\*[\s\S]*?\*\//g, ' ')
-  .replace(/\/\/[^\n]*/g, ' ');
+const jsLineEnd = (src, i) => {
+  const ends = ['\n', '\r', '\u2028', '\u2029'].map((ch) => src.indexOf(ch, i)).filter((n) => n >= 0);
+  return ends.length ? Math.min(...ends) : src.length;
+};
+
+const skipJsComment = (src, i) => {
+  if (src.startsWith('//', i)) return jsLineEnd(src, i + 2);
+  if (!src.startsWith('/*', i)) return i;
+  const end = src.indexOf('*/', i + 2);
+  return end < 0 ? src.length : end + 2;
+};
+
+const withoutJsComments = (text) => {
+  const src = String(text ?? '');
+  let out = '';
+  for (let i = 0; i < src.length; ) {
+    const next = skipJsComment(src, i);
+    if (next !== i) { out += ' '; i = next; continue; }
+    out += src[i];
+    i += 1;
+  }
+  return out;
+};
 
 const jsEval = (text) => {
   const visible = withoutJsComments(text);
@@ -54,12 +74,13 @@ const asksHow = (text) => howToAsk(text) || /[?？]\s*$/.test(text);
 
 const hasQuestion = (text) => /[?？]/.test(text);
 
-const pendingPermission = (text) => /\b(?:wait(?:ing)?(?:\s+(?:for|until))?|once|after|until|when|without)\b[\s\S]{0,48}\bpermissions?\b/i.test(text)
-  || /(?:等|待|未经).{0,12}(?:许可|同意)/.test(text);
+const pendingAuthority = (text) => /\b(?:wait(?:ing)?(?:\s+(?:for|until))?|once|after|until|when|without|if|get|give|need|require)\b[\s\S]{0,48}\b(?:approv(?:e|es|ed|ing|al)|permissions?)\b/i.test(text)
+  || /\b(?:approv(?:e|es|ed|ing|al)|permissions?)\s+first\b/i.test(text)
+  || /\black(?:s|ing)? approval\b/i.test(text)
+  || /(?:等|待|未经).{0,12}(?:许可|同意)|批准/.test(text);
 
-const conditionalAuthority = (text) => /\b(?:only after|only if|approv(?:e|es|ed|ing|al))\b/i.test(text)
-  || pendingPermission(text)
-  || /批准/.test(text);
+const conditionalAuthority = (text) => /\b(?:only after|only if)\b/i.test(text)
+  || pendingAuthority(text);
 
 const runEvalDirective = (text) => /(?:^|[.!?]\s+|please\s+)run(?:\s+(?:a|an|the))?\s+\$?evals?\b/i.test(text);
 
@@ -116,9 +137,8 @@ const planningDirective = (text) => {
   const visible = spaced(text)
     .replace(/\b(?:query|execution|explain)\s+plans?\b/gi, ' ')
     .replace(/查询计划|执行计划/g, ' ');
-  return /\bplanning\b/i.test(visible)
-    || /\b(?:just|only)\s+plan\b/i.test(visible)
-    || /\bplan\s+(?:this|first|only|instead)\b/i.test(visible)
+  return /\b(?:just|only|please)\s+plan(?:ning)?\b/i.test(visible)
+    || /\bplan(?:ning)?\s+(?:it|this|that|first|only|instead)\b/i.test(visible)
     || /\bplan\s+(?:an?\s+|the\s+)?evals?\b/i.test(visible)
     || /(?:^|[.!?]\s+)plan\b/i.test(visible)
     || /计划|规划/.test(visible);
