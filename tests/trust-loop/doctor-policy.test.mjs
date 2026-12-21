@@ -72,6 +72,9 @@ const INERT = {
   'a JS string literal': { 'scripts/verify.mjs': 'const example = "node trust-loop.mjs";\n' },
   'a JS template literal that is only logged': { 'scripts/verify.mjs': 'const cmd = `node scripts/trust-loop/trust-loop.mjs verify`;\nconsole.log(cmd);\n' },
   'a Python string assignment': { 'scripts/verify.py': 'example = "node trust-loop.mjs verify"\n' },
+  'a string after an unrelated JS exec call': { 'scripts/verify.mjs': "spawnSync('true');\nconst sample = 'node trust-loop.mjs';\n" },
+  'a string after an unrelated Python subprocess call': { 'scripts/verify.py': "subprocess.call(['true'])\nsample = 'node trust-loop.mjs'\n" },
+  'a constant that is only used outside the exec call': { 'scripts/verify.mjs': "const runner = 'tools/trust-loop/trust-loop.mjs';\nspawnSync('true');\nconsole.log(runner);\n" },
   'an echoed Makefile line': { Makefile: 'gate:\n\techo "node scripts/trust-loop/trust-loop.mjs verify"\n' },
 };
 

@@ -2,7 +2,6 @@
 const REF = String.raw`(?:trust-loop\.mjs|\.trust-loop\/adapter\.json)`;
 const EXEC_JS = String.raw`(?:spawn|spawnSync|exec|execSync|execFile|execFileSync|execa|fork)`;
 const EXEC_PY = String.raw`(?:subprocess\.\w+|os\.system|os\.exec\w+|os\.spawn\w+)`;
-const GAP = String.raw`[\s\S]{0,300}?`;
 
 const stripJs = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
 const stripHash = (text) => text.split(/\r?\n/).map((line) => line.replace(/(^|\s)#.*$/, '')).join('\n');
@@ -10,9 +9,25 @@ const stripHash = (text) => text.split(/\r?\n/).map((line) => line.replace(/(^|\
 // Names bound to a literal that mentions the runner, so `const r = '.../trust-loop.mjs'; exec('node', [r])` counts.
 const boundNames = (text) => [...text.matchAll(new RegExp(String.raw`\b(\w+)\s*=\s*(['"\x60])[^'"\x60\n]*${REF}[^'"\x60\n]*\2`, 'g'))].map((m) => m[1]);
 
+// Text between the parentheses of a call, honoring nesting and quoted strings.
+const argsFrom = (text, open) => {
+  const walk = (i, depth, quote) => {
+    if (i >= text.length) return text.slice(open + 1);
+    const c = text[i];
+    if (quote) return walk(i + (c === '\\' ? 2 : 1), depth, c === quote ? null : quote);
+    if (/['"\x60]/.test(c)) return walk(i + 1, depth, c);
+    if (c === '(') return walk(i + 1, depth + 1, null);
+    return c === ')' && depth === 1 ? text.slice(open + 1, i) : walk(i + 1, c === ')' ? depth - 1 : depth, null);
+  };
+  return walk(open, 0, null);
+};
+
+const callArguments = (text, execPattern) => [...text.matchAll(new RegExp(`\\b${execPattern}\\s*\\(`, 'g'))].map((m) => argsFrom(text, m.index + m[0].length - 1));
+
+// Only the call's own argument list counts: the runner literal, or a name bound to it, must appear inside it.
 const execCall = (text, execPattern) => {
-  const target = [REF, ...boundNames(text).map((n) => String.raw`\b${n}\b`)].join('|');
-  return new RegExp(`\\b${execPattern}\\s*\\(${GAP}(?:${target})`).test(text);
+  const target = new RegExp([REF, ...boundNames(text).map((n) => String.raw`\b${n}\b`)].join('|'));
+  return callArguments(text, execPattern).some((args) => target.test(args));
 };
 
 const jsWired = (raw) => {
