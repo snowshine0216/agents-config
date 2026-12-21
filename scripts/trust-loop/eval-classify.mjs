@@ -2,17 +2,17 @@
 
 const textOf = (prompt) => String(prompt ?? '').trim();
 
-const EVAL_NAME = '(?:[\\w.-]*(?:evaluate|evals?)[\\w.-]*|[^\\s/]*评测[^\\s/]*)\\.[A-Za-z0-9]+';
-const EVAL_FILE_ALL = new RegExp(`(?:^|[^\\w.-])\\/?(?:[\\w.-]+\\/)*${EVAL_NAME}`, 'gi');
+const EVAL_NAME = '(?:[^\\s/]*(?:evaluate|evals?|评测)[^\\s/]*)\\.[^\\s/]+';
+const EVAL_FILE_ALL = new RegExp(`(?:^|[^\\w.-])\\/?(?:[^/\\s]+\\/)*${EVAL_NAME}`, 'gi');
 const EVAL_PATH_ALL = /(?:^|[^\w.-])\/?(?:[^/\s]+\/)+[^/\s]*(?:evaluate|evals?|评测)[^/\s]*/gi;
-const EVAL_DIR_ALL = /(?:^|[^\w.-])\/?(?:evaluate|evals?|评测)(?:\/[^/\s]+)+/gi;
+const EVAL_DIR_ALL = /(?:^|[^\w.-])\/?(?:evaluate|evals?|评测)(?:\/[^\s]*)+/gi;
 
 const unquoted = (text) => text
   .replace(/```[\s\S]*?```/g, ' ')
   .replace(/``[^`]*``/g, ' ')
   .replace(/`[^`]*`/g, ' ')
   .replace(/"[^"]*"/g, ' ')
-  .replace(/(^|[^A-Za-z])'[^']*'(?![A-Za-z])/g, '$1 ')
+  .replace(/(^|[^A-Za-z])'(?:[^']|'(?=[A-Za-z]))*'(?![A-Za-z])/g, '$1 ')
   .replace(/“[^”]*”/g, ' ')
   .replace(/‘[^’]*’/g, ' ');
 
@@ -46,11 +46,16 @@ const statusImplement = (text) => /\b(?:i(?:'m| am)|we(?:'re| are)|will|would|sh
   || /\b(?:team|they|he|she)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
   || /\bimplement(?:ing|ed)?\b[\s\S]{0,32}\byesterday\b/i.test(text);
 
-export const readOnlyRestriction = (text) => /\b(?:run[- ]only|only run(?: it| the eval)?|no edits?|no writes?|read[- ]only|(?:do not|don't|don’t) (?:edit|write))\b/i.test(text);
+export const readOnlyRestriction = (text) => /\b(?:run[- ]only|only run(?: it| the eval)?|no edits?|no writes?|read[- ]only|(?:do not|don't|don’t|never) (?:edit|write))\b/i.test(text);
 
-export const zeroWriteRestriction = (text) => /\b(?:no writes?|(?:do not|don't|don’t) write)\b/i.test(text);
+export const zeroWriteRestriction = (text) => /\b(?:no writes?|never writes?|(?:do not|don't|don’t|never) write)\b/i.test(text);
 
-const boundImplement = (text) => /\bimplement(?:ing)?\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text);
+export const affirmativeRun = (text) => /\b(?:please\s+)?run(?:\s+the)?\s+evals?\b/i.test(text)
+  && !/\b(?:do not|don't|don’t|never|not)\s+run\b/i.test(text);
+
+const negatedRun = (text) => /\b(?:do not|don't|don’t|never|not)\s+run\b/i.test(text);
+
+const boundImplement = (text) => /(?:^|[.!?]\s+|please\s+)implement(?:ing)?\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text);
 
 const wantsImplement = (text) => !asksHow(text) && !negatedImplement(text) && !statusImplement(text)
   && !readOnlyRestriction(text) && (
@@ -59,11 +64,23 @@ const wantsImplement = (text) => !asksHow(text) && !negatedImplement(text) && !s
   );
 
 const modeOf = (visible, sanitized = visible) => {
-  if (/\bplan(?:ning)?\b/i.test(sanitized) || /计划|规划/.test(sanitized)) return 'plan';
+  if (/\bplan(?:ning)?\b/i.test(sanitized) || /计划|规划/.test(sanitized) || negatedRun(sanitized)) return 'plan';
   if (wantsImplement(sanitized)) return 'implement';
   const bare = visible.replace(/\$/g, '').replace(/[?!.,。！？]/g, '').trim().toLowerCase();
   if (['eval', 'evals', 'evaluate', '评测', '评测一下'].includes(bare)) return 'clarify';
   return 'run';
+};
+
+export const evalReassessFlags = (initialPlan, text) => {
+  const classified = classifyEvalRequest(text);
+  const wantsRun = affirmativeRun(text);
+  const holdPlan = initialPlan.evalMode === 'plan' && text.trim() !== ''
+    && wantsRun !== true && classified?.mode !== 'implement';
+  const forceStop = classified?.mode === 'plan' || zeroWriteRestriction(text)
+    || holdPlan || (initialPlan.evalMode === 'plan' && readOnlyRestriction(text));
+  const forceRun = (wantsRun || readOnlyRestriction(text) || (classified?.mode === 'run' && initialPlan.evalMode !== 'plan'))
+    && forceStop !== true;
+  return { forceStop, forceRun };
 };
 
 export const classifyEvalRequest = (prompt) => {

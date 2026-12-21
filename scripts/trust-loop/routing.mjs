@@ -1,7 +1,7 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
-import { classifyEvalRequest, evalStopsBeforeCode, evalWritesAllowed, readOnlyRestriction, zeroWriteRestriction } from './eval-classify.mjs';
+import { classifyEvalRequest, evalReassessFlags, evalStopsBeforeCode, evalWritesAllowed, readOnlyRestriction, zeroWriteRestriction } from './eval-classify.mjs';
 import { evalCommand, evalSkillChoice } from './eval-plan.mjs';
 import { mergeReassessment, reassessEvalPlan } from './plan-reassess.mjs';
 
@@ -171,14 +171,9 @@ const mergePlan = (initialPlan, next, opts) => mergeReassessment(initialPlan, ne
 export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], corrections = [], repoCapabilities = {}, approveImplementation = false } = {}) => {
   if (initialPlan.intent === 'eval') {
     const text = corrections.join(' ');
-    const classified = classifyEvalRequest(text);
-    const wantsRun = classified?.mode === 'run' && /\brun\b/i.test(text);
-    const holdPlan = initialPlan.evalMode === 'plan' && text.trim() !== ''
-      && wantsRun !== true && classified?.mode !== 'implement';
-    const forceStop = planningRestriction(text) || classified?.mode === 'plan' || zeroWriteRestriction(text)
-      || holdPlan || (initialPlan.evalMode === 'plan' && readOnlyRestriction(text));
-    const forceRun = (wantsRun || readOnlyRestriction(text) || (classified?.mode === 'run' && initialPlan.evalMode !== 'plan'))
-      && forceStop !== true;
+    const flags = evalReassessFlags(initialPlan, text);
+    const forceStop = planningRestriction(text) || flags.forceStop;
+    const forceRun = flags.forceRun && forceStop !== true;
     return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop, forceRun }, deriveWorkflowPlan, mergePlan);
   }
   const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;
