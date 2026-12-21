@@ -51,6 +51,7 @@ class SubmitTests(unittest.TestCase):
 `;
 
 export const testPropertiesPy = (layout) => `import json, os, random, tempfile, unittest
+from tests import COUNTS
 from ${moduleImport(layout.decodePath)} import decode_order
 from ${moduleImport(layout.submitPath)} import OrderStore, submit_order
 
@@ -70,6 +71,7 @@ class PropertyTests(unittest.TestCase):
             key = f'ord-{i}-{rng.randint(0, 99999)}'
             raw = json.dumps({'key': key, 'item': 'item', 'qty': rng.randint(1, 20)}).encode('utf-8')
             self.assertEqual(decode_order(raw)['key'], key, f'key mutated for seed={seed} case={i}')
+            COUNTS['property'] = i + 1
     def test_submit_property(self):
         seed = int(os.environ.get('TRUST_LOOP_SEED', '1')) + 11
         rng = random.Random(seed)
@@ -84,6 +86,7 @@ class PropertyTests(unittest.TestCase):
 `;
 
 export const testFuzzPy = (layout) => `import hashlib, os, pathlib, random, tempfile, unittest
+from tests import COUNTS
 from ${moduleImport(layout.decodePath)} import DecodeError, decode_order
 from ${moduleImport(layout.submitPath)} import OrderStore, submit_order
 
@@ -122,6 +125,7 @@ class FuzzTests(unittest.TestCase):
                 for i in range(150):
                     raw = bytes(rng.randrange(256) for _ in range(rng.randint(0, 80)))
                     before = list(store.all_keys())
+                    COUNTS['fuzz'] = i + 1
                     try:
                         res = handle_raw_order(raw, store, prov)
                         self.assertLessEqual(len(res['order']['key']), 64, f'overlong key on mutation {i}')

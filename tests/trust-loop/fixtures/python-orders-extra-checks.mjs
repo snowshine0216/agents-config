@@ -73,6 +73,7 @@ class ReplayTests(unittest.TestCase):
 export const runCheckPy = () => `import json, os, pathlib, subprocess, sys, unittest
 
 sys.path.insert(0, str(pathlib.Path('.').resolve()))
+from tests import COUNTS
 CTX = json.loads(os.environ.get('TRUST_LOOP_CONTEXT', '{"task":"local","runId":"local","commit":"local"}'))
 OUT_DIR = os.environ.get('TRUST_LOOP_RESULT_DIR')
 STAGE_OVERRIDE = os.environ.get('TRUST_LOOP_STAGE')
@@ -81,8 +82,12 @@ SEED = int(os.environ.get('TRUST_LOOP_SEED', '1'))
 def run_case(name, test_id):
     res = unittest.TestResult()
     unittest.defaultTestLoader.loadTestsFromName(test_id).run(res)
-    if res.wasSuccessful(): return {'name': name, 'ok': True, 'skipped': False}
-    msg = (res.failures + res.errors)[0][1].splitlines()[-1]
+    problems = [*res.failures, *res.errors]
+    if res.testsRun == 1 and not problems and not res.skipped and not res.expectedFailures and not res.unexpectedSuccesses:
+        return {'name': name, 'ok': True, 'skipped': False}
+    if res.skipped and res.testsRun == 1 and not problems:
+        return {'name': name, 'ok': False, 'skipped': True, 'failure': {'kind': 'assertion', 'message': f'skipped: {res.skipped[0][1]}'}}
+    msg = problems[0][1].splitlines()[-1] if problems else f'expected exactly one executed test, ran {res.testsRun}; expectedFailures={len(res.expectedFailures)} unexpectedSuccesses={len(res.unexpectedSuccesses)}'
     kind = 'setup' if any(e in msg for e in ('SyntaxError', 'ImportError', 'ModuleNotFoundError')) else 'assertion'
     return {'name': name, 'ok': False, 'skipped': False, 'failure': {'kind': kind, 'message': msg}}
 
@@ -116,11 +121,11 @@ def do_property():
     return emit('property', 'deep', [
         run_case('orders.decode.property', 'tests.test_properties.PropertyTests.test_decode_property'),
         run_case('orders.submit.property', 'tests.test_properties.PropertyTests.test_submit_property'),
-    ], seed=SEED, cases=120)
+    ], seed=SEED, cases=COUNTS.get('property', 0))
 
 def do_fuzz():
     from tests.test_fuzz import corpus_digest
-    return emit('fuzz', 'deep', [run_case('orders.decode.fuzz', 'tests.test_fuzz.FuzzTests.test_decode_fuzz')], seed=SEED + 7, corpus=150, corpusDigest=corpus_digest())
+    return emit('fuzz', 'deep', [run_case('orders.decode.fuzz', 'tests.test_fuzz.FuzzTests.test_decode_fuzz')], seed=SEED + 7, corpus=COUNTS.get('fuzz', 0), corpusDigest=corpus_digest())
 
 def do_model():
     from tests.test_model import run_bounded

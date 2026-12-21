@@ -43,7 +43,7 @@ export const createPythonOrdersRepo = (repo, {
     'scripts/gate.py': gatePy(),
     'scripts/mutate.py': mutatePy(layout),
     'scripts/run_check.py': runCheckPy(),
-    'tests/__init__.py': '',
+    'tests/__init__.py': 'COUNTS = {}  # executed case counts recorded by the tests themselves\n',
     'tests/test_submit.py': testSubmitPy(layout),
     'tests/test_properties.py': testPropertiesPy(layout),
     'tests/test_fuzz.py': testFuzzPy(layout),
