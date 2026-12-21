@@ -7,6 +7,7 @@
       "behaviors": [
         { "id": "calc.add", "class": "unit", "assertions": ["add > sums two numbers"], "safeguard": true },
         { "id": "calc.verdict", "class": "unit", "assertions": ["verdict > uses the calculator when the model disagrees", "verdict > agrees when model and calculator match"], "safeguard": true },
+        { "id": "calc.label", "class": "unit", "assertions": ["label > calls the code but never checks the result"], "safeguard": true },
         { "id": "calc.clamp", "class": "unit", "assertions": ["clamp > runs without throwing but asserts nothing useful"], "safeguard": true },
         { "id": "calc.add-plain", "class": "unit", "assertions": ["add > sums two numbers", "verdict > agrees when model and calculator match"] },
         { "id": "calc.untested", "class": "unit", "assertions": ["untested > flags negatives"] }

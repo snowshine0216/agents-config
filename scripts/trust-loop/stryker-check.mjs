@@ -12,6 +12,13 @@
 // reports UNPROVEN. Survivors are deliberately NOT emitted as fault variants: a project keeps documented survivors
 // (equivalent or accepted mutants) and the rule would FAIL the gate on each, while the break threshold already
 // bounds the survivors in aggregate.
+// A Killed mutant whose statusReason is a runtime crash (TypeError, "Cannot read properties", "is not a function", ...)
+// is not a fault variant: a hollow test that only calls the code is "killed" when the mutant makes that call throw, which
+// proves the test runs the code, not that it checks it. Assertion failures and mutants with a missing or empty
+// statusReason still count (nothing says they crashed). Known limitation: Stryker records ONE statusReason per mutant even
+// when several tests kill it under --disableBail, so the reason may belong to another killing test; the filter can
+// misattribute a crash or an assertion to the wrong test. Exact attribution would need per-test results, which the JSON
+// report lacks, so this is an approximation.
 // Run Stryker with --disableBail when a safeguard is bound: otherwise killedBy names only the first killing test.
 // Exit codes: 0 PASS, max(1, command status) otherwise, 2 usage error. Stage comes from TRUST_LOOP_STAGE (default deep).
 import { spawnSync } from 'node:child_process';
@@ -52,11 +59,14 @@ export const summarize = (report) => {
   return { counts, score: rounded(score), break: brk, files, rows: [rowFor(score, brk)] };
 };
 
+export const RUNTIME_CRASH_RE = /\b(?:TypeError|ReferenceError|RangeError)\b|Cannot read properties|is not a function|is not iterable|is not defined/;
+const crashed = (m) => typeof m.statusReason === 'string' && RUNTIME_CRASH_RE.test(m.statusReason);
+
 const testNames = (report) => Object.fromEntries(Object.values(report.testFiles ?? {}).flatMap((f) => f.tests ?? []).map((t) => [t.id, t.name]));
 
 const variantsFor = (behavior, cap, report, names) => Object.entries(report.files ?? {})
   .filter(([path]) => matchesAny(path, cap.paths))
-  .flatMap(([path, f]) => (f.mutants ?? []).filter((m) => m.status === 'Killed').map((m) => ({ path, m })))
+  .flatMap(([path, f]) => (f.mutants ?? []).filter((m) => m.status === 'Killed' && !crashed(m)).map((m) => ({ path, m })))
   .map(({ path, m }) => ({ path, m, killedBy: [...new Set((m.killedBy ?? []).map((id) => names[id]))].filter((n) => behavior.assertions.includes(n)) }))
   .filter(({ killedBy }) => killedBy.length > 0)
   .map(({ path, m, killedBy }) => ({ behavior: behavior.id, variant: `${path}:${m.location.start.line}:${m.location.start.column} ${m.mutatorName}#${m.id}`, killed: true, killedBy }));
