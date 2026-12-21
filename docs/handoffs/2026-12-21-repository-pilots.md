@@ -42,7 +42,7 @@ Written 21 December 2026, after PR #16 merged (`~/.agents` `main` = `ebd61cb`). 
 
 **Remaining work, in dependency order.** Each step's pass condition is a yes/no question.
 
-1. **P0 · Translator** (`~/.agents`, branch off `main`; the re-pin is done).
+1. **P0 · Translator: built 21 December** (`scripts/trust-loop/junit-check.mjs`, branch `feat/junit-check`). Re-pin after it merges, before P1. Original requirements:
    - Build `junit-check.mjs` with fixtures, red first.
    - Pass: yes if the full suite passes and the translator rejects a JUnit file with zero cases, a skipped required case and a missing file.
 2. **P1 · Tutor, report-only** (Tutor worktree off `trunk`).
