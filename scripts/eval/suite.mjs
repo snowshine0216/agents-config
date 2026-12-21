@@ -52,17 +52,23 @@ const expectedCases = (projectDir) => {
 const caseLine = (output, id) => output.split('\n').map((line) => line.trim())
   .find((line) => new RegExp(`^(?:not )?ok \\d+ - ${id}\\b`).test(line)) ?? null;
 
+const skippedLine = (line) => /#\s*(?:SKIP|TODO)\b/i.test(line);
+
 const observeCases = (output, ids) => ids.map((id) => {
   const line = caseLine(output, id);
-  if (!line) return { id, ok: false, missing: true };
+  if (!line || skippedLine(line)) return { id, ok: false, missing: true };
   return { id, ok: line.startsWith('ok '), missing: false };
 });
 
-const evidenceOf = (ids, observed) => {
+const nativeFailed = (ran, output) => ran.status !== 0 || /(?:^|\n)not ok\b/.test(output);
+
+const evidenceOf = (ids, observed, nativeOk = true) => {
   if (!ids.length) return unproven('missing expected cases');
   if (observed.some((row) => row.missing)) return unproven('missing case evidence');
-  const failed = observed.filter((row) => !row.ok);
-  if (failed.length) return { ok: false, verdict: 'FAIL', reason: failed.map((row) => row.id).join(','), cases: observed };
+  const failed = observed.filter((row) => row.ok !== true);
+  if (failed.length || nativeOk !== true) {
+    return { ok: false, verdict: 'FAIL', reason: failed.map((row) => row.id).join(',') || 'native run failed', cases: observed };
+  }
   return { ok: true, verdict: 'PASS', reason: 'checks passed', cases: observed };
 };
 
@@ -83,11 +89,20 @@ export function implementEval({ projectDir, capability }) {
   return { files, modelCalls: 0 };
 }
 
+const savedCase = (saved, id) => {
+  const row = saved.cases.find((item) => item.id === id);
+  if (!row || (row.ok !== true && row.ok !== false) || row.missing === true) return { id, ok: false, missing: true };
+  return { id, ok: row.ok === true, missing: false };
+};
+
 const readResult = (projectDir) => {
   const ids = expectedCases(projectDir);
   const saved = readJson(join(projectDir, 'eval/result.json'));
-  if (!saved || !Array.isArray(saved.cases)) return unproven('missing evidence');
-  return evidenceOf(ids, ids.map((id) => saved.cases.find((row) => row.id === id) ?? { id, ok: false, missing: true }));
+  if (!saved || !Array.isArray(saved.cases) || typeof saved.ok !== 'boolean') return unproven('missing evidence');
+  const observed = ids.map((id) => savedCase(saved, id));
+  const result = evidenceOf(ids, observed, saved.ok === true && saved.verdict === 'PASS');
+  if (result.ok && (saved.ok !== true || saved.verdict !== 'PASS')) return unproven('saved evidence is inconsistent');
+  return result;
 };
 
 export function runEval({ projectDir, requireEvidence = false, skipRun = false }) {
@@ -96,7 +111,8 @@ export function runEval({ projectDir, requireEvidence = false, skipRun = false }
   if (!ids.length) return unproven('missing expected cases');
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'NODE_TEST_CONTEXT'));
   const ran = spawnSync(process.execPath, ['--test', '--test-reporter', 'tap', join(projectDir, 'eval/check.test.mjs')], { encoding: 'utf8', env });
-  const result = evidenceOf(ids, observeCases(`${ran.stdout}\n${ran.stderr}`, ids));
+  const output = `${ran.stdout}\n${ran.stderr}`;
+  const result = evidenceOf(ids, observeCases(output, ids), nativeFailed(ran, output) !== true);
   write(projectDir, 'eval/result.json', `${JSON.stringify(result, null, 2)}\n`);
   return result;
 }

@@ -112,6 +112,42 @@ test('duplicate ids, a missing customer, and a near-zero display cannot pass', (
   rmSync(dir, { recursive: true, force: true });
 });
 
+test('skipped cases, a failed cleanup, and loosely typed saved evidence cannot pass', () => {
+  const skipped = makeProject(validJoin);
+  runSuite('implement', skipped);
+  writeFileSync(join(skipped, 'eval/check.test.mjs'), `import test from 'node:test';
+test('join.same-name keeps separate totals', { skip: true }, () => {});
+test('join.zero-purchase keeps the customer', { skip: true }, () => {});
+`);
+  assert.equal(runSuite('run', skipped).parsed.ok, false);
+
+  const cleanup = makeProject(validJoin);
+  runSuite('implement', cleanup);
+  writeFileSync(join(cleanup, 'eval/check.test.mjs'), `import test from 'node:test';
+import assert from 'node:assert/strict';
+test('join.same-name keeps separate totals', () => { assert.equal(1, 1); });
+test('join.zero-purchase keeps the customer', () => { assert.equal(1, 1); });
+test.after(() => { throw new Error('cleanup failed'); });
+`);
+  assert.equal(runSuite('run', cleanup).parsed.ok, false);
+
+  const saved = makeProject(validJoin);
+  runSuite('implement', saved);
+  writeFileSync(join(saved, 'eval/result.json'), JSON.stringify({
+    ok: false,
+    verdict: 'FAIL',
+    cases: [
+      { id: 'join.same-name', ok: 'false', missing: false },
+      { id: 'join.zero-purchase', ok: 'false', missing: false },
+    ],
+  }));
+  const typed = runSuite('run', saved, ['--require-evidence', '--skip-run']);
+  assert.equal(typed.parsed.ok, false);
+  rmSync(skipped, { recursive: true, force: true });
+  rmSync(cleanup, { recursive: true, force: true });
+  rmSync(saved, { recursive: true, force: true });
+});
+
 test('exit status and unchecked saved JSON are not enough for a pass', () => {
   const dir = makeProject(validJoin);
   runSuite('implement', dir);
