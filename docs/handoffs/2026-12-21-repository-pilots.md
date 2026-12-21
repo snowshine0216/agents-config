@@ -45,7 +45,11 @@ Written 21 December 2026, after PR #16 merged (`~/.agents` `main` = `ebd61cb`). 
 1. **P0 · Translator: built 21 December** (`scripts/trust-loop/junit-check.mjs`, branch `feat/junit-check`). Re-pin after it merges, before P1. Original requirements:
    - Build `junit-check.mjs` with fixtures, red first.
    - Pass: yes if the full suite passes and the translator rejects a JUnit file with zero cases, a skipped required case and a missing file.
-2. **P1 · Tutor, report-only** (Tutor worktree off `trunk`).
+2. **P1 · Tutor, report-only: slice 1 done 21 December.** The worktree is `~/Work/agent/tutor-pilot`, branch `chore/trust-loop-pilot`, local only. The real base is Tutor `origin/main`; `trunk` is stale.
+   - Done: the calculator behaviors and the unit/static baselines, with tools vendored from pin `b25749e`. All 5 controls gave the expected verdicts; evidence is in `~/Work/qa-runs/2026-12-21-tutor-trust-pilot/`.
+   - Remaining: unit for all workspaces, mutation (needs a Stryker translator), a browser journey (Playwright JUnit through `junit-check`), CI and independent review.
+   - Also built for both pilots: `exit-check.mjs` (#27) for `static`.
+   - Original steps:
    - Run `bootstrap.mjs --repo . --dry-run` and `doctor.mjs --repo .`.
    - Write `.trust-loop/adapter.json` covering one visible journey and one expensive failure (onboarding step 3.1). Use `shared/src/verify.ts` as a `critical-invariant` + `typed` capability with its mutation check.
    - Map `unit` to an npm script that runs Vitest with the JUnit reporter and the translator.

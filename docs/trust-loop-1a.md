@@ -6,11 +6,11 @@ Source plan: Tutor checkout `tasks/plan-global-verification.md` (20 December 202
 
 | Field | Value |
 |---|---|
-| Revision | `ebd61cbad7464a4852334edda888a0b1f85769c9` (merge of PR #16, 21 December; earlier pins: `37d3b33`, `52e67c9`, `81c5be1`) |
-| Bundle | sha256 `767749dc0f2ec066edf68acccaae5cf7a56eaa88a38f4b16a7663d34477304e0`; ships no skill files |
+| Revision | `b25749e23d85c5b4c3db4f885bca73fb137d12bb` (21 December, after #25-#27; earlier pins: `ebd61cb`, `37d3b33`, `52e67c9`, `81c5be1`; `d30c8c4` failed its rerun, fixed by #26) |
+| Bundle | sha256 `aee957bace4b6542d2ee40082eabd0ff6b3bb9ae7d84019c4430782f29f60ecb`; ships no skill files |
 | Schemas | `trust-loop/adapter-v1`, `plan-v1`, `run-v1`, `verdict-v1`, `check-v1` |
 | CLI | `1.0.0`, digest in `PIN.json` |
-| Clean rerun | 157 passed, 0 skipped, 0 failed from the extracted bundle, no global skills or hooks (Node v24.14.1) |
+| Clean rerun | 193 passed, 0 skipped, 0 failed from the extracted bundle, no global skills or hooks (Node v24.14.1) |
 | Evidence | `~/Work/agent/trust-loop-1a-pin/<revision>/` (`PIN.json`, `test-output.txt`, `fixture-report.json`, bundle) |
 
 This proves the shared mechanism in fixtures only. Real cross-project portability still needs the two repository pilots below.
@@ -64,7 +64,7 @@ The owner approved retiring the three skills and turning the checks on as a bloc
 | Gemini CLI / Antigravity entries | Still a regular `GEMINI.md` reading the contract alias | Gemini CLI not on PATH; Antigravity probe not run. Then link with `entry-links.mjs --clients gemini` and delete the alias plus the legacy-path detection in the tooling |
 | Tooling-checkout override (`~/.agents/AGENTS.override.md`, machine-local) | Not created | Optional: inside `~/.agents` Codex loads the canonical text as both global and project file |
 | Required status check for `trust-loop` on `main` | Not configured | GitHub branch-protection change (owner) |
-| Two repository pilots | Not run; handoff written | Owner chose direct activation; portability stays UNPROVEN until Tutor and a Python repo bind adapters. Steps, gaps (no Vitest/pytest result translator, no Python `Makefile`) and candidates: [`handoffs/2026-12-21-repository-pilots.md`](handoffs/2026-12-21-repository-pilots.md) |
+| Two repository pilots | Tutor slice 1 passing (report-only, local); Python not started | Tutor `chore/trust-loop-pilot` (local, not pushed) vendors pin `b25749e`; 5 controls give the expected verdicts (good PASS, defect FAIL, removed case UNPROVEN, backend-only change needs only unit + static). Evidence: `~/Work/qa-runs/2026-12-21-tutor-trust-pilot/SUMMARY.md`. Still open: all-workspace unit, mutation (Stryker translator), a browser journey, CI, independent review; then `agent-eval-lab` |
 | Skill catalog trim (large rarely used descriptions) | Planned, awaiting owner decisions | [`plans/2026-12-21-skill-catalog-trim.md`](plans/2026-12-21-skill-catalog-trim.md): per-client hiding from a tracked manifest, budget 13,500 characters, plus a checkout guard |
 
 ## Pending owner decisions
