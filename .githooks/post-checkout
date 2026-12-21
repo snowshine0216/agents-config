@@ -1,0 +1,6 @@
+#!/bin/sh
+# Warn, never block, when switching commits deleted skill files the new commit no longer tracks.
+# Arguments from git: previous HEAD, new HEAD, 1 for a branch checkout (0 for a file checkout).
+[ "${3:-0}" = 1 ] || exit 0
+command -v node >/dev/null 2>&1 || exit 0
+node "$(git rev-parse --show-toplevel)/scripts/trust-loop/skill-guard.mjs" "$1" "$2" || true

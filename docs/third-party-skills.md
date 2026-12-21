@@ -25,3 +25,9 @@ Retired 2026-12-20 (archived under `~/Archive/agents-pre-1a-20261220/retired-ski
 debugging-and-error-recovery + test-driven-development + the `correction.proof` rule.
 
 A full pre-change archive of `~/.agents` is `~/Archive/agents-pre-1a-20261220/agents-dir.tgz`.
+
+**If a checkout or pull deletes them.** Moving the checkout from a commit that tracked these skills (before
+2026-12-20) to one that does not deletes their files; the PR #16 pull did this on 2026-12-21. The
+`post-checkout`/`post-merge` hooks print the affected skills and a `git restore --source=<previous commit>`
+command. The previous commit holds an older version, so run `make parity` afterwards and, for any
+skill it reports, copy it from `agents-dir.tgz` or reinstall it from the source above.
