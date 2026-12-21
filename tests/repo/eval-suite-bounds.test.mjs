@@ -181,3 +181,19 @@ test('joinXzero-purchase keeps the customer', () => {});
   rmSync(names, { recursive: true, force: true });
   rmSync(saved, { recursive: true, force: true });
 });
+test('a prefix case id cannot reuse another id TAP line', () => {
+  const dir = makeProject();
+  runSuite('implement', dir);
+  writeFileSync(join(dir, 'eval/cases.json'), JSON.stringify({
+    capability: 'sql-join',
+    cases: [
+      { id: 'join.same-name', level: 'component' },
+      { id: 'join.zero-purchase', level: 'journey' },
+      { id: 'join.same-name keeps', level: 'component' },
+    ],
+  }));
+  const ran = runSuite('run', dir);
+  assert.equal(ran.parsed.ok, false);
+  assert.notEqual(ran.parsed.verdict, 'PASS');
+  rmSync(dir, { recursive: true, force: true });
+});

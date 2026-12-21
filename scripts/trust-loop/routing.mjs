@@ -163,8 +163,10 @@ const mergePlan = (initialPlan, next, opts) => mergeReassessment(initialPlan, ne
 export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], corrections = [], repoCapabilities = {}, approveImplementation = false } = {}) => {
   if (initialPlan.intent === 'eval') {
     const text = corrections.join(' ');
-    const forceStop = planningRestriction(text) || classifyEvalRequest(text)?.mode === 'plan';
-    return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop }, deriveWorkflowPlan, mergePlan);
+    const classified = classifyEvalRequest(text);
+    const forceStop = planningRestriction(text) || classified?.mode === 'plan';
+    const forceRun = classified?.mode === 'run' && forceStop !== true;
+    return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop, forceRun }, deriveWorkflowPlan, mergePlan);
   }
   const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;
   const deltaIntent = stayStopped

@@ -37,9 +37,10 @@ export const mergeReassessment = (initialPlan, next, { intent, stayStopped, manu
 };
 
 export const reassessEvalPlan = (initialPlan, opts, deriveWorkflowPlan, merge) => {
-  const { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop = false } = opts;
-  const stayStopped = forceStop || (initialPlan.stopBeforeCode === true && approveImplementation !== true);
-  const evalMode = stayStopped ? (forceStop ? 'plan' : (initialPlan.evalMode ?? 'run')) : nextEvalMode(initialPlan, approveImplementation);
+  const { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop = false, forceRun = false } = opts;
+  const stayStopped = forceStop || forceRun || (initialPlan.stopBeforeCode === true && approveImplementation !== true);
+  const keptMode = stayStopped ? (initialPlan.evalMode ?? 'run') : nextEvalMode(initialPlan, approveImplementation);
+  const evalMode = forceStop ? 'plan' : (forceRun ? 'run' : keptMode);
   const next = deriveWorkflowPlan({
     prompt: '',
     intent: 'eval',
@@ -49,5 +50,5 @@ export const reassessEvalPlan = (initialPlan, opts, deriveWorkflowPlan, merge) =
     repoCapabilities,
   });
   const merged = merge(initialPlan, next, { intent: 'eval', stayStopped });
-  return forceStop ? { ...merged, ...evalPlanState('plan') } : merged;
+  return forceStop || forceRun ? { ...merged, ...evalPlanState(evalMode) } : merged;
 };

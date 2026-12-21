@@ -79,3 +79,38 @@ test('the eval route names a project-aware native suite command', () => {
   assert.ok(plan.commands.some((command) => command.includes('--project .')));
   assert.equal(plan.commands.some((command) => command.startsWith('node scripts/eval/suite.mjs')), false);
 });
+
+test('a run-eval correction drops implement writes and the implement command', () => {
+  const impl = route('Implement an eval for my SQL generator. Catch wrong joins.');
+  const next = reassessPlan(impl, { corrections: ['Run the existing eval instead'] });
+  assert.equal(next.intent, 'eval');
+  assert.equal(next.evalMode, 'run');
+  assert.equal(next.writesAllowed, false);
+  assert.equal(next.stopBeforeCode, true);
+  assert.ok(next.commands.some((command) => command.includes('--mode run')));
+  assert.equal(next.commands.some((command) => command.includes('--mode implement')), false);
+});
+
+test('questions, negated implement, quoted $eval, and absolute evaluate paths stay read-only', () => {
+  const question = route('是否要实现一个评测？');
+  assert.equal(question.intent, 'eval');
+  assert.notEqual(question.evalMode, 'implement');
+  assert.equal(question.writesAllowed, false);
+
+  const negated = route('I did not implement an eval for SQL');
+  assert.notEqual(negated.writesAllowed, true);
+  assert.notEqual(negated.evalMode, 'implement');
+
+  for (const prompt of [
+    'Print ``run $eval worksheet generation``',
+    '`` $eval worksheet generation ``',
+    '/tmp/evaluate.md',
+    'Open /tmp/evaluate.md',
+  ]) {
+    const plan = route(prompt);
+    assert.notEqual(plan.intent, 'eval', prompt);
+    assert.equal(plan.autoSkills.includes('eval'), false, prompt);
+  }
+  assert.equal(route('$eval worksheet generation').intent, 'eval');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+});

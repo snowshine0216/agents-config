@@ -14,9 +14,11 @@ const QUOTED_EVAL = [
   /‘[^’]*评测[^’]*’/,
 ];
 
-const EVAL_FILE = /(?:^|[^\w./-])(?:[\w.-]+\/)*(?:(?:evals?|evaluate)(?:[-./][\w./-]+)|[^\s/]*评测[^\s/]*\.[A-Za-z0-9]+)/i;
+const EVAL_FILE = /(?:^|[^\w.-])\/?(?:[\w.-]+\/)*(?:(?:evals?|evaluate)(?:[-./][\w./-]+)|[^\s/]*评测[^\s/]*\.[A-Za-z0-9]+)/i;
 
 const unquoted = (text) => text
+  .replace(/```[\s\S]*?```/g, ' ')
+  .replace(/``[^`]*``/g, ' ')
   .replace(/`[^`]*`/g, ' ')
   .replace(/"[^"]*"/g, ' ')
   .replace(/'[^']*'/g, ' ')
@@ -27,7 +29,7 @@ const isQuotedEval = (text) => QUOTED_EVAL.some((pattern) => pattern.test(text))
 
 const isEvalFilename = (text) => EVAL_FILE.test(text);
 
-const withoutEvalFiles = (text) => text.replace(/(?:^|[^\w./-])(?:[\w.-]+\/)*(?:(?:evals?|evaluate)(?:[-./][\w./-]+)|[^\s/]*评测[^\s/]*\.[A-Za-z0-9]+)/gi, ' ');
+const withoutEvalFiles = (text) => text.replace(/(?:^|[^\w.-])\/?(?:[\w.-]+\/)*(?:(?:evals?|evaluate)(?:[-./][\w./-]+)|[^\s/]*评测[^\s/]*\.[A-Za-z0-9]+)/gi, ' ');
 
 const hasBareEval = (text) => /(?:^|[^\w./-])evals?(?:$|[^\w./-])/i.test(text);
 
@@ -51,10 +53,12 @@ const isNegative = (text) => jsEval(text) || (!isExplicitEval(text) && (
 ));
 
 const asksHow = (text) => /\b(?:explain|how|what|why|when|where|should|could|would)\b/i.test(text)
-  || /\?\s*$/.test(text)
-  || /如何|怎么|怎样/.test(text);
+  || /[?？]\s*$/.test(text)
+  || /如何|怎么|怎样|是否/.test(text);
 
-const wantsImplement = (text) => !asksHow(text) && (
+const negatedImplement = (text) => /\b(?:did not|do not|don't|don’t|never|not)\s+implement(?:ing)?\b/i.test(text);
+
+const wantsImplement = (text) => !asksHow(text) && !negatedImplement(text) && (
   /\bimplement(?:ing)?\b[\s\S]{0,48}\bevals?\b/i.test(text)
   || /(?:实现|编写)(?:一个)?评测|写一个评测/.test(text)
 );

@@ -74,11 +74,15 @@ const caseLines = (output, id) => output.split('\n').map((line) => line.trim())
 
 const skippedLine = (line) => /#\s*(?:SKIP|TODO)\b/i.test(line);
 
-const observeCases = (output, ids) => ids.map((id) => {
-  const lines = caseLines(output, id);
-  if (lines.length !== 1 || skippedLine(lines[0])) return { id, ok: false, missing: true };
-  return { id, ok: lines[0].startsWith('ok '), missing: false };
-});
+const observeCases = (output, ids) => {
+  const matched = ids.map((id) => ({ id, lines: caseLines(output, id) }));
+  const claimed = matched.flatMap((row) => row.lines);
+  const collision = claimed.length !== new Set(claimed).size;
+  return matched.map((row) => {
+    if (collision || row.lines.length !== 1 || skippedLine(row.lines[0])) return { id: row.id, ok: false, missing: true };
+    return { id: row.id, ok: row.lines[0].startsWith('ok '), missing: false };
+  });
+};
 
 const nativeFailed = (ran, output) => ran.status !== 0 || /(?:^|\n)not ok\b/.test(output);
 
