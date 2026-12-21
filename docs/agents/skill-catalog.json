@@ -43,11 +43,6 @@
       "codex": "auto",
       "claude": "auto"
     },
-    "codebase-analysis": {
-      "codex": "auto",
-      "claude": "hidden",
-      "reason": "claude: not linked: Claude keeps its own copy"
-    },
     "constraint-driven-development": {
       "codex": "auto",
       "claude": "auto"
@@ -65,11 +60,6 @@
       "codex": "hidden",
       "claude": "hidden",
       "reason": "manual-only: invoked by name"
-    },
-    "daily-activity-summary": {
-      "codex": "hidden",
-      "claude": "hidden",
-      "reason": "codex: tier 2 unused 90 days; claude: not linked in Claude"
     },
     "debugging-and-error-recovery": {
       "codex": "auto",
@@ -176,11 +166,6 @@
       "codex": "auto",
       "claude": "hidden",
       "reason": "claude: not linked in Claude"
-    },
-    "quiz-me": {
-      "codex": "hidden",
-      "claude": "hidden",
-      "reason": "codex: tier 2 unused 90 days; claude: not linked in Claude"
     },
     "receiving-code-review": {
       "codex": "hidden",

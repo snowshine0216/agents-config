@@ -1,6 +1,6 @@
 # Plan · Trim the always-loaded skill catalog
 
-Status: **applied 21 December 2026** (tiers 1 to 3, budget 13,500, tier 4 deferred 60 days, re-measure about 19 February 2027).
+Status: **applied 21 December 2026** (tiers 1 to 3, budget 13,500, tier 4 deferred 60 days, re-measure about 19 February 2027). Later the same day the owned skills `codebase-analysis`, `quiz-me` and `daily-activity-summary` were removed.
 
 | After apply | Codex | Claude |
 |---|---|---|

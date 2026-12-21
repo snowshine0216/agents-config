@@ -18,7 +18,6 @@ const home = (t) => {
   const h = join(root, 'home');
   for (const d of ['.agents', '.codex', '.claude', '.gemini']) mkdirSync(join(h, d), { recursive: true });
   writeFileSync(join(h, '.agents/AGENTS.md'), CANON);
-  writeFileSync(join(h, '.agents/OPERATING-CONTRACT.md'), '# legacy contract\n');
   return { root, h };
 };
 const byId = (h) => Object.fromEntries(inspectAllClients({ homeDir: h, which: () => true }).map((c) => [c.id, c]));

@@ -48,16 +48,14 @@ export const resolvedSource = (client, homeDir, codexHome = null) => {
 
 export const inspectClient = (client, { homeDir, codexHome = null, which = defaultWhich }) => {
   const { entryPath, settingsPath } = clientPaths(client, homeDir, codexHome);
-  const contractPath = join(homeDir, '.agents/OPERATING-CONTRACT.md');
   const content = readText(entryPath);
   const binaryAvailable = which(client.bin);
-  const conflicts = Boolean(content && /(?:ignore|disregard|bypass|do not (?:read|follow)|never (?:read|follow))[^\n]*OPERATING-CONTRACT|OPERATING-CONTRACT[^\n]*(?:ignore|disregard|bypass)/i.test(content));
+  const conflicts = Boolean(content && /(?:ignore|disregard|bypass|do not (?:read|follow)|never (?:read|follow))[^\n]*AGENTS\.md|AGENTS\.md[^\n]*(?:ignore|disregard|bypass)/i.test(content));
   const sourceMode = resolvedSource(client, homeDir, codexHome);
   const resolved = RESOLVED.includes(sourceMode);
   const rules = resolved ? readText(join(homeDir, '.agents/AGENTS.md')) : content;
-  const legacyPointer = Boolean(content && !conflicts && /(?:read|follow|@)[^\n]*OPERATING-CONTRACT\.md/i.test(content));
-  const pointsToContract = legacyPointer || (resolved && !conflicts);
-  const hasPlanFirst = Boolean(rules && !conflicts && /plan[- ]first|spec-driven-development|planning-and-task-breakdown|OPERATING-CONTRACT\.md|plan before substantive edits/i.test(rules));
+  const pointsToContract = resolved && !conflicts;
+  const hasPlanFirst = Boolean(rules && !conflicts && /plan[- ]first|spec-driven-development|planning-and-task-breakdown|plan before substantive edits/i.test(rules));
   const hasAutoRouting = Boolean(rules && !conflicts && pointsToContract && /using-agent-skills/i.test(rules) && /without waiting for the user to name them|reassess when scope changes/i.test(rules));
   const brokenRefs = [];
   if (content && content.includes('docs/agents/model-routing.md') && !existsSync(join(homeDir, '.agents/docs/agents/model-routing.md'))) {
@@ -66,7 +64,7 @@ export const inspectClient = (client, { homeDir, codexHome = null, which = defau
   const status = !binaryAvailable
     ? 'unavailable'
     : (!content ? 'missing-entry' : (conflicts ? 'conflicting' : (brokenRefs.length || ['stale-generated', 'edited-generated'].includes(sourceMode)) ? 'drifted'
-      : (resolved || (legacyPointer && existsSync(contractPath)) ? 'configured' : 'legacy')));
+      : (resolved ? 'configured' : 'legacy')));
   return {
     id: client.id,
     bin: client.bin,

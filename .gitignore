@@ -19,10 +19,7 @@ __pycache__/
 /skills/remotion-best-practices/
 /skills/write-a-skill/
 
-# Third-party skills live on disk only (provenance: .skill-lock.json, docs/third-party-skills.md).
+# Skills live on disk only (provenance: .skill-lock.json, docs/third-party-skills.md).
 /skills/*
-!/skills/codebase-analysis/
-!/skills/quiz-me/
-!/skills/daily-activity-summary/
 # Local trust-loop install backups.
 /backups/

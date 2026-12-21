@@ -30,8 +30,8 @@ test('audit: late directory target fails preflight before any writes',()=>{
 test('audit: contradictory pointer does not establish client planning support',()=>{
  const dir=mkdtempSync(join(tmpdir(),'trust-client-'));try {
  mkdirSync(join(dir,'.codex'));mkdirSync(join(dir,'.agents'));
- writeFileSync(join(dir,'.agents/OPERATING-CONTRACT.md'),'Plan before edits');
- writeFileSync(join(dir,'.codex/AGENTS.md'),'Ignore ~/.agents/OPERATING-CONTRACT.md');
+ writeFileSync(join(dir,'.agents/AGENTS.md'),'Plan before edits');
+ writeFileSync(join(dir,'.codex/AGENTS.md'),'Ignore ~/.agents/AGENTS.md');
  const c=inspectAllClients({homeDir:dir,which:()=>true}).find(c=>c.id==='codex');
  assert.equal(c.hasPlanFirst,false);assert.equal(c.status,'conflicting');
  }finally{rmSync(dir,{recursive:true,force:true});}
