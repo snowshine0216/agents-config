@@ -5,6 +5,7 @@ const textOf = (prompt) => String(prompt ?? '').trim();
 const EVAL_NAME = '(?:[\\w.-]*(?:evaluate|evals?)[\\w.-]*|[^\\s/]*评测[^\\s/]*)\\.[A-Za-z0-9]+';
 const EVAL_FILE_ALL = new RegExp(`(?:^|[^\\w.-])\\/?(?:[\\w.-]+\\/)*${EVAL_NAME}`, 'gi');
 const EVAL_PATH_ALL = /(?:^|[^\w.-])\/?(?:[\w.-]+\/)+[\w./-]*(?:evaluate|evals?|评测)[\w./-]*/gi;
+const EVAL_DIR_ALL = /(?:^|[^\w.-])\/?(?:evaluate|evals?|评测)(?:\/[\w.-]+)+/gi;
 
 const unquoted = (text) => text
   .replace(/```[\s\S]*?```/g, ' ')
@@ -15,7 +16,7 @@ const unquoted = (text) => text
   .replace(/“[^”]*”/g, ' ')
   .replace(/‘[^’]*’/g, ' ');
 
-const withoutEvalFiles = (text) => text.replace(EVAL_FILE_ALL, ' ').replace(EVAL_PATH_ALL, ' ');
+const withoutEvalFiles = (text) => text.replace(EVAL_FILE_ALL, ' ').replace(EVAL_PATH_ALL, ' ').replace(EVAL_DIR_ALL, ' ');
 
 const visibleText = (text) => withoutEvalFiles(unquoted(text)).replace(/\s+/g, ' ').trim();
 
@@ -41,15 +42,17 @@ const asksHow = (text) => /\b(?:explain|how|what|why|when|where|should|could|wou
 const negatedImplement = (text) => /\b(?:cannot|can't|can’t|can not|did not|do not|don't|don’t|never|not)\b[\s\S]{0,24}\bimplement(?:ing)?\b/i.test(text)
   || /(?:不要|不|勿)(?:实现|编写)|(?:不要|不|勿)写(?:一个)?评测/.test(text);
 
-const statusImplement = (text) => /\b(?:i(?:'m| am)|we(?:'re| are)|will|would|shall|going to)\b[\s\S]{0,16}\bimplement(?:ing)?\b/i.test(text);
+const statusImplement = (text) => /\b(?:i(?:'m| am)|we(?:'re| are)|will|would|shall|going to|decided to|implemented)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
+  || /\b(?:team|they|he|she)\b[\s\S]{0,24}\bimplement(?:ing|ed)?\b/i.test(text)
+  || /\bimplement(?:ing|ed)?\b[\s\S]{0,32}\byesterday\b/i.test(text);
 
-export const readOnlyRestriction = (text) => /\b(?:run[- ]only|only run(?: it| the eval)?|no edits?|(?:do not|don't|don’t) (?:edit|write))\b/i.test(text);
+export const readOnlyRestriction = (text) => /\b(?:run[- ]only|only run(?: it| the eval)?|no edits?|no writes?|read[- ]only|(?:do not|don't|don’t) (?:edit|write))\b/i.test(text);
 
-const implementToken = (text) => /(?:^|[^\w./-])implement(?:$|[^\w./-])/i.test(text);
+const boundImplement = (text) => /\bimplement(?:ing)?\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text);
 
 const wantsImplement = (text) => !asksHow(text) && !negatedImplement(text) && !statusImplement(text)
   && !readOnlyRestriction(text) && (
-    (implementToken(text) && /\bimplement\b[\s\S]{0,48}\bevals?\b/i.test(text))
+    boundImplement(text)
     || /(?:实现|编写)(?:一个)?评测|写一个评测/.test(text)
   );
 

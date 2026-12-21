@@ -123,6 +123,7 @@ const SETUP_REQUEST = /\b(?:set ?up|bootstrap|scaffold|initiali[sz]e|create|add)
 
 const resolvedEvalMode = (prompt, requestedEvalMode) => {
   const classified = classifyEvalRequest(prompt);
+  if (classified?.mode === 'plan') return 'plan';
   const blockedWrite = readOnlyRestriction(String(prompt ?? ''))
     || (classified != null && classified.mode !== 'implement');
   const requested = blockedWrite && requestedEvalMode === 'implement' ? null : requestedEvalMode;
@@ -171,7 +172,8 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
   if (initialPlan.intent === 'eval') {
     const text = corrections.join(' ');
     const classified = classifyEvalRequest(text);
-    const forceStop = planningRestriction(text) || classified?.mode === 'plan';
+    const keepPlan = initialPlan.evalMode === 'plan' && readOnlyRestriction(text);
+    const forceStop = planningRestriction(text) || classified?.mode === 'plan' || keepPlan;
     const forceRun = (classified?.mode === 'run' || readOnlyRestriction(text)) && forceStop !== true;
     return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation, forceStop, forceRun }, deriveWorkflowPlan, mergePlan);
   }
