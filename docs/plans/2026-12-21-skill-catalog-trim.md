@@ -1,6 +1,6 @@
 # Plan · Trim the always-loaded skill catalog
 
-Status: **proposed, 21 December 2026.** Nothing is applied. The owner decisions are listed at the end.
+Status: **approved 21 December 2026** (tiers 1 to 3, budget 13,500, tier 4 deferred 60 days). Nothing is applied yet.
 
 ## Problem
 

@@ -31,7 +31,7 @@ Written 21 December 2026, after PR #16 merged (`~/.agents` `main` = `ebd61cb`). 
   2. **Python repositories have no `Makefile`.** The adapter can only call Make targets, so the pilot adds a thin `Makefile` (`test`, `check`, and later `property`/`fuzz`) wrapping `uv run pytest … --junitxml` plus the translator.
   3. **`bootstrap.mjs` does not write adapters.** It proposes `CLAUDE.md`/`AGENTS.md`/skill skeletons only (onboarding plan, step 1). The first adapter in each repository is written by hand and reviewed.
   4. **No required status check exists** on `snowshine0216/agents-config` `main` (a GitHub setting, owner only). This is independent of the pilots but needed for "CI rejects" claims.
-- **Pilot 2 candidates (owner picks one):**
+- **Pilot 2: `agent-eval-lab`** (owner decision, 21 December). Candidates considered:
 
 | Repository | Stack and state | Fit |
 |---|---|---|
@@ -51,7 +51,7 @@ Written 21 December 2026, after PR #16 merged (`~/.agents` `main` = `ebd61cb`). 
    - Map `unit` to an npm script that runs Vitest with the JUnit reporter and the translator.
    - Run `plan/run/verify` against `origin/trunk`, but do not wire it into `npm run verify` yet.
    - Pass: yes if a deliberate defect in `verify.ts` gives exit 1, and removing that case from both the plan and the evidence gives exit 2.
-3. **P2 · Python repository, report-only** (owner's pick, fresh worktree).
+3. **P2 · `agent-eval-lab`, report-only** (fresh worktree off its `main`; leave its 5 uncommitted changes alone).
    - Add the same thin `Makefile` and adapter. Start with the decoder example from onboarding "When a required test is missing".
    - Pass: yes if the same six shared rules give the same verdicts as in the fixtures, and renaming modules or targets needs only adapter edits (the porting test).
 4. **CI in both pilots:** a job uses the pinned bundle with a throwaway `HOME` and no hooks.
@@ -68,5 +68,4 @@ Written 21 December 2026, after PR #16 merged (`~/.agents` `main` = `ebd61cb`). 
 - No secrets are needed for report-only runs. Tutor provider keys stay in `backend/.env` and the pilot never calls live providers.
 
 **Exact next action:**
-- Owner: pick the Python repository (recommended: `agent-eval-lab`).
-- Agent, meanwhile: start P0 on a new `~/.agents` branch (`git -C ~/.agents worktree add ~/Work/agent/trust-loop-junit -b feat/junit-check origin/main`).
+- Agent: start P0 on a new `~/.agents` branch (`git -C ~/.agents worktree add ~/Work/agent/trust-loop-junit -b feat/junit-check origin/main`).
