@@ -1,8 +1,8 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
-import { classifyEvalRequest, evalCommandRestriction, evalReassessFlags, evalStopsBeforeCode, evalWritesAllowed, zeroWriteRestriction } from './eval-classify.mjs';
-import { evalCommand, evalSkillChoice } from './eval-plan.mjs';
+import { classifyEvalRequest, evalReassessFlags, evalStopsBeforeCode, evalWritesAllowed, jsEval } from './eval-classify.mjs';
+import { evalCommand, evalSkillChoice, resolvedEvalMode } from './eval-plan.mjs';
 import { mergeReassessment, reassessEvalPlan } from './plan-reassess.mjs';
 
 export const STAGE_DECISIONS = Object.freeze(['required', 'optional', 'excluded', 'pending-authority']);
@@ -22,7 +22,8 @@ const detectIntent = (prompt, paths, explicitIntent, repo) => {
   if (planningRestriction(text)) return 'plan-only';
   if (explicitIntent === 'plan-only' || explicitIntent === 'clarification') return explicitIntent;
   if (classifyEvalRequest(text)) return 'eval';
-  if (explicitIntent) return explicitIntent;
+  // JavaScript eval is rejected even when the caller supplied the eval intent; an empty prompt is a structured transition.
+  if (explicitIntent && !(explicitIntent === 'eval' && text && jsEval(text))) return explicitIntent;
   if (repo?.missingVerificationSetup) return 'bootstrap';
   if (/\b(?:you missed|you forgot|missed|omitted|forgot|regressed|mistake|wrong behavior|still fails|broke the|regression in|not caught|defect)\b/i.test(text)) return 'correction';
   if (/^\s*(?:why|how|what|where|when|does|do|is|are|can you explain)\b/i.test(text) && !/\b(?:implement|add|fix|build|create|change|update|enhance)\b/i.test(text)) return 'clarification';
@@ -121,15 +122,6 @@ const toExpectedStages = (stages) => Object.fromEntries(
 export const BOOTSTRAP_COMMANDS = Object.freeze(['node ~/.agents/scripts/trust-loop/bootstrap.mjs --repo . --dry-run', 'node ~/.agents/scripts/trust-loop/doctor.mjs --repo .']);
 const SETUP_REQUEST = /\b(?:set ?up|bootstrap|scaffold|initiali[sz]e|create|add)\b[^.]*\b(?:verification|records?|trust[- ]loop|feature map|ledger|criteria)\b/i;
 
-const resolvedEvalMode = (prompt, requestedEvalMode) => {
-  const text = String(prompt ?? '');
-  if (zeroWriteRestriction(text) || evalCommandRestriction(text)) return 'plan';
-  const classified = classifyEvalRequest(prompt);
-  if (classified?.mode === 'plan') return 'plan';
-  const requested = requestedEvalMode === 'implement' && text.trim() !== '' ? 'plan' : requestedEvalMode;
-  return requested ?? classified?.mode ?? 'run';
-};
-
 export const deriveWorkflowPlan = ({ prompt = '', intent = null, evalMode: requestedEvalMode = null, changedPaths = [], risks = [], repoCapabilities = {} } = {}) => {
   const paths = uniq(changedPaths);
   const resolvedIntent = detectIntent(prompt, paths, intent, repoCapabilities);
@@ -193,7 +185,8 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
     risks: [...initialPlan.risks, ...addedRisks],
     repoCapabilities,
   });
-  return mergePlan(initialPlan, next, { intent: deltaIntent, stayStopped });
+  // A merge that picks up eval state is an eval plan, so later reassessments keep applying the eval holds.
+  return mergePlan(initialPlan, next, { intent: next.intent === 'eval' ? 'eval' : deltaIntent, stayStopped });
 };
 
 export const validatePlanPolicy = (plan) => {

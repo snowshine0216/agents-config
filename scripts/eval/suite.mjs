@@ -139,7 +139,7 @@ const readResult = (projectDir) => {
   return result;
 };
 
-export function runEval({ projectDir, requireEvidence = false, skipRun = false }) {
+export function runEval({ projectDir, requireEvidence = false, skipRun = false, save = false }) {
   if (skipRun) return requireEvidence ? readResult(projectDir) : unproven('run skipped');
   const ids = expectedCases(projectDir);
   if (!ids.length) return unproven('missing expected cases');
@@ -147,6 +147,7 @@ export function runEval({ projectDir, requireEvidence = false, skipRun = false }
   const ran = spawnSync(process.execPath, ['--test', '--test-reporter', 'tap', join(projectDir, 'eval/check.test.mjs')], { encoding: 'utf8', env });
   const output = `${ran.stdout}\n${ran.stderr}`;
   const result = evidenceOf(ids, observeCases(output, ids), nativeFailed(ran, output) !== true);
+  if (save !== true) return result;
   try { write(projectDir, 'eval/result.json', `${JSON.stringify(result, null, 2)}\n`); }
   catch { return unproven('refusing to write through a linked path'); }
   return result;
@@ -165,6 +166,7 @@ const dispatch = ({ mode, projectDir, capability }) => {
       projectDir,
       requireEvidence: process.argv.includes('--require-evidence'),
       skipRun: process.argv.includes('--skip-run'),
+      save: process.argv.includes('--save'),
     });
   }
   return unproven('unknown mode');

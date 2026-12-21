@@ -22,7 +22,7 @@ Owner authorization on 2026-12-21: implement **2A and 2B only** on a non-main br
 - Project commands, fixtures and judges stay out of shared routing.
 - Upstream Hamel/Shreya skills stay pinned and unchanged. The local `eval` skill is the short entry point.
 - `eval` stays hidden from automatic client catalogs. The router names it. Explicit `$eval` still loads it.
-- Run and plan modes are read-only apart from run artifacts. Implement mode may write a native offline suite only.
+- Run and plan modes are read-only (run: see the 2026-12-22 revision). Implement mode may write a native offline suite only.
 
 ## Tasks
 
@@ -58,6 +58,8 @@ After 35 review rounds of phrase-level patches, routing authority moved from tex
 - Prompt text selects only plan, run or clarify. Implement mode needs `approveImplementation` with no new text, and any later text on an implement plan returns it to plan.
 - Any unquoted approval or permission word holds the request at plan. Quoted targets still run.
 - Any `eval` outside prose quotes that is followed by a call (after whitespace, closing parens, `?.` or comments) is JavaScript and stays off the eval route. No comment or regex lexer.
+- Run mode writes nothing by default: `suite.mjs --mode run` prints the result to stdout, and `eval/result.json` is written only with an explicit `--save` (linked-path refusal kept). The router never emits `--save`; replay (`--skip-run --require-evidence`) still reads an existing saved file.
+- Merged reassessments that pick up eval state become eval plans, so approval holds still apply. Approval words match on letter boundaries, and a bare 同意 holds. Text that compiles as JavaScript and contains an eval call anywhere is JavaScript, even with a supplied eval intent.
 
 ## Out of scope
 Tutor 3A/3B, instruction experiments, SQL portability claim, judge calibration, skill-creator live trigger probes, client discovery transcripts.

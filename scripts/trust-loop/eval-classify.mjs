@@ -40,21 +40,19 @@ const hasTrigger = (text) => isExplicitEval(text)
   || /\bevaluate\b/i.test(text)
   || hasBareEval(text);
 
-const jsEval = (text) => hasEvalCall(text) || /\bjavascript eval\b/i.test(unquoted(text).replace(/\s+/g, ' '));
+export const jsEval = (text) => hasEvalCall(text) || /\bjavascript eval\b/i.test(unquoted(text).replace(/\s+/g, ' '));
 
 const isNegative = (text) => jsEval(text)
   || /\beval\.[a-z0-9]+\b/i.test(text)
   || /\bquoted command\b/i.test(text);
 
-const howToAsk = (text) => /\b(?:explain|how|what|why|when|where|should|could|would)\b/i.test(text)
-  || /如何|怎么|怎样|是否/.test(text);
-
 // Any unquoted approval or permission word holds eval authority, whatever the phrasing or distance.
+// Boundaries are letters only, so markdown underscores and asterisks never hide the word.
 // Quote a target such as "approval prediction" to run it.
 const approvalMention = (text) => {
   const visible = unquoted(String(text ?? ''));
-  return /\b(?:approv\w*|permissions?|sign[- ]?offs?)\b/i.test(visible)
-    || /批准|审批|许可|授权|(?:等|待|未经).{0,12}同意/.test(visible);
+  return /(?<![a-z])(?:approv[a-z]*|permissions?|sign[\s\p{Pd}_]*offs?)(?![a-z])/iu.test(visible)
+    || /批准|审批|许可|授权|同意/.test(visible);
 };
 
 const conditionalAuthority = (text) => /\b(?:only after|only if)\b/i.test(text)
@@ -118,6 +116,10 @@ const negatedRun = (text) => runRevocation(text)
   || (/\brun(?:\s+(?:a|an|the))?\s+\$?evals?\b/i.test(text) && conditionalAuthority(text));
 
 const runDirective = (text) => runEvalDirective(visibleDirective(text));
+
+// Only a prompt that opens as a question is explanatory; a question word inside an implement target is not.
+const howToAsk = (text) => /^\s*(?:please\s+)?(?:explain|how|what|why|when|where|should|could|would|can you)\b/i.test(text)
+  || /^\s*请?(?:如何|怎么|怎样|是否)/.test(text);
 
 const implementEvalMention = (text) => /\bimplement(?:ing|ed)?\s+(?:an?\s+|the\s+|this\s+)?evals?\b/i.test(text)
   || /(?:实现|编写)(?:一个)?评测|写一个评测/.test(text);
