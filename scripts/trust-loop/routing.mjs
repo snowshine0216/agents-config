@@ -1,9 +1,6 @@
 // Automatic skill routing, 7-stage applicability derivation, and policy enforcement (G1, G2).
 import { STAGES } from './report.mjs';
 import { KNOWN_NON_AUTO, selectAutoSkills } from './skill-registry.mjs';
-import { classifyEvalRequest, evalReassessFlags, evalStopsBeforeCode, evalWritesAllowed, jsEval } from './eval-classify.mjs';
-import { evalCommand, evalSkillChoice, resolvedEvalMode } from './eval-plan.mjs';
-import { mergeReassessment, reassessEvalPlan } from './plan-reassess.mjs';
 
 export const STAGE_DECISIONS = Object.freeze(['required', 'optional', 'excluded', 'pending-authority']);
 export const MANUAL_ONLY_SKILLS = KNOWN_NON_AUTO;
@@ -17,13 +14,11 @@ const isTransformPath = (p) => /(?:^|\/)(?:plan-io|parser|format|dates?|schedule
 const planningRestriction = text => /\b(?:stop (?:when|at|before)|plan(?:ning)?[- ]only|only (?:draft )?(?:a )?plan|no (?:implementation|coding|code changes)|for (?:me to )?review|before coding)\b/i.test(text)
   || /\b(?:do not|don't|don’t|never)\s+(?:implement|code|(?:edit|write|change|modify) (?:any |the )?code|start (?:coding|implementation))\b/i.test(text)
   || /(?:只|仅)(?:(?:写|做|制定|输出|提供)(?:计划|规划)|规划)|(?:先|暂时|暂)?(?:不要|不|勿)(?:实现|实施|编码|改代码|写代码|修改代码)/u.test(text);
+
 const detectIntent = (prompt, paths, explicitIntent, repo) => {
   const text = String(prompt ?? '').trim();
   if (planningRestriction(text)) return 'plan-only';
-  if (explicitIntent === 'plan-only' || explicitIntent === 'clarification') return explicitIntent;
-  if (classifyEvalRequest(text)) return 'eval';
-  // JavaScript eval is rejected even when the caller supplied the eval intent; an empty prompt is a structured transition.
-  if (explicitIntent && !(explicitIntent === 'eval' && text && jsEval(text))) return explicitIntent;
+  if (explicitIntent) return explicitIntent;
   if (repo?.missingVerificationSetup) return 'bootstrap';
   if (/\b(?:you missed|you forgot|missed|omitted|forgot|regressed|mistake|wrong behavior|still fails|broke the|regression in|not caught|defect)\b/i.test(text)) return 'correction';
   if (/^\s*(?:why|how|what|where|when|does|do|is|are|can you explain)\b/i.test(text) && !/\b(?:implement|add|fix|build|create|change|update|enhance)\b/i.test(text)) return 'clarification';
@@ -45,9 +40,8 @@ const detectRisks = (prompt, paths, extraRisks) => {
   return uniq(risks);
 };
 
-const deriveCheckClasses = (intent, risks, repo, evalMode = null) => {
+const deriveCheckClasses = (intent, risks, repo) => {
   if (intent === 'plan-only' || intent === 'clarification' || intent === 'bootstrap') return [];
-  if (intent === 'eval' && evalMode !== 'implement') return [];
   if (intent === 'docs') return ['static'];
   const classes = ['unit', 'static'];
   if (risks.includes('untrusted-input')) classes.push('integration', 'property', 'fuzz');
@@ -65,7 +59,6 @@ const deriveSkills = (intent, risks, repo) => {
   if (intent === 'bootstrap') return skills;
   if (intent === 'clarification') return skills;
   if (intent === 'docs') return uniq([...skills, 'documentation-and-adrs']);
-  if (intent === 'eval') return evalSkillChoice(repo).select ? uniq([...skills, 'eval']) : skills;
   if (intent === 'plan-only') {
     skills.push('spec-driven-development', 'planning-and-task-breakdown');
     if (risks.includes('ui')) skills.push('frontend-design');
@@ -84,9 +77,8 @@ const deriveSkills = (intent, risks, repo) => {
   return uniq(skills).filter((s) => !MANUAL_ONLY_SKILLS.includes(s));
 };
 
-const buildStages = (intent, classes, evalMode = null) => {
-  const noCode = intent === 'plan-only' || intent === 'clarification' || intent === 'bootstrap'
-    || (intent === 'eval' && evalMode !== 'implement');
+const buildStages = (intent, classes) => {
+  const noCode = intent === 'plan-only' || intent === 'clarification' || intent === 'bootstrap';
   const deepChecks = classes.filter((c) => ['property', 'fuzz', 'model', 'mutation'].includes(c));
   const fullChecks = classes.filter((c) => ['unit', 'static', 'integration', 'browser'].includes(c));
   const replayChecks = classes.filter((c) => c === 'replay');
@@ -122,27 +114,19 @@ const toExpectedStages = (stages) => Object.fromEntries(
 export const BOOTSTRAP_COMMANDS = Object.freeze(['node ~/.agents/scripts/trust-loop/bootstrap.mjs --repo . --dry-run', 'node ~/.agents/scripts/trust-loop/doctor.mjs --repo .']);
 const SETUP_REQUEST = /\b(?:set ?up|bootstrap|scaffold|initiali[sz]e|create|add)\b[^.]*\b(?:verification|records?|trust[- ]loop|feature map|ledger|criteria)\b/i;
 
-export const deriveWorkflowPlan = ({ prompt = '', intent = null, evalMode: requestedEvalMode = null, changedPaths = [], risks = [], repoCapabilities = {} } = {}) => {
+export const deriveWorkflowPlan = ({ prompt = '', intent = null, changedPaths = [], risks = [], repoCapabilities = {} } = {}) => {
   const paths = uniq(changedPaths);
   const resolvedIntent = detectIntent(prompt, paths, intent, repoCapabilities);
-  const evalMode = resolvedIntent === 'eval' ? resolvedEvalMode(prompt, requestedEvalMode) : null;
   const detectedRisks = detectRisks(prompt, paths, risks);
-  const requiredCheckClasses = deriveCheckClasses(resolvedIntent, detectedRisks, repoCapabilities, evalMode);
+  const requiredCheckClasses = deriveCheckClasses(resolvedIntent, detectedRisks, repoCapabilities);
   const autoSkills = deriveSkills(resolvedIntent, detectedRisks, repoCapabilities);
-  const evalChoice = resolvedIntent === 'eval' ? evalSkillChoice(repoCapabilities) : { rejection: null };
-  const skillRejections = [
-    ...selectAutoSkills(repoCapabilities.verifySkills ?? [], repoCapabilities.skillCatalog ?? null).rejected,
-    ...(evalChoice.rejection ? [evalChoice.rejection] : []),
-  ];
-  const stages = buildStages(resolvedIntent, requiredCheckClasses, evalMode);
+  const skillRejections = selectAutoSkills(repoCapabilities.verifySkills ?? [], repoCapabilities.skillCatalog ?? null).rejected;
+  const stages = buildStages(resolvedIntent, requiredCheckClasses);
   return {
     intent: resolvedIntent,
-    ...(evalMode ? { evalMode } : {}),
     ...(resolvedIntent === 'bootstrap' ? { commands: [...BOOTSTRAP_COMMANDS], writesAllowed: SETUP_REQUEST.test(String(prompt)) } : {}),
-    ...(resolvedIntent === 'eval' ? { writesAllowed: evalWritesAllowed(evalMode), commands: [evalCommand(evalMode)] } : {}),
     correctionProof: resolvedIntent === 'correction',
-    stopBeforeCode: resolvedIntent === 'plan-only' || resolvedIntent === 'clarification'
-      || (resolvedIntent === 'eval' && evalStopsBeforeCode(evalMode)),
+    stopBeforeCode: resolvedIntent === 'plan-only' || resolvedIntent === 'clarification',
     risks: detectedRisks,
     autoSkills,
     skillRejections,
@@ -154,22 +138,9 @@ export const deriveWorkflowPlan = ({ prompt = '', intent = null, evalMode: reque
   };
 };
 
-const mergePlan = (initialPlan, next, opts) => mergeReassessment(initialPlan, next, {
-  ...opts,
-  manualOnly: MANUAL_ONLY_SKILLS,
-  toExpectedStages,
-});
+const DECISION_RANK = { required: 4, 'pending-authority': 3, optional: 2, excluded: 1 };
 
 export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], corrections = [], repoCapabilities = {}, approveImplementation = false } = {}) => {
-  if (initialPlan.intent === 'eval') {
-    const text = corrections.join(' ');
-    const flags = evalReassessFlags(initialPlan, text);
-    const forceStop = planningRestriction(text) || flags.forceStop;
-    const forceRun = flags.forceRun && forceStop !== true;
-    // Approval binds to the plan as shown; approval sent with new text does not grant writes.
-    const approved = approveImplementation === true && text.trim() === '';
-    return reassessEvalPlan(initialPlan, { changedPaths, addedRisks, repoCapabilities, approveImplementation: approved, forceStop, forceRun }, deriveWorkflowPlan, mergePlan);
-  }
   const stayStopped = initialPlan.stopBeforeCode === true && approveImplementation !== true;
   const deltaIntent = stayStopped
     ? initialPlan.intent
@@ -185,8 +156,27 @@ export const reassessPlan = (initialPlan, { changedPaths = [], addedRisks = [], 
     risks: [...initialPlan.risks, ...addedRisks],
     repoCapabilities,
   });
-  // A merge that picks up eval state is an eval plan, so later reassessments keep applying the eval holds.
-  return mergePlan(initialPlan, next, { intent: next.intent === 'eval' ? 'eval' : deltaIntent, stayStopped });
+  const stages = Object.fromEntries(STAGES.map((s) => {
+    const a = initialPlan.stages[s];
+    const b = next.stages[s];
+    const decision = DECISION_RANK[b.decision] > DECISION_RANK[a.decision] ? b.decision : a.decision;
+    const checks = uniq([...(a.checks ?? []), ...(b.checks ?? [])]);
+    const reason = decision === b.decision && b.decision !== a.decision ? b.reason : a.reason;
+    return [s, { decision, checks, reason }];
+  }));
+  return {
+    ...initialPlan,
+    intent: deltaIntent,
+    correctionProof: initialPlan.correctionProof === true || next.correctionProof,
+    stopBeforeCode: stayStopped || next.stopBeforeCode,
+    risks: uniq([...initialPlan.risks, ...next.risks]),
+    autoSkills: uniq([...initialPlan.autoSkills, ...next.autoSkills]).filter((s) => !MANUAL_ONLY_SKILLS.includes(s)),
+    skillRejections: [...(initialPlan.skillRejections ?? []), ...next.skillRejections]
+      .filter((r, i, all) => all.findIndex((o) => o.name === r.name) === i),
+    requiredCheckClasses: uniq([...initialPlan.requiredCheckClasses, ...next.requiredCheckClasses]),
+    stages,
+    expectedStages: toExpectedStages(stages),
+  };
 };
 
 export const validatePlanPolicy = (plan) => {

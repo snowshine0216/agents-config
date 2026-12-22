@@ -77,11 +77,6 @@
       "codex": "auto",
       "claude": "auto"
     },
-    "eval": {
-      "codex": "hidden",
-      "claude": "hidden",
-      "reason": "manual-only: invoked by the shared eval route or $eval"
-    },
     "find-docs": {
       "codex": "auto",
       "claude": "hidden",
