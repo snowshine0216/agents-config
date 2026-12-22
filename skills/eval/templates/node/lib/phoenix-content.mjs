@@ -9,6 +9,7 @@ const FIELD = /^(input|output|endState)\.[\w.-]{1,200}$/;
 // Attributes may arrive as dotted keys or as nested objects.
 export const attr = (span, key) => span.attributes?.[key] ?? key.split('.').reduce((v, part) => v?.[part], span.attributes);
 export const timeOf = (value) => (ZONED.test(value) && !Number.isNaN(Date.parse(value)) ? new Date(value).toISOString() : null);
+const SHA = /^[0-9a-f]{64}$/;
 const json = (value) => { try { return JSON.parse(value); } catch { return value; } };
 
 // A model reply that is not stated to be JSON stays one raw text.
@@ -25,7 +26,7 @@ export const contentOf = (span, side, settings) => sanitize(valueOf(span, side),
 export const notesOf = (span, side, results) => {
   const stated = json(attr(span, `eval.${side}_truncated`) ?? '[]');
   const kept = (Array.isArray(stated) ? stated : []).filter((t) => FIELD.test(t?.field) && Number.isInteger(t.originalLength))
-    .map(({ field, originalLength }) => ({ field, originalLength }));
+    .map(({ field, originalLength, sha256 }) => ({ field, originalLength, ...(SHA.test(sha256) ? { sha256 } : {}) }));
   const truncated = [...kept, ...results.flatMap((r) => r.truncated)];
   // A stated count can only add to what this import left out.
   const dropped = results.reduce((n, r) => n + r.dropped, Math.max(0, Number(attr(span, `eval.${side}_dropped`)) || 0));

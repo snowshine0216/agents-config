@@ -6,7 +6,7 @@ const VERSIONS = { code: 'synthetic', prompt: 'synthetic', model: 'synthetic', s
 const JUDGE = { model: 'check-suite', promptVersion: '1' };
 
 const events = ({ testCase, trial, trace }) => [
-  { event: 'start', trace, span: 's1', parent: null, kind: 'request', name: 'synthetic', case: testCase.id, trial, at: AT, versions: VERSIONS },
+  { event: 'start', trace, span: 's1', parent: null, kind: 'request', name: 'synthetic', case: testCase.id, trial, at: AT, input: testCase.input, versions: VERSIONS },
   { event: 'end', trace, span: 's1', status: 'ok', at: AT },
 ];
 

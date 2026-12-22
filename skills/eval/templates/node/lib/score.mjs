@@ -2,7 +2,8 @@
 import { judgeTrust } from './judge.mjs';
 import { currentLabels } from './labels.mjs';
 import { resultFaults, VERDICTS } from './results.mjs';
-import { evidenceProblem, inputProblem, shortened, unfinished } from './traces.mjs';
+import { inputProblem } from './inputs.mjs';
+import { evidenceProblem, shortened, unfinished } from './traces.mjs';
 
 const open = (kind, detail) => ({ verdict: 'UNPROVEN', gaps: [{ kind, detail }] });
 
@@ -21,11 +22,17 @@ const judged = (suite, result, version) => {
 const cutEvidence = (result, events, verdict) => verdict === 'PASS'
   && (result.mode === 'replay' || result.evaluator === 'human') && shortened(events);
 
-const counted = (suite, result, verdict) => {
+// A replayed PASS needs the whole input of the case: a recording that lacks part of it may be of an older case.
+const unrecorded = (result, verdict, absent) => (verdict === 'PASS' && result.mode === 'replay' && absent.length
+  ? `the recorded input lacks or cannot confirm ${absent.join(', ')}: name it in tracing.record and record again` : null);
+
+const counted = (suite, result, verdict, absent) => {
   if (verdict === 'UNPROVEN') return open('unproven', result.reason);
   const events = suite.indexed[result.mode].get(result.trace);
   const failed = verdict === 'PASS' ? unfinished(events) : null;
   if (failed) return open('trace-failed', failed);
+  const lacking = unrecorded(result, verdict, absent);
+  if (lacking) return open('trace-input', lacking);
   return cutEvidence(result, events, verdict)
     ? open('trace-shortened', 'the recorded output was cut or has fields left out; name them in allow.json and record again')
     : { verdict, gaps: [] };
@@ -41,10 +48,10 @@ export const score = (suite, mode, result) => {
   const broken = evidenceProblem(suite.indexed[result.mode].get(result.trace), result.case, result.trial);
   if (broken) return open('trace-incomplete', broken);
   const testCase = suite.cases.find((c) => c.id === result.case);
-  const mixed = inputProblem(suite.indexed[result.mode].get(result.trace), testCase);
-  if (mixed) return open('trace-input', mixed);
+  const input = inputProblem(suite.indexed[result.mode].get(result.trace), testCase);
+  if (input.differs.length) return open('trace-input', `the recorded input differs from the case in ${input.differs.join(', ')}`);
   const untrusted = result.evaluator === 'judge' && result.verdict !== 'UNPROVEN' ? judged(suite, result, version) : null;
   if (untrusted) return untrusted;
   const verdict = result.evaluator === 'human' ? humanVerdict(suite, result, version) : result.verdict;
-  return counted(suite, result, verdict);
+  return counted(suite, result, verdict, input.absent);
 };

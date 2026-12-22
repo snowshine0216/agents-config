@@ -6,7 +6,7 @@ import { digestOf } from '../../templates/node/lib/canonical.mjs';
 
 export const TEMPLATES = join(dirname(fileURLToPath(import.meta.url)), '../../templates');
 const COPIED = ['run.mjs', 'report.mjs', 'adapter.mjs', 'trace.mjs', 'metrics.mjs',
-  ...['assess', 'canonical', 'content', 'drift', 'event', 'files', 'grade', 'guard', 'judge', 'labels', 'live', 'load', 'replay', 'results', 'rubric', 'rubric-rules', 'score', 'traces']
+  ...['assess', 'canonical', 'content', 'drift', 'event', 'files', 'grade', 'guard', 'inputs', 'judge', 'labels', 'live', 'load', 'replay', 'results', 'rubric', 'rubric-rules', 'score', 'traces']
     .map((name) => `lib/${name}.mjs`)];
 
 // Only for a plan that traces to Phoenix. Other platforms have no converter.

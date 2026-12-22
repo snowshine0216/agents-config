@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { put, tmp } from './eval-suite-helpers.mjs';
@@ -106,7 +107,8 @@ test('long text is shortened with its original length', (t) => {
   const [start] = events(r.path);
   assert.equal(start.input.text.length, 10);
   assert.equal(start.input.list.length, 1000);
-  assert.deepEqual(start.truncated, [{ field: 'input.text', originalLength: 5_000_000 }, { field: 'input.list', originalLength: 5000 }]);
+  const sha256 = createHash('sha256').update('x'.repeat(5_000_000)).digest('hex');
+  assert.deepEqual(start.truncated, [{ field: 'input.text', originalLength: 5_000_000, sha256 }, { field: 'input.list', originalLength: 5000 }]);
 });
 
 test('circular, unserializable and hostile values never break the work', (t) => {

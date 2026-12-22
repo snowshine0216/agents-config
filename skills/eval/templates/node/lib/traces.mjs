@@ -1,5 +1,4 @@
 // Trace completeness, as defined in contracts.md.
-import { canonical } from './canonical.mjs';
 
 export const byTrace = (events) => events.reduce((map, e) => map.set(e.trace, [...(map.get(e.trace) ?? []), e]), new Map());
 
@@ -47,18 +46,4 @@ export const shortened = (events) => {
   const end = rootEnd(events);
   const inputOnly = (t) => String(t?.field).startsWith('input.');
   return Boolean(end) && (end.dropped > 0 || (end.truncated ?? []).some((t) => !inputOnly(t)));
-};
-
-// A shortened text agrees when it is the start of the case's text and states its length.
-const agrees = (recorded, expected, cut) => (cut && typeof expected === 'string' && typeof recorded === 'string'
-  ? cut.originalLength === expected.length && expected.startsWith(recorded) : canonical(recorded) === canonical(expected));
-
-// A recorded input field that the case also has must agree with it, so a recording cannot serve another case.
-export const inputProblem = (events, testCase) => {
-  const root = rootOf(events);
-  const recorded = root?.input ?? {};
-  const cutOf = (key) => (root?.truncated ?? []).find((t) => t.field === `input.${key}`);
-  const differs = Object.keys(testCase.input).filter((key) => Object.hasOwn(recorded, key)
-    && !agrees(recorded[key], testCase.input[key], cutOf(key)));
-  return differs.length ? `the recorded input differs from the case in ${differs.join(', ')}` : null;
 };
