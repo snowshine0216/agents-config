@@ -1,5 +1,5 @@
 // A fake @arizeai/phoenix-otel that keeps ended spans in the shape of Phoenix's REST span list
-// (from the documentation, not captured from a server), and a platform project to import into.
+// as captured from Phoenix 23.2.0 (fixtures/eval-phoenix), and a platform project to import into.
 import { join } from 'node:path';
 import { LIB, node, put } from './eval-suite-helpers.mjs';
 import { approve, threeCases } from './eval-tamper-helpers.mjs';
@@ -8,7 +8,8 @@ export const TEMPLATE = join(LIB, '..');
 export const { createPhoenixSink } = await import(join(TEMPLATE, 'phoenix.mjs')).catch(() => ({}));
 export const { createRecorder } = await import(join(TEMPLATE, 'trace.mjs'));
 
-const iso = (date) => date.toISOString().replace('Z', '+00:00');
+// Span times come with microseconds. Annotation times are whole seconds.
+const iso = (date) => date.toISOString().replace('Z', '000+00:00');
 const hex = (n, size) => n.toString(16).padStart(size, '0');
 
 const STATUS = ['UNSET', 'OK', 'ERROR'];
@@ -23,7 +24,7 @@ const fakeSpan = ({ name, options, ids, parent }, exported, onEnd) => {
   let code = 0;
   const end = (at) => {
     onEnd?.();
-    exported.push({ name, context: { trace_id: ids.traceId, span_id: ids.spanId }, parent_id: parent?.spanContext().spanId ?? null,
+    exported.push({ id: ids.spanId, name, context: { trace_id: ids.traceId, span_id: ids.spanId }, parent_id: parent?.spanContext().spanId ?? null,
       span_kind: attributes['openinference.span.kind'], start_time: iso(options.startTime), end_time: iso(at),
       status_code: STATUS[code], status_message: '', attributes, events: [] });
   };
@@ -97,5 +98,6 @@ export const exportOf = async (sqls = SQLS()) => {
 };
 export const rootSpan = (spans, caseId) => spans.find((s) => s.attributes['eval.case'] === caseId);
 export const annotation = (span, extra = {}) => ({ id: 'QW5ub3RhdGlvbjox', span_id: span.context.span_id, name: 'wrong-join-v0.1',
-  annotator_kind: 'HUMAN', result: { label: 'PASS', explanation: 'totals match' }, user_id: 'user-1', identifier: '',
+  annotator_kind: 'HUMAN', result: { label: 'PASS', score: null, explanation: 'totals match' }, user_id: 'user-1', identifier: '',
+  source: 'API', metadata: {},
   created_at: '2026-12-22T10:00:00+00:00', updated_at: '2026-12-22T10:00:00+00:00', ...extra });
