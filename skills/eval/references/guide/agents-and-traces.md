@@ -86,6 +86,8 @@ await recorder.run({ name: 'ask', input: { question }, versions }, async (span) 
 
 Use it when the project wants monitoring and labeling in a web screen.
 
+If an evaluator reads `trace` and any span has dropped or truncated data, the runner changes `PASS` to `UNPROVEN`. See [trace evidence and the `incompleteTraceReason` exception](../contracts.md#trace-events).
+
 **What was tried**, on 22 December 2026 with `@arizeai/phoenix-otel` 3.1.1 and made-up data:
 
 - A local Phoenix 23.2.0 (Python `arize-phoenix`), without authentication. All 3 traces and 15 spans sent by `evals/phoenix.mjs` were listed back, 200 of 200 document IDs were kept, and no planted secret was stored.
@@ -93,8 +95,9 @@ Use it when the project wants monitoring and labeling in a web screen.
 - Labels posted through the REST API (`POST /v1/span_annotations`). A name with a dot, `wrong-join-v0.1`, was accepted.
 - The import: 3 traces and 2 `HUMAN` labels, the `LLM` annotation rejected, nothing added the second time, and the report gave `FAIL` with 2 pass and 1 fail, as planted.
 - Outages only against a local fake collector: healthy, HTTP 500, down and hanging, all without affecting the wrapped work.
+- With authentication on, requests without a key got 401. Sending with a missing or wrong key showed one failure at shutdown and left the app running normally. API keys worked for sending, export and REST labels. Phoenix filled `user_id`, so `--labeler` was unnecessary. With `PHOENIX_TELEMETRY_ENABLED=false` the page loaded neither Scarf nor Reo.dev.
 
-**Not tried:** labelling by hand in the web page, authentication, API keys, outages of a real server, and other Phoenix versions. The setup rules below were not tried either, except where they say so. They come from the documentation.
+**Still untested** are hand labelling in the web page, outages of a real server and other Phoenix versions. The setup rules below were not tried beyond the checks listed above.
 
 ### Setup rules
 
@@ -155,7 +158,7 @@ The raw export holds everything Phoenix holds. Keep it outside Git and delete it
 - The span count comes from the application, so a span that started after its root ended is not counted.
 - Exports can be lost during outages. Compare the number of traces with an independent source, such as a usage table, and pass it as `--trace-count`. A gap is `UNPROVEN`.
 - Deleting or clearing an annotation in Phoenix does not remove a label. Add a new label instead.
-- Phoenix keeps annotation times to whole seconds and changes an annotation in place. So two exports cannot be put in order when a label changed within one second. The import then keeps the label it has, rejects the annotation and exits 1: label it again in Phoenix at a later time, export and import. It does the same for an older export whose label differs.
+- Phoenix records whole seconds, so an incomplete or conflicting edit in the same second or later can [withdraw a label](../contracts.md#platform-export). Ask the same person to label it again later and reimport.
 
 ## Other platforms
 

@@ -7,9 +7,9 @@
 // as a failure at shutdown at best; one refused before that may never show. So compare the number of traces
 // in Phoenix with an independent count, and pass that count to the report as --trace-count.
 // URL and key: PHOENIX_COLLECTOR_ENDPOINT and PHOENIX_API_KEY. Never put a key in code.
-// Tried with @arizeai/phoenix-otel 3.1.1: sending to a local Phoenix 23.2.0 without authentication, and
-// outages against a local fake collector. Not tried: labelling by hand in the web page, authentication,
-// API keys, outages of a real server, other Phoenix versions.
+// Tried with @arizeai/phoenix-otel 3.1.1 and Phoenix 23.2.0, with and without authentication.
+// API keys worked. Outages were simulated with a local fake collector.
+// Still untested are hand labelling in the web page, real server outages and other Phoenix versions.
 //   https://arize.com/docs/phoenix/sdk-api-reference/typescript/packages/phoenix-otel
 //   https://arize.com/docs/ax/concepts/otel-openinference/semantic-conventions
 import { endAttributes, startAttributes } from './lib/otel-attributes.mjs';

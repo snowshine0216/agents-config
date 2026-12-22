@@ -34,7 +34,10 @@ for (const [name, first, next] of [['PASS to FAIL', ['PASS'], ['FAIL']], ['FAIL 
     assert.equal(send(...first).code, 0);
     const before = lines(project);
     assertRefused(send(...next));
-    assert.deepEqual(lines(project), before);
+    assert.deepEqual(lines(project).slice(0, -1), before);
+    assert.equal(counting(project).withdrawn, true);
+    assertRefused(send(...next));
+    assert.equal(lines(project).length, before.length + 1);
     assert.equal(send(next[0], next[1] ?? 'seen', 1).json.added.labels, 1);
     assert.deepEqual([counting(project).label, counting(project).note], [next[0], next[1] ?? 'seen']);
     assert.deepEqual(lines(project).slice(0, before.length), before, 'append only');
@@ -46,7 +49,8 @@ test('PASS to FAIL to PASS in one second is never silently wrong', async (t) => 
   send('PASS');
   assertRefused(send('FAIL'));
   const back = send('PASS');
-  assert.deepEqual([back.code, back.json.added.labels, counting(project).label], [0, 0, 'PASS'], back.stdout);
+  assertRefused(back);
+  assert.deepEqual([lines(project).length, counting(project).withdrawn], [2, true]);
 });
 
 test('the same export twice adds nothing and rejects nothing', async (t) => {

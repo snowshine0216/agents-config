@@ -517,7 +517,11 @@ A trace ID is never reused, because labels and judge verdicts point at it.
 
 A trace is **complete** when every start has exactly one end, every parent exists in the same trace, there is one root, the root has `versions`, and no end has `lost` above 0. In recordings and suite runs, the root's `case` and `trial` must match the result that uses the trace. Production traces may omit them. Secrets and hidden reasoning are never recorded.
 
-**Shortened output.** The root's `output` or `endState` is shortened when its end line has `dropped` above 0, or `truncated` names a field outside `input`. A shortened output cannot give a counted `PASS` in replay, or from a human label: the gap is `trace-shortened`. A `FAIL` still counts. An evaluator that reads other spans returns `UNPROVEN` when `dropped` or `truncated` hides what its rule needs.
+**Shortened output.** The root's `output` or `endState` is shortened when its end line has `dropped` above 0, or `truncated` names a field outside `input`. A shortened output cannot give a counted `PASS` in replay, or from a human label: the gap is `trace-shortened`. A `FAIL` still counts.
+
+**Trace readers.** Reading `trace` includes destructuring it, spreading the arguments or serializing them. In live runs and replay, if any span has `dropped` above zero or a nonempty `truncated` list, the runner changes a trace reader's `PASS` to `UNPROVEN`. The reason names the affected spans. It leaves other verdicts and evaluators that ignore `trace` alone.
+
+If the missing data cannot affect the check, the evaluator may export `const incompleteTraceReason = 'The password is private and the check uses only the table name'`. Only a nonblank string counts. The runner includes it in the result reason when keeping the pass. Never record a secret to satisfy a check.
 
 **Recorded input against the case.** The root's `input` is compared with the case's `input`, key by key at every depth.
 
@@ -561,7 +565,7 @@ A trace is **complete** when every start has exactly one end, every parent exist
 
 ## Platform export
 
-The importer refuses with exit 2 when `plan.json` is not the approved plan. It keeps the fields of `tracing.record`. Only Phoenix has a converter, `evals/import-traces.mjs --export FILE [--labeler NAME]`, copied when `tracing` is `platform` and `phoenix`. Other platforms need the same trace and label formats, and no converter is provided. **The shape was checked against an export captured from Phoenix 23.2.0 without authentication. Other versions, and a server with authentication, were not tried.**
+The importer refuses with exit 2 when `plan.json` is not the approved plan. It keeps the fields of `tracing.record`. Only Phoenix has a converter, `evals/import-traces.mjs --export FILE [--labeler NAME]`, copied when `tracing` is `platform` and `phoenix`. Other platforms need the same trace and label formats, and no converter is provided. Phoenix 23.2.0 was tried with and without authentication. Other versions were not tried.
 
 The file is `{ "spans": [...], "annotations": [...] }`: the elements of Phoenix's span list and span annotation list, all pages. The importer reads the file only. Exit 0 all imported, 1 something rejected, 2 bad input.
 
@@ -569,7 +573,15 @@ Span attributes it reads, beside OpenInference's: `eval.kind`, `eval.case`, `eva
 
 An annotation becomes a label only when `annotator_kind` is `HUMAN`, it is on the root span, its name is `<failure-mode-id>-v<MAJOR.MINOR>` for a known failure mode and a version not above the rubric file's, its label is `PASS` or `FAIL`, and it has an explanation (the note) and a labeler (`user_id`, `metadata.labeler` or `--labeler`). `metadata.split` becomes `split`. The label ID comes from the annotation ID and its update time.
 
-A label line is added only when it is newer than the one that counts for that trace, failure mode and labeler, so importing again adds nothing and a relabel adds a line. When the newest annotation in the export differs from the label that counts and is not newer, it is rejected with a reason: the export is older, or the label changed within one second (Phoenix keeps annotation times to whole seconds and changes an annotation in place). The person labels it again. Two annotations with different labels or notes at one time are both rejected.
+Phoenix stores annotation times to whole seconds. Compare edits by time for each trace, failure mode and labeler. Only a HUMAN annotation on the root of an imported trace can change its label. It needs a nonblank ID, a time with a zone, a labeler and a known failure mode with a valid version no newer than the rubric. Reject any annotation that fails these checks without withdrawing anything.
+
+Keep eligible edits in time order even when their content is refused. Report each refusal with its reason. A missing or nonbinary label, a missing or blank text note, or conflicting labels, notes or splits at one time all qualify. A refusal wins a tie. A complete annotation that differs from the stored label at the same time in label, note, split or rubric version is also refused.
+
+- If the newest edit is refused and is at least as recent as the counting label, append one withdrawal at the refused edit's time. With no counting label there is nothing to withdraw.
+- A complete label earlier in the same export enters the history and is then withdrawn if the newest edit is refused. A strictly newer complete label wins over a refusal, regardless of file order.
+- Reject an older export without withdrawing anything. Repeating a refused export still reports the refusal and adds nothing.
+
+A pending withdrawal makes the human result `UNPROVEN`. Ask the same person to label again at a later time and import again. Exclude the trace from agreement, judge counts, trust, metrics and prompt examples for that failure mode, even if another person labelled it. A dev or test trace stays held out of prompts.
 
 ## Labels
 
@@ -587,6 +599,14 @@ A label line is added only when it is newer than the one that counts for that tr
 | `rubricVersion` | string | yes | |
 | `split` | string | no | `train`, `dev`, `test`. Needed for a label to count toward judge trust |
 | `at` | time | yes | |
+
+A withdrawal line has exactly six fields. For example:
+
+```json
+{"id":"w-123","trace":"rec-revenue-1","failureMode":"wrong-join","labeler":"owner","at":"2026-12-22T10:00:00Z","withdrawn":true}
+```
+
+The first five fields have the same types as on a label. `withdrawn` must be the boolean `true`. Use the refused edit’s time. A withdrawal wins ties for that trace, failure mode and labeler across rubric versions. Only a strictly newer label from that person clears it. Every withdrawal must be cleared before agreement can count. The importer reports new withdrawals separately in `added.withdrawals`.
 
 A label is stale when the labeler's latest line for that trace and failure mode has an older `rubricVersion` than the rubric file.
 

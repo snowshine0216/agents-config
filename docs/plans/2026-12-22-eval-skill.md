@@ -1,6 +1,6 @@
 # Plan · One self-contained `eval` skill
 
-Status: **accepted by the owner, 22 December 2026.** Node templates first. Phoenix is the default trace platform. PR 1 is in progress.
+Status: **accepted by the owner, 22 December 2026.** Node templates first. Phoenix is the default trace platform. All four PRs and one follow-up are merged (#38 through #42).
 
 Replaces `docs/plans/2026-12-21-eval-workflow-2ab.md` (stale).
 
@@ -187,7 +187,7 @@ app (dev / prod) -> OpenTelemetry -> Phoenix: view, monitor, label
 - **One evidence format.** `import-traces.mjs` converts a Phoenix export into the format above. Evaluators, completeness checks and reports work the same in both modes.
 - **Production instrumentation changes product code.** The plan lists the files, and it needs separate approval.
 
-**Phoenix setup rules** (from its docs, read 22 December 2026. Sending, export and import were tried against a local Phoenix 23.2.0 without authentication; authentication, API keys and hand labelling were not)
+**Phoenix setup rules** (from its docs, read 22 December 2026. Sending, export and import were tried against a local Phoenix 23.2.0 with and without authentication. API keys worked. Hand labelling in the web page remains untested)
 
 | Topic | Rule |
 |---|---|
@@ -316,12 +316,13 @@ Four pull requests. Each merge needs the owner's go-ahead.
 
 ## Assumptions to validate
 
-- [ ] A good description is enough for both clients to pick the skill. Test in fresh sessions with the four original prompts plus "Explain JavaScript eval()", which must not trigger it.
-- [ ] Clients do not list `references/upstream/*.md` as skills. Check both live catalogs.
-- [ ] The plan format fits non-SQL work. Task 10 gives early evidence, and Tutor gives real evidence.
-- [ ] Agents follow the local file map when upstream text says to load another skill. Inspect the live transcripts.
+On 22 December 2026 each client saw five prompts in fresh sessions. Each prompt ran once per client. This sample cannot establish a routing rate. No session wrote a file.
 
-- [ ] The documented Phoenix labelling loop works from Node: label the root span PASS or FAIL, add a note, carry the rubric version in the name, and export. Check in Task 8.
+- [ ] Both clients chose `eval` for `eval`, `eval the SQL generator` and `eval worksheet generation`. For `eval AGENTS.md, CLAUDE.md and GEMINI.md`, Claude chose `context-engineering` and Codex chose `eval`. Neither chose the skill for `Explain JavaScript eval()`.
+- [x] Neither client listed the upstream reference files as skills.
+- [ ] Agents follow the local file map. No session got far enough to need an upstream file.
+- [x] The Phoenix labelling loop from Node worked with and without authentication.
+- [ ] Task 10 is the only evidence for non-SQL work. Tutor remains open.
 
 ## Not doing
 

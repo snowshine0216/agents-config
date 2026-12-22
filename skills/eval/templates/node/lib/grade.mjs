@@ -32,15 +32,45 @@ const watched = (call) => {
   return { call: watch, failed: () => failed };
 };
 
+// Resolve end markers against start names before the evaluator can edit its copy.
+const incomplete = (events) => {
+  const spans = new Set(events.filter((e) => e.dropped > 0 || e.truncated?.length).map((e) => e.span));
+  return events.filter((e) => e.event === 'start' && spans.has(e.span))
+    .map((e) => typeof e.name === 'string' && e.name ? e.name : e.span);
+};
+
+const watchTrace = ({ trace, ...rest }) => {
+  const missing = incomplete(trace);
+  let read = false;
+  let copy = trace;
+  const input = { ...rest,
+    get trace() { read = true; return copy; },
+    set trace(value) { copy = value; },
+  };
+  return { input, gaps: () => read ? missing : [] };
+};
+
+const checked = (result, spans, reason) => {
+  if (result.verdict !== 'PASS' || !spans.length) return result;
+  const detail = `Incomplete spans: ${spans.join(', ')}.`;
+  if (typeof reason === 'string' && reason.trim()) {
+    return { ...result, reason: `${result.reason}. ${detail} Omitted fields do not matter: ${reason}` };
+  }
+  return { ...result, verdict: 'UNPROVEN',
+    reason: `${detail} Include the required safe fields in tracing.record and record again.` };
+};
+
 const evaluateWith = async (root, mode, args) => {
   const requests = watched(args.call);
   try {
-    const { evaluate } = await import(pathToFileURL(join(root, 'evaluators', `${mode.id}.mjs`)));
-    const out = await evaluate({ ...args, call: requests.call });
+    const { evaluate, incompleteTraceReason } = await import(pathToFileURL(join(root, 'evaluators', `${mode.id}.mjs`)));
+    const trace = watchTrace({ ...args, call: requests.call });
+    const out = await evaluate(trace.input);
     if (requests.failed()) return unproven('a request of the evaluator failed or was refused');
     if (!VERDICTS.includes(out?.verdict)) return unproven('the evaluator returned no valid verdict');
     const judge = mode.evaluator.type === 'judge' && out.judge ? { judge: out.judge } : {};
-    return { verdict: out.verdict, reason: String(out.reason || 'no reason given'), ...judge };
+    const result = { verdict: out.verdict, reason: String(out.reason || 'no reason given'), ...judge };
+    return checked(result, trace.gaps(), incompleteTraceReason);
   } catch (error) {
     return unproven(`the evaluator failed: ${error?.name ?? 'Error'}`);
   }

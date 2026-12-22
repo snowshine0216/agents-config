@@ -46,9 +46,10 @@ const main = () => {
     { spans: spanIndex(data.spans), traces: usable, rubrics: suite.rubrics, labeler: data.labeler });
   const merged = mergeLabels(readJsonl(join(ROOT, 'labels.jsonl')), labelled.entries);
   writeTraces(ROOT, sorted.fresh);
-  const labels = appendLabels(ROOT, merged.added);
+  const labels = appendLabels(ROOT, merged.added.filter((l) => !l.withdrawn));
+  const withdrawals = appendLabels(ROOT, merged.added.filter((l) => l.withdrawn));
   const rejected = [...converted.rejected, ...sorted.rejected, ...labelled.rejected, ...merged.rejected];
-  return { exit: rejected.length ? 1 : 0, body: { added: { traces: sorted.fresh.length, labels },
+  return { exit: rejected.length ? 1 : 0, body: { added: { traces: sorted.fresh.length, labels, ...(withdrawals ? { withdrawals } : {}) },
     alreadyImported: sorted.known.length, rejected, review: REVIEW } };
 };
 

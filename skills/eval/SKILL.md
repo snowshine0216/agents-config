@@ -93,6 +93,8 @@ The formats are in [contracts.md](references/contracts.md). Recordings are writt
 
 To record: with approved spend, `node evals/run.mjs --live` writes `evals/traces/<run>.jsonl`. After the owner has read it, copy it to `evals/recordings/`. A recording of a failed run, with a cut output, or lacking part of its case's input cannot give `PASS`.
 
+If an evaluator reads `trace` and any span has dropped or truncated data, the runner changes `PASS` to `UNPROVEN`. See [trace evidence and the `incompleteTraceReason` exception](references/contracts.md#trace-events).
+
 ### 6. Prove the suite can fail
 
 ```sh
@@ -142,9 +144,11 @@ The plan states which mode is used. No platform is required.
 
 Langfuse is the alternative when review queues matter more. Never use a vendor-hosted platform by default. Instrumenting product code needs its own approval.
 
-Before real data reaches Phoenix, from its docs as read on 22 December 2026, with authentication and API keys not tried here: turn on authentication (off by default), set `PHOENIX_SECRET`, change the default admin password, create API keys, set `PHOENIX_TELEMETRY_ENABLED=false`, and prove masking with a planted test value. Use separate dev and prod projects. A tracing outage must never break the product.
+Before sending real data to Phoenix, turn on authentication (off by default), set `PHOENIX_SECRET`, change the default admin password, create API keys, set `PHOENIX_TELEMETRY_ENABLED=false` and prove masking with a planted test value. Use separate dev and prod projects. A tracing outage must never break the product.
 
-For Phoenix, `evals/phoenix.mjs` sends the masked events of `evals/trace.mjs`, and `evals/import-traces.mjs` turns an exported file into recordings and labels. Sending, export and import were tried with `@arizeai/phoenix-otel` 3.1.1 against a local Phoenix 23.2.0 without authentication, with made-up data and labels posted through the REST API; outages only with a local fake collector. Not tried: hand labelling in the web page, authentication, API keys, outages of a real server, other Phoenix versions. Say so. Adding the package is an install and needs approval.
+`evals/phoenix.mjs` sends masked events from `evals/trace.mjs`. `evals/import-traces.mjs` converts an export into recordings and labels. Phoenix records whole seconds, so an incomplete or conflicting edit in the same second or later can [withdraw a label](references/contracts.md#platform-export). Ask the same person to label it again later and reimport.
+
+Tried on 22 December 2026 with made-up data, local Phoenix 23.2.0 and `@arizeai/phoenix-otel` 3.1.1, with and without authentication. Installing the package requires approval. With authentication on, requests without a key got 401. Sending with a missing or wrong key showed one failure at shutdown and left the app running normally. API keys worked for sending, export and REST labels. Phoenix filled `user_id`, so `--labeler` was unnecessary. With `PHOENIX_TELEMETRY_ENABLED=false` the page loaded neither Scarf nor Reo.dev. Outages were simulated with a local fake collector. Tell the user what remains untested, including hand labelling in the web page, outages of a real server and other Phoenix versions.
 
 Trace details: [agents-and-traces.md](references/guide/agents-and-traces.md).
 
