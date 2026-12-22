@@ -142,9 +142,9 @@ The plan states which mode is used. No platform is required.
 
 Langfuse is the alternative when review queues matter more. Never use a vendor-hosted platform by default. Instrumenting product code needs its own approval.
 
-Before real data reaches Phoenix, from its docs as read on 22 December 2026 and not yet tried here: turn on authentication (off by default), set `PHOENIX_SECRET`, change the default admin password, create API keys, set `PHOENIX_TELEMETRY_ENABLED=false`, and prove masking with a planted test value. Use separate dev and prod projects. A tracing outage must never break the product.
+Before real data reaches Phoenix, from its docs as read on 22 December 2026, with authentication and API keys not tried here: turn on authentication (off by default), set `PHOENIX_SECRET`, change the default admin password, create API keys, set `PHOENIX_TELEMETRY_ENABLED=false`, and prove masking with a planted test value. Use separate dev and prod projects. A tracing outage must never break the product.
 
-For Phoenix, `evals/phoenix.mjs` sends the masked events of `evals/trace.mjs`, and `evals/import-traces.mjs` turns an exported file into recordings and labels. The sink was tried with `@arizeai/phoenix-otel` 3.1.1 and a local fake collector. It has not been run against a Phoenix server, and the export file shape comes from the documentation only. Say so. Adding the package is an install and needs approval.
+For Phoenix, `evals/phoenix.mjs` sends the masked events of `evals/trace.mjs`, and `evals/import-traces.mjs` turns an exported file into recordings and labels. Sending, export and import were tried with `@arizeai/phoenix-otel` 3.1.1 against a local Phoenix 23.2.0 without authentication, with made-up data and labels posted through the REST API; outages only with a local fake collector. Not tried: hand labelling in the web page, authentication, API keys, outages of a real server, other Phoenix versions. Say so. Adding the package is an install and needs approval.
 
 Trace details: [agents-and-traces.md](references/guide/agents-and-traces.md).
 

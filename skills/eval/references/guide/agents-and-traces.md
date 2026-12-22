@@ -86,18 +86,26 @@ await recorder.run({ name: 'ask', input: { question }, versions }, async (span) 
 
 Use it when the project wants monitoring and labeling in a web screen.
 
-**What was tried.** `evals/phoenix.mjs` was tried with `@arizeai/phoenix-otel` 3.1.1 and a local fake collector: healthy, HTTP 500, down and hanging, all without affecting the wrapped work. It has **not been run against a Phoenix server**. The export file shape comes from the documentation only and was not captured from a server, and so do the setup rules below.
+**What was tried**, on 22 December 2026 with `@arizeai/phoenix-otel` 3.1.1 and made-up data:
+
+- A local Phoenix 23.2.0 (Python `arize-phoenix`), without authentication. All 3 traces and 15 spans sent by `evals/phoenix.mjs` were listed back, 200 of 200 document IDs were kept, and no planted secret was stored.
+- The export snippet below, unchanged, over several pages of both lists.
+- Labels posted through the REST API (`POST /v1/span_annotations`). A name with a dot, `wrong-join-v0.1`, was accepted.
+- The import: 3 traces and 2 `HUMAN` labels, the `LLM` annotation rejected, nothing added the second time, and the report gave `FAIL` with 2 pass and 1 fail, as planted.
+- Outages only against a local fake collector: healthy, HTTP 500, down and hanging, all without affecting the wrapped work.
+
+**Not tried:** labelling by hand in the web page, authentication, API keys, outages of a real server, and other Phoenix versions. The setup rules below were not tried either, except where they say so. They come from the documentation.
 
 ### Setup rules
 
 | Topic | Rule |
 |---|---|
 | Node | `@arizeai/phoenix-otel` needs Node 22.15 or later. Add it to the target project as an optional dependency, after approval |
-| Code | `evals/phoenix.mjs`: `createPhoenixSink` gives the recorder its `write`. The app runs without the package or the server. Call `shutdown()` before exit |
+| Code | `evals/phoenix.mjs`: `createPhoenixSink` gives the recorder its `write`. The app runs without the package or the server. It sends to the HTTP address, `http://localhost:6006` (`http://127.0.0.1:6006`) by default, not to the gRPC port. Call `shutdown()` before exit |
 | Masking | The recorder's allowlist masks before export. The sink registers no instrumentations and no global provider, so nothing else is sent through it. Prove it with a planted test value. Do not rely on `OPENINFERENCE_HIDE_*` alone |
 | Dev and prod | One Phoenix project each, for example `my-app-dev` and `my-app-prod` |
 | Security | Authentication is **off by default**. Turn it on, set `PHOENIX_SECRET`, change the default admin password and create API keys before any real data |
-| Outbound data | Web analytics are on by default. Set `PHOENIX_TELEMETRY_ENABLED=false` |
+| Outbound data | With `PHOENIX_TELEMETRY_ENABLED` unset or `true`, the web page loads Scarf and Reo.dev trackers (seen in the HTML served by 23.2.0). Set `PHOENIX_TELEMETRY_ENABLED=false` |
 | Monitoring | Charts cover errors, latency, tokens, cost and label scores. No alerting was found |
 
 ### What `status()` can tell
@@ -112,7 +120,7 @@ Use it when the project wants monitoring and labeling in a web screen.
 4. Export the spans and the span annotations to one file, following every page:
 
 ```js
-// From the documentation. Check the field names against your Phoenix version.
+// Tried unchanged against Phoenix 23.2.0 without authentication. Check other versions.
 const get = async (path, cursor = null, all = []) => {
   const url = `${process.env.PHOENIX_URL}${path}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
   const res = await fetch(url, { headers: { Authorization: `Bearer ${process.env.PHOENIX_API_KEY}` } });
@@ -139,7 +147,7 @@ The raw export holds everything Phoenix holds. Keep it outside Git and delete it
 - Traces with a case and trial go to `evals/recordings/`. Other production traces go to `evals/labelled/`: they back labels, and the report does not read them.
 - It rejects, with a reason: a span with no end, a missing parent, a span listed twice, fewer spans than the root states, a span kind it cannot map, and a second trace for a case and trial. Nothing that exists is overwritten.
 - Only a `HUMAN` annotation becomes a label. A judge or code annotation never does.
-- `split` for judge work comes from the annotation's metadata. The labeler is the user ID. Without authentication there is none, so pass `--labeler NAME` when one person labelled.
+- `split` for judge work comes from the annotation's metadata. The labeler is the user ID. Without authentication it is `null`, so pass `--labeler NAME` when one person labelled.
 
 ### Limits
 
@@ -147,7 +155,7 @@ The raw export holds everything Phoenix holds. Keep it outside Git and delete it
 - The span count comes from the application, so a span that started after its root ended is not counted.
 - Exports can be lost during outages. Compare the number of traces with an independent source, such as a usage table, and pass it as `--trace-count`. A gap is `UNPROVEN`.
 - Deleting or clearing an annotation in Phoenix does not remove a label. Add a new label instead.
-- A dot in an annotation name is assumed to be accepted by Phoenix. Not tried.
+- Phoenix keeps annotation times to whole seconds and changes an annotation in place. So two exports cannot be put in order when a label changed within one second. The import then keeps the label it has, rejects the annotation and exits 1: label it again in Phoenix at a later time, export and import. It does the same for an older export whose label differs.
 
 ## Other platforms
 

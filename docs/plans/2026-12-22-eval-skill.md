@@ -187,7 +187,7 @@ app (dev / prod) -> OpenTelemetry -> Phoenix: view, monitor, label
 - **One evidence format.** `import-traces.mjs` converts a Phoenix export into the format above. Evaluators, completeness checks and reports work the same in both modes.
 - **Production instrumentation changes product code.** The plan lists the files, and it needs separate approval.
 
-**Phoenix setup rules** (from its docs, read 22 December 2026, not yet tried)
+**Phoenix setup rules** (from its docs, read 22 December 2026. Sending, export and import were tried against a local Phoenix 23.2.0 without authentication; authentication, API keys and hand labelling were not)
 
 | Topic | Rule |
 |---|---|

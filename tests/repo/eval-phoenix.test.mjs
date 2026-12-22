@@ -64,9 +64,9 @@ test('only a Phoenix plan gets the Phoenix files', (t) => {
   assert.ok(ALLOW.length);
 });
 
-test('the guide gives the label name, the export fields and says they were not tried', () => {
+test('the guide gives the label name, the export fields and the setup rules', () => {
   const guide = readSkill('references/guide/agents-and-traces.md');
-  for (const phrase of [/<failure-mode-id>-v<version>/, /span_annotations/, /not been run against a Phoenix server/,
+  for (const phrase of [/<failure-mode-id>-v<version>/, /span_annotations/, /setup rules below were not tried/,
     /PHOENIX_SECRET/, /PHOENIX_TELEMETRY_ENABLED=false/, /No converter is provided/]) assert.match(guide, phrase);
 });
 
@@ -75,11 +75,20 @@ test('the sink, the guide and SKILL.md state what was tried, and what status() c
   for (const text of sources) {
     assert.match(text, /phoenix-otel`? 3\.1\.1/);
     assert.match(text, /local fake collector/);
-    assert.match(text, /not been run against a Phoenix server/);
-    assert.match(text, /export (file|shape)[^.]*documentation/i);
+    assert.match(text, /Phoenix 23\.2\.0/);
+    assert.match(text, /without authentication|no authentication/);
+    for (const untried of [/(hand labelling|labelling by hand) in the web page/, /API keys/, /other (Phoenix )?versions/]) assert.match(text, untried);
+    assert.doesNotMatch(text, /not been run against a Phoenix server|documentation only|Not tried\./);
   }
   for (const text of sources.slice(0, 2)) assert.match(text, /only that the package loaded[\s\S]*may never show[\s\S]*--trace-count/);
+  const guide = sources[1];
+  for (const phrase of [/`PHOENIX_TELEMETRY_ENABLED`[^.]*unset or `true`[^.]*Scarf and Reo\.dev/, /http:\/\/localhost:6006/, /gRPC/,
+    /whole seconds/, /label it again/]) assert.match(guide, phrase);
+  for (const name of ['phoenix-export', 'phoenix-labels']) {
+    assert.match(read(join(TEMPLATE, `lib/${name}.mjs`)), /Phoenix 23\.2\.0/, name);
+  }
   const plan = read(join(ROOT, 'docs/plans/2026-12-22-eval-skill.md'));
+  assert.match(plan, /23\.2\.0/);
   assert.doesNotMatch(plan, /wrong-join-v1\b/);
   assert.match(plan, /-v<MAJOR\.MINOR>/);
   assert.match(plan, /`tracing\.record`/);

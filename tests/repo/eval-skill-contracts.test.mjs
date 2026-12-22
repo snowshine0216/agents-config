@@ -135,5 +135,5 @@ test('the contract and SKILL.md state the recording, import and judge prompt rul
     /<failure-mode-id>-v<MAJOR\.MINOR>/, /## Platform export/, /run\(\{ testCase, call, trace \}\)/]) assert.match(contracts, phrase);
   const skill = readSkill('SKILL.md');
   for (const phrase of [/tracing\.record/, /scripts\/judge-prompt\.mjs/, /metrics\.mjs/, /import-traces\.mjs/, /trace\.mjs/, /phoenix\.mjs/,
-    /not been run against a Phoenix server/]) assert.match(skill, phrase);
+    /Phoenix 23\.2\.0/]) assert.match(skill, phrase);
 });

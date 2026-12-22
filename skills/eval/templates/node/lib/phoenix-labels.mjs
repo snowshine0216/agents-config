@@ -1,10 +1,10 @@
 // Turn exported annotations into labels. Only a person's PASS or FAIL on the root span of an imported
 // trace becomes a label, named <failure-mode-id>-v<version>, for example wrong-join-v0.1.
-// The annotation fields come from the documentation:
+// The annotation fields were checked against an export captured from Phoenix 23.2.0. Documented at:
 //   https://arize.com/docs/phoenix/sdk-api-reference/rest-api/api-reference/annotations/get-span-annotations-for-a-list-of-span_ids
 import { createHash } from 'node:crypto';
 import { sanitize } from './content.mjs';
-import { older } from './labels.mjs';
+import { keyOf, latest, older } from './labels.mjs';
 import { timeOf } from './phoenix-content.mjs';
 
 const NAME = /^([a-z0-9][a-z0-9-]*)-v(\d+\.\d+)$/;
@@ -49,15 +49,38 @@ const labelOf = (a, context) => {
 };
 
 const sameMoment = (l) => JSON.stringify([l.trace, l.failureMode, l.labeler, l.at]);
+const saidBy = (l) => JSON.stringify([l.label, l.note, l.split ?? null]);
+const byVersion = (a, b) => Number(older(b.label.rubricVersion, a.label.rubricVersion))
+  - Number(older(a.label.rubricVersion, b.label.rubricVersion));
+
+const entryOf = (a, context) => ({ label: labelOf(a, context), annotation: a.name, span: a.span_id });
 
 // context: { spans: id -> { trace, isRoot }, traces: id -> { case }, rubrics: mode -> { version }, labeler }
 export const convertAnnotations = (annotations, context) => {
   const rows = annotations.map((a) => ({ a: a ?? {}, reason: problemOf(a ?? {}, context) }));
-  const labels = rows.filter((r) => !r.reason).map((r) => labelOf(r.a, context));
+  const entries = rows.filter((r) => !r.reason).map((r) => entryOf(r.a, context));
   // Two different labels at one moment: which one counts is not guessed.
-  const clash = new Set(labels.filter((l) => labels.some((o) => sameMoment(o) === sameMoment(l) && o.label !== l.label)).map(sameMoment));
-  return { labels: labels.filter((l) => !clash.has(sameMoment(l))), rejected: [
+  const clash = new Set(entries.filter((e) => entries.some((o) => sameMoment(o.label) === sameMoment(e.label)
+    && saidBy(o.label) !== saidBy(e.label))).map((e) => sameMoment(e.label)));
+  return { entries: entries.filter((e) => !clash.has(sameMoment(e.label))), rejected: [
     ...rows.filter((r) => r.reason).map((r) => ({ annotation: String(r.a.name), span: String(r.a.span_id), reason: r.reason })),
-    ...[...clash].map((key) => ({ annotation: key, reason: 'two different labels at the same time' })),
+    ...[...clash].map((key) => ({ annotation: key, reason: 'two different labels at the same time: label it again in Phoenix' })),
   ] };
+};
+
+const differs = (a, b) => saidBy(a) !== saidBy(b) || a.rubricVersion !== b.rubricVersion;
+
+const stale = (counting) => `it differs from the ${counting.label} label that counts, which is as new or newer: this export is older, `
+  + 'or the label changed within the same second. To change it, label it again in Phoenix at a later time and export again';
+
+// lines: labels.jsonl. A line is added only when it is newer than the one that counts for that person and
+// trace. The export's newest annotation must then agree with what counts, or it is rejected.
+export const mergeLabels = (lines, entries) => {
+  const counting = new Map(latest(lines, keyOf).map((l) => [keyOf(l), l]));
+  const newer = ({ label }) => !(Date.parse(label.at) <= Date.parse(counting.get(keyOf(label))?.at));
+  const ordered = [...entries].sort(byVersion);
+  const newest = latest(ordered.map((e) => ({ ...e, at: e.label.at })), (e) => keyOf(e.label));
+  const refused = newest.filter((e) => !newer(e) && differs(e.label, counting.get(keyOf(e.label))));
+  return { added: ordered.filter(newer).map((e) => e.label), rejected: refused.map((e) => ({
+    annotation: e.annotation, span: e.span, reason: stale(counting.get(keyOf(e.label))) })) };
 };
