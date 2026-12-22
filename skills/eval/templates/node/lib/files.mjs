@@ -36,6 +36,15 @@ export const readJsonl = (path, valid = () => true) => {
   });
 };
 
+// The fields the owner allows into traces and recordings. No file means nothing is recorded.
+export const readAllow = (root) => {
+  const path = join(root, 'allow.json');
+  if (readText(path) === null) return [];
+  const list = readJson(path);
+  if (Array.isArray(list) && list.every((name) => typeof name === 'string' && name !== '')) return list;
+  throw new InputError(`${path} must be an array of field names`);
+};
+
 export const listFiles = (dir, suffix) => {
   try { return readdirSync(dir).filter((n) => n.endsWith(suffix)).sort().map((n) => join(dir, n)); } catch (e) {
     if (e.code === 'ENOENT') return [];

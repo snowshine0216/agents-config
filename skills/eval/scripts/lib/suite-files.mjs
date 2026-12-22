@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { digestOf } from '../../templates/node/lib/canonical.mjs';
 
 export const TEMPLATES = join(dirname(fileURLToPath(import.meta.url)), '../../templates');
-const COPIED = ['run.mjs', 'report.mjs', 'adapter.mjs',
-  ...['assess', 'canonical', 'drift', 'files', 'grade', 'guard', 'judge', 'labels', 'live', 'load', 'replay', 'results', 'rubric', 'rubric-rules', 'score', 'traces']
+const COPIED = ['run.mjs', 'report.mjs', 'adapter.mjs', 'trace.mjs',
+  ...['assess', 'canonical', 'content', 'drift', 'event', 'files', 'grade', 'guard', 'judge', 'labels', 'live', 'load', 'replay', 'results', 'rubric', 'rubric-rules', 'score', 'traces']
     .map((name) => `lib/${name}.mjs`)];
 
 const template = (path) => readFileSync(join(TEMPLATES, path), 'utf8');
@@ -40,6 +40,8 @@ export const suiteFiles = (plan, date) => [
   { path: 'evals/plan.json', content: `${JSON.stringify(plan, null, 2)}\n` },
   { path: 'evals/cases.jsonl', content: jsonl(plan.cases) },
   { path: 'evals/.gitignore', content: 'traces/\nresults/\n' },
+  // The fields traces and recordings may keep. Empty until the owner names them.
+  { path: 'evals/allow.json', content: '[]\n' },
   ...plan.failureModes.flatMap((mode) => modeFiles(plan, mode, date)),
   ...COPIED.map((path) => ({ path: `evals/${path}`, content: template(`node/${path}`) })),
 ];

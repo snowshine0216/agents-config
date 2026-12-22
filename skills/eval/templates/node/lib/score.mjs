@@ -2,7 +2,7 @@
 import { judgeTrust } from './judge.mjs';
 import { currentLabels } from './labels.mjs';
 import { resultFaults, VERDICTS } from './results.mjs';
-import { evidenceProblem, inputProblem } from './traces.mjs';
+import { evidenceProblem, inputProblem, shortened } from './traces.mjs';
 
 const open = (kind, detail) => ({ verdict: 'UNPROVEN', gaps: [{ kind, detail }] });
 
@@ -15,6 +15,17 @@ const judgeKey = (result, version) => ({ failureMode: result.failureMode, versio
 const judged = (suite, result, version) => {
   const trust = judgeTrust(suite.labels, suite.judges.get(result.failureMode) ?? [], judgeKey(result, version));
   return trust.trusted ? null : open('judge-untrusted', `advisory only: ${trust.reasons.join('; ')}`);
+};
+
+// In replay, and for a person, the recorded output is all there was to judge.
+const cutEvidence = (result, events, verdict) => verdict === 'PASS'
+  && (result.mode === 'replay' || result.evaluator === 'human') && shortened(events);
+
+const counted = (suite, result, verdict) => {
+  if (verdict === 'UNPROVEN') return open('unproven', result.reason);
+  return cutEvidence(result, suite.indexed[result.mode].get(result.trace), verdict)
+    ? open('trace-shortened', 'the recorded output was cut or has fields left out; name them in allow.json and record again')
+    : { verdict, gaps: [] };
 };
 
 export const score = (suite, mode, result) => {
@@ -32,5 +43,5 @@ export const score = (suite, mode, result) => {
   const untrusted = result.evaluator === 'judge' && result.verdict !== 'UNPROVEN' ? judged(suite, result, version) : null;
   if (untrusted) return untrusted;
   const verdict = result.evaluator === 'human' ? humanVerdict(suite, result, version) : result.verdict;
-  return verdict === 'UNPROVEN' ? open('unproven', result.reason) : { verdict, gaps: [] };
+  return counted(suite, result, verdict);
 };

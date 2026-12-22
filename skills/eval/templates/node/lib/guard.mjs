@@ -52,23 +52,25 @@ const ledger = (limits) => {
   };
 };
 
-const attempt = async (context, request, onAttempt, tried) => {
+const attempt = async (context, request, { onAttempt, around }, tried) => {
   const { limits, book } = context;
   const worst = costIn(request.worstCost, limits.spend.currency);
   book.reserve(worst);
   try {
-    const reply = await timed(request.send, limits.requestTimeoutMs);
+    const reply = await around(() => timed(request.send, limits.requestTimeoutMs));
     book.settle(worst, reply.usage?.cost);
     onAttempt(reply.usage ?? {});
     return reply.value;
   } catch (error) {
     onAttempt({});
-    if (tried < limits.retries) return attempt(context, request, onAttempt, tried + 1);
+    if (tried < limits.retries) return attempt(context, request, { onAttempt, around }, tried + 1);
     throw error;
   }
 };
 
 export const createGuard = (limits) => {
   const context = { limits, book: ledger(limits) };
-  return { call: (request, onAttempt = () => {}) => attempt(context, request, onAttempt, 0), stopped: context.book.stopped };
+  // `around` wraps each attempt that passed the ceilings, so a recorder can see it.
+  const call = (request, onAttempt = () => {}, around = (work) => work()) => attempt(context, request, { onAttempt, around }, 0);
+  return { call, stopped: context.book.stopped };
 };
