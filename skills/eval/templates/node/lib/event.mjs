@@ -3,6 +3,7 @@ import { sanitize } from './content.mjs';
 import { ID } from './files.mjs';
 
 const safeName = /^[A-Za-z][A-Za-z0-9_]{0,40}$/;
+export const typeName = (name) => (typeof name === 'string' && safeName.test(name) ? name : 'Error');
 const count = (v) => (Number.isFinite(v) && v >= 0 ? v : null);
 const money = (c) => (count(c?.amount) !== null && /^[A-Z]{3}$/.test(c?.currency) ? { amount: c.amount, currency: c.currency } : null);
 const idOf = (v) => (typeof v === 'string' && ID.test(v) ? v : undefined);
@@ -37,7 +38,7 @@ export const usageOf = (usage, latencyMs) => ({
 
 // The message is left out unless the caller asks: it can carry secrets.
 export const errorOf = (error, settings) => {
-  const type = (() => { try { return safeName.test(error?.name) ? error.name : 'Error'; } catch { return 'Error'; } })();
+  const type = (() => { try { return typeName(error?.name); } catch { return 'Error'; } })();
   const message = settings.errorMessages
     ? String(error?.message || 'no message').slice(0, settings.maxChars) : 'message not recorded';
   return { type, message };

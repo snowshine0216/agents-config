@@ -22,7 +22,8 @@ const meter = (guard, recorder) => {
   const record = (usage) => { attempts = [...attempts, usage]; };
   const through = async (request, around) => {
     try { return await guard.call(request, record, around); } catch (error) {
-      failed = failed ?? error;
+      // A request that rejects with nothing has still failed.
+      failed = failed ?? error ?? new Error('rejected with nothing');
       throw error;
     }
   };
@@ -43,7 +44,7 @@ const attemptRun = async (adapter, testCase, call, trace) => {
     const output = await adapter.run({ testCase: structuredClone(testCase), call, trace });
     return { output: JSON.parse(JSON.stringify(output ?? null)), error: null };
   } catch (error) {
-    return { output: null, error };
+    return { output: null, error: error ?? new Error('threw nothing') };
   }
 };
 

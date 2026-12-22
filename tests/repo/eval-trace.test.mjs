@@ -151,3 +151,12 @@ test('a Map or Set in an output is counted as left out, not recorded as empty', 
   const ends = events(r.path).filter((e) => e.event === 'end');
   assert.deepEqual(ends.map((e) => [e.output?.found, e.dropped > 0]), [[undefined, true], [undefined, true]]);
 });
+
+test('something thrown that is not an Error still has a type', async (t) => {
+  const r = recorder(t);
+  for (const thrown of ['SECRET text', undefined]) {
+    await assert.rejects(r.run(ROOT_META, async () => { throw thrown; }), (e) => e === thrown);
+  }
+  assert.deepEqual(events(r.path).filter((e) => e.event === 'end').map((e) => [e.status, e.error.type]), [['error', 'Error'], ['error', 'Error']]);
+  assert.doesNotMatch(JSON.stringify(events(r.path)), /SECRET/);
+});

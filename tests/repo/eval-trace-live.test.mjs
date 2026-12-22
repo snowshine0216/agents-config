@@ -120,3 +120,23 @@ test('a shortened output still lets a FAIL count', (t) => {
   editLines(project, 'evals/recordings/base.jsonl', cut({ dropped: 1 }));
   assert.equal(replayReport(project).json.verdict, 'FAIL');
 });
+
+const EMPTY_REJECTIONS = [
+  ['the adapter throws nothing', `export const versions = {};
+export const run = async () => { throw undefined; };
+`],
+  ['a swallowed request rejects with nothing', `export const versions = {};
+export const run = async ({ call }) => {
+  await call({ worstCost: { amount: 1, currency: 'USD' }, send: () => Promise.reject() }).catch(() => {});
+  return { sql: 'SELECT 1' };
+};
+`],
+];
+for (const [name, adapter] of EMPTY_REJECTIONS) {
+  test(`${name}: the case is not finished, never PASS`, (t) => {
+    const r = live(t, { adapter, ceilings: { retries: 0 } });
+    assert.equal(r.code, 0, r.stdout + r.stderr);
+    assert.notEqual(report(r.project).json.verdict, 'PASS');
+    assert.ok(traces(r.project).every((own) => own.at(-1).status === 'error'));
+  });
+}

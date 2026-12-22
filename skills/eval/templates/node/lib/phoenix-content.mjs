@@ -1,6 +1,6 @@
 // The content of an exported span, through the same allowlist as the recorder.
 import { sanitize } from './content.mjs';
-import { usageOf } from './event.mjs';
+import { typeName, usageOf } from './event.mjs';
 import { isObject } from './files.mjs';
 import { id } from './results.mjs';
 
@@ -53,7 +53,7 @@ const errorFields = (span, status) => {
   if (status === 'ok') return {};
   const type = attr(span, 'eval.error_type')
     ?? (span.events ?? []).find((e) => e?.name === 'exception')?.attributes?.['exception.type'];
-  return { error: { type: /^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(type) ? type : 'Error', message: 'message not recorded' } };
+  return { error: { type: typeName(type), message: 'message not recorded' } };
 };
 
 export const endFields = (span, { allow, kind, status }) => {
