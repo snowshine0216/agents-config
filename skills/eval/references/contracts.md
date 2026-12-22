@@ -29,7 +29,9 @@ Files live in the target project under `evals/`. If the project already has an e
 |---|---|---|
 | 0 | Plan is valid | `PASS` |
 | 1 | Plan breaks a rule | `FAIL` |
-| 2 | Input cannot be read, is not JSON, or has an unknown `schema` | `UNPROVEN`, or bad input |
+| 2 | Input cannot be read, is not JSON, has an unknown `schema`, or is nested more than 64 levels | `UNPROVEN`, or bad input |
+
+`scaffold.mjs` exits 0 when it created the suite, 1 when it refused (broken rule, other digest, existing or linked path, failed write) and 2 on bad input. `run.mjs` exits 0 when it wrote every expected result and 2 when it stopped early or could not read an input. Its exit code is not the verdict.
 
 ## plan.json
 
@@ -45,7 +47,7 @@ Files live in the target project under `evals/`. If the project already has an e
 | `tracing` | object | yes | See below |
 | `errorAnalysis` | object | yes | `tracesRead` integer, 0 or more. `shortfall` text, required when `tracesRead` is under 100 |
 | `ceilings` | object | yes | See below |
-| `trials` | integer | yes | 1 or more. Runs of each case |
+| `trials` | integer | yes | 1 to 1000. Runs of each case |
 | `failureModes` | array | yes | At least one |
 | `cases` | array | yes | At least one. Fields under cases.jsonl |
 | `controls` | array | yes | Fields under controls |
@@ -99,7 +101,7 @@ Cross-reference rules
 A judge with fewer than 20 `PASS` or 20 `FAIL` labels leaves the plan valid but is **blocked**. See Judge verdicts.
 
 - Every `failureModes` ID used by a case or control exists.
-- Each failure mode has an `outcome` case, and a `component` case when its `component` is not null.
+- Each failure mode has an `outcome` case. When its `component` is not null it also has a `component` case whose `component` matches.
 - Each failure mode has a `FAIL` control and a `PASS` control on the same case.
 
 ```json plan
@@ -194,6 +196,8 @@ Build the text directly. Rebuilding an object with sorted keys is not enough, be
 
 Reformatting or reordering keys keeps the digest. Any change of value or array order makes a new one and needs a new approval. A digest shows the plan did not change in meaning. It does not show that a person approved it.
 
+`scaffold.mjs --project DIR --digest SHA` creates the suite only for the plan with that digest.
+
 Digest of the example plan: `4755d2e11e503a1158975f89dfab3e3babdf80c9c1807b98dd4afdfb883f7cc8`
 
 ## cases.jsonl
@@ -203,7 +207,7 @@ Digest of the example plan: `4755d2e11e503a1158975f89dfab3e3babdf80c9c1807b98dd4
 | Field | Type | Required | Allowed values |
 |---|---|---|---|
 | `id` | ID | yes | |
-| `failureModes` | ID array | yes | At least one |
+| `failureModes` | ID array | yes | At least one, and must not repeat |
 | `level` | string | yes | `outcome` or `component` |
 | `component` | text | when `level` is `component` | |
 | `type` | string | yes | `single-turn`, `n-1-replay`, `simulated-user` |
@@ -240,6 +244,19 @@ Digest of the example plan: `4755d2e11e503a1158975f89dfab3e3babdf80c9c1807b98dd4
 ## Evaluator interface
 
 `evals/evaluators/<failure-mode-id>.mjs` exports `evaluate({ testCase, output, trace })`. `testCase` is the case object. `trace` is the array of events, empty for a control. It returns `{ verdict, reason }`, where `verdict` is `PASS`, `FAIL` or `UNPROVEN` and `reason` is text. It returns `UNPROVEN` when it lacks what it needs. It must not call a paid service unless the ceilings allow it.
+
+`run.mjs` also passes `call`, the guarded call wrapper, and every paid request goes through it. In replay and in the suite check `call` always refuses. A judge evaluator also returns `judge` (`model`, `promptVersion`, `reasoning` text) when it ran.
+
+## Adapter and ceilings
+
+`evals/adapter.mjs` exports `run({ testCase, call })`, which returns the capability's output object, and `versions`. It is loaded only by `run.mjs --live`.
+
+`await call({ worstCost, send })` returns `value`. `worstCost` is the most the request can cost, as money in the ceiling's currency. `send({ signal })` makes the request and resolves to `{ value, usage: { inputTokens, outputTokens, cost } }`.
+
+- Zero spend or zero calls blocks every live call, even a free one.
+- Calls, and the worst-case cost, are reserved before each attempt. Every attempt counts as a call, and a failed one keeps its reservation.
+- Each attempt is limited to `requestTimeoutMs`.
+- Reaching a ceiling stops the run: a blocked call, an actual cost above the spend ceiling, a timeout on the last attempt, or a failure after the retries are used up. The case in progress gets no result.
 
 ## Rubric Markdown
 
@@ -390,13 +407,27 @@ Gaps
 - A result has an unknown ID or a verdict outside the three values, including a skip.
 - A result is `UNPROVEN`, or does not meet the conditions above.
 - A judge result comes from a judge that is not trusted. Its verdict is advisory.
-- A rubric is incomplete.
+- A rubric is incomplete or missing.
+- A failure mode in the plan has no case in `cases.jsonl`.
+- A result lacks a required field, has a wrong type or an unknown field, or names another run. It is not counted.
 - A label is stale: the labeler's latest line has an older rubric version. It counts for nothing.
 - A trace used as evidence is incomplete, or the trace count is wrong or unknown.
-- A live run has a usage number that a ceiling needs and it is `null`.
+- A live run has a usage number that a ceiling needs (`cost` or `latencyMs`) and it is `null`.
 - A `cost` is in another currency than `ceilings.spend`. It is never converted.
 
 A judge never overrules a failed code check. Reaching a ceiling stops the run, so the missing results make it `UNPROVEN`.
+
+`node evals/report.mjs [--run ID] [--trace-count N]`. Without `--run` it reads the newest results file. In platform mode `--trace-count` passes the independent count.
+
+## Suite check
+
+`check-suite.mjs` applies the plan rules to the plan with the current cases and controls, runs each code evaluator on its controls, checks rubrics, labels and recordings, and gives the project's own report tampered copies of a made-up passing run in a temporary folder.
+
+| Finding | Effect |
+|---|---|
+| A code evaluator gets a control wrong or crashes, a rubric is incomplete, a trace is incomplete or doubled, the report stays green on a tampered copy or does not pass the clean one, or a check changed the project | `FAIL` |
+| A code evaluator returns `UNPROVEN`, a case and trial has no recording, or a label is stale | `UNPROVEN` |
+| A `human` or `judge` evaluator. It needs a person or a model call, so it is reported as not run offline, with the reason, never as proven | Not run offline makes the suite check `UNPROVEN` when nothing else fails |
 
 ## Trace events
 

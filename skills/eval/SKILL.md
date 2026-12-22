@@ -27,11 +27,15 @@ This file is the only entry point. The files under `references/` are read when a
 
 ## The seven steps
 
-No helper scripts exist yet. Do every step, including the checks, by hand.
+The scripts are offline, use only Node, and print JSON. Exit 0 is pass, 1 is fail, 2 is bad input or missing evidence. `DIR` is the target project.
 
 ### 1. Inspect (read-only)
 
-Find the capability, who relies on it, the language, the test runner, existing eval commands, recordings or traces, and the Git revision.
+```sh
+node ~/.agents/skills/eval/scripts/inspect.mjs --project DIR
+```
+
+It reports languages, test runner, eval and test commands, possible recordings and the Git revision. Then read the code yourself to find the capability and who relies on it.
 
 ### 2. Find failures
 
@@ -40,50 +44,64 @@ Read [error-analysis-and-rubrics.md](references/guide/error-analysis-and-rubrics
 
 ### 3. Plan
 
-Show the whole plan in the chat, in the `plan.json` format from [contracts.md](references/contracts.md), with a short readable summary. Read [choosing-evals.md](references/guide/choosing-evals.md).
+Write the plan in the `plan.json` format from [contracts.md](references/contracts.md). Read [choosing-evals.md](references/guide/choosing-evals.md). Check it from standard input, so nothing is written to the project:
 
-Check it yourself before showing it. Do not show a plan that fails any line:
+```sh
+node ~/.agents/skills/eval/scripts/check-plan.mjs <<'PLAN'
+{ ...the whole plan... }
+PLAN
+```
 
-- The capability, the decision it informs and the exclusions are named.
-- Domain, generation, instructions, cost and latency are covered or marked not applicable.
-- Every failure mode has an origin, a binary PASS and FAIL rule, and a rubric complete enough for its evaluator.
-- Every failure mode has a control that must fail and a valid neighbour that must pass.
-- Cases cover the final outcome, and the component where the failure starts when it can be observed.
-- IDs are unique and every reference resolves.
-- Money has a currency, such as USD or CNY.
-- Each evaluator is `code`, `human` or `judge`. Prefer code. A judge says why code cannot decide and states how many human labels exist.
-- Ceilings for spend, calls, retries and time per request are stated. The live budget defaults to zero.
-- The number of traces read, and any shortfall, is stated.
-- The trace mode and any product files to change are stated.
+Fix every listed problem. Then show the owner the whole plan, its summary, blocked judges and digest in the chat. Do not show a plan that fails.
+
+The script cannot judge these, so check them yourself: the failures are the ones that matter, each PASS and FAIL rule is observable, the valid neighbour really is valid, and the live budget is zero unless the owner set another.
 
 ### 4. Approve
 
-Ask the owner for an explicit yes. Silence or "looks fine so far" is not a yes. The yes covers that exact plan. If any value in it changes, ask again. Reformatting is not a change.
+Ask the owner for an explicit yes. Silence or "looks fine so far" is not a yes. The yes covers that exact plan and its digest. If any value in it changes, ask again. Reformatting is not a change.
 
 ### 5. Build
 
-Create only new files under `evals/` (or the project's own eval folder, adding only what is missing). Never overwrite a file or follow a link out of the project.
+Pass the same plan and the approved digest:
+
+```sh
+node ~/.agents/skills/eval/scripts/scaffold.mjs --project DIR --digest SHA <<'PLAN'
+{ ...the approved plan... }
+PLAN
+```
+
+It creates new files only and refuses overwrites and links. If the project already has its own eval folder or format, follow that instead and add only what is missing.
 
 | Files | Content |
 |---|---|
 | `plan.json`, `cases.jsonl`, `rubrics/`, `controls/` | The approved suite |
-| `evaluators/`, `run.mjs`, `report.mjs` | `run.mjs` calls the real capability, enforces ceilings and writes one result per expected result |
-| `trace.mjs`, `metrics.mjs`, `import-traces.mjs` | Tracing; agreement and judge numbers if labels are compared; import only with a platform |
-| `recordings/`, `labels.jsonl`, `judges/` | Committed evidence. Sanitized content the owner approved |
+| `evaluators/` | One stub per failure mode. A stub returns `UNPROVEN`. Write each check from its rubric |
+| `adapter.mjs` | Fill in to call the real capability. Every paid request goes through `call` |
+| `run.mjs`, `report.mjs`, `lib/` | Runner with ceilings and the report. Do not weaken them to get a pass |
+| `recordings/`, `labels.jsonl`, `judges/` | Committed evidence. Sanitized content the owner approved. You add these |
 | `traces/`, `results/` | Local output, ignored by Git |
 
-The formats are in [contracts.md](references/contracts.md). The suite must run without `~/.agents`. In a Python project, write the runner and report in Python with the same formats.
+The formats are in [contracts.md](references/contracts.md). Recordings are written in its trace format. The suite must run without `~/.agents`. In a Python project, write the runner and report in Python with the same formats.
 
 ### 6. Prove the suite can fail
 
-- Each evaluator rejects its known-bad control and accepts its valid one.
-- The report is not green when a result is removed, duplicated, skipped or unknown, or when there are no cases.
-- Every rubric is complete. Labels under an older rubric version are reported as stale.
-- Traces used as evidence are complete.
+```sh
+node ~/.agents/skills/eval/scripts/check-suite.mjs --project DIR
+```
+
+This runs the project's evaluators and report, so run it only after the plan is approved. Fix every failed check. `human` and `judge` evaluators are not run offline, so a suite that has them stays `UNPROVEN` here.
 
 ### 7. Report
 
-Counts and verdict come from the suite's own report command, not from your reading. `PASS`, `FAIL` or `UNPROVEN`. Missing evidence is always `UNPROVEN`. Then explain the result and propose the next experiment.
+From the project root:
+
+```sh
+node evals/run.mjs            # replay recordings, no calls
+node evals/run.mjs --live     # real capability, only with approved spend
+node evals/report.mjs         # counts and verdict
+```
+
+Counts and verdict come from the report command, not from your reading. `PASS`, `FAIL` or `UNPROVEN`. Missing evidence is always `UNPROVEN`. Then explain the result and propose the next experiment.
 
 ## Judge gates
 
