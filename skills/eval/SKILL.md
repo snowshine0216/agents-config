@@ -93,6 +93,10 @@ The formats are in [contracts.md](references/contracts.md). Recordings are writt
 
 To record: with approved spend, `node evals/run.mjs --live` writes `evals/traces/<run>.jsonl`. After the owner has read it, copy it to `evals/recordings/`. A recording of a failed run, with a cut output, or lacking part of its case's input cannot give `PASS`.
 
+Reading `trace` includes destructuring it, spreading the arguments or serializing them. In live runs and replay, if any span has `dropped` above zero or a nonempty `truncated` list, the runner changes a trace reader's `PASS` to `UNPROVEN`. The reason names the affected spans. It leaves other verdicts and evaluators that ignore `trace` alone.
+
+If the missing data cannot affect the check, the evaluator may export `const incompleteTraceReason = 'The password is private and the check uses only the table name'`. Only a nonblank string counts. The runner includes it in the result reason when keeping the pass. Never record a secret to satisfy a check.
+
 ### 6. Prove the suite can fail
 
 ```sh
@@ -142,9 +146,11 @@ The plan states which mode is used. No platform is required.
 
 Langfuse is the alternative when review queues matter more. Never use a vendor-hosted platform by default. Instrumenting product code needs its own approval.
 
-Before real data reaches Phoenix, from its docs as read on 22 December 2026, with authentication and API keys not tried here: turn on authentication (off by default), set `PHOENIX_SECRET`, change the default admin password, create API keys, set `PHOENIX_TELEMETRY_ENABLED=false`, and prove masking with a planted test value. Use separate dev and prod projects. A tracing outage must never break the product.
+Before sending real data to Phoenix, turn on authentication (off by default), set `PHOENIX_SECRET`, change the default admin password, create API keys, set `PHOENIX_TELEMETRY_ENABLED=false` and prove masking with a planted test value. Use separate dev and prod projects. A tracing outage must never break the product.
 
-For Phoenix, `evals/phoenix.mjs` sends the masked events of `evals/trace.mjs`, and `evals/import-traces.mjs` turns an exported file into recordings and labels. Sending, export and import were tried with `@arizeai/phoenix-otel` 3.1.1 against a local Phoenix 23.2.0 without authentication, with made-up data and labels posted through the REST API; outages only with a local fake collector. Not tried: hand labelling in the web page, authentication, API keys, outages of a real server, other Phoenix versions. Say so. Adding the package is an install and needs approval.
+`evals/phoenix.mjs` sends masked events from `evals/trace.mjs`. `evals/import-traces.mjs` converts an export into recordings and labels. Phoenix stores annotation times to whole seconds. The importer rejects an older export without changing labels. If the newest annotation has the same time but a different label, note, split or rubric version, the importer rejects it and appends one withdrawal. Repeating that export still exits 1 and adds nothing. The human result is `UNPROVEN`. The trace is excluded from agreement, judge counts, trust, metrics and prompt examples for that failure mode, even if another person labelled it. Ask the same person to label it again in Phoenix at a later time and import again. A dev or test trace stays held out of prompts.
+
+On 22 December 2026 the reviewer tried local Phoenix 23.2.0 with and without authentication using made-up data and `@arizeai/phoenix-otel` 3.1.1. Installing it requires approval. With authentication on, requests without a key got 401. Sending with a missing or wrong key showed one failure at shutdown and left the app running normally. API keys worked for sending, export and REST labels. Phoenix filled `user_id`, so `--labeler` was unnecessary. With `PHOENIX_TELEMETRY_ENABLED=false` the page loaded neither Scarf nor Reo.dev. Outages were simulated with a local fake collector. Still untested are hand labelling in the web page, outages of a real server and other Phoenix versions.
 
 Trace details: [agents-and-traces.md](references/guide/agents-and-traces.md).
 
