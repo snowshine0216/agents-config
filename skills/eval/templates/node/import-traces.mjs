@@ -3,15 +3,15 @@
 // the network. Usage: node evals/import-traces.mjs --export FILE [--labeler NAME]
 // The file is { "spans": [...], "annotations": [...] } with every page of both lists.
 // Exit 0 all imported, 1 something rejected, 2 bad input.
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { planDrift } from './lib/drift.mjs';
-import { InputError, isObject, readJson } from './lib/files.mjs';
+import { InputError, isObject, readJson, readJsonl } from './lib/files.mjs';
 import { appendLabels, sortTraces, writeTraces } from './lib/import-write.mjs';
 import { loadSuite } from './lib/load.mjs';
 import { convertSpans } from './lib/phoenix-export.mjs';
-import { convertAnnotations } from './lib/phoenix-labels.mjs';
+import { convertAnnotations, mergeLabels } from './lib/phoenix-labels.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const REVIEW = 'Read the new files and labels before committing: only sanitized content the owner approved belongs in evals/.';
@@ -44,9 +44,10 @@ const main = () => {
   const usable = new Map([...sorted.fresh, ...sorted.known].map((t) => [t.id, { case: t.root.case }]));
   const labelled = convertAnnotations(data.annotations,
     { spans: spanIndex(data.spans), traces: usable, rubrics: suite.rubrics, labeler: data.labeler });
+  const merged = mergeLabels(readJsonl(join(ROOT, 'labels.jsonl')), labelled.entries);
   writeTraces(ROOT, sorted.fresh);
-  const labels = appendLabels(ROOT, labelled.labels);
-  const rejected = [...converted.rejected, ...sorted.rejected, ...labelled.rejected];
+  const labels = appendLabels(ROOT, merged.added);
+  const rejected = [...converted.rejected, ...sorted.rejected, ...labelled.rejected, ...merged.rejected];
   return { exit: rejected.length ? 1 : 0, body: { added: { traces: sorted.fresh.length, labels },
     alreadyImported: sorted.known.length, rejected, review: REVIEW } };
 };

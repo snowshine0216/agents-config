@@ -1,5 +1,5 @@
 // Current and stale human labels. A labeler's latest line for a trace and failure mode is the one that counts.
-const keyOf = (l) => JSON.stringify([l.trace, l.failureMode, l.labeler]);
+export const keyOf = (l) => JSON.stringify([l.trace, l.failureMode, l.labeler]);
 
 // Sorted by time, so later entries replace earlier ones; equal times keep file order.
 export const latest = (lines, key) => [...new Map([...lines].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
