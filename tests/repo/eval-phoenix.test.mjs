@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { scaffolded } from './eval-suite-helpers.mjs';
-import { readSkill } from './eval-skill-helpers.mjs';
+import { ROOT, read, readSkill } from './eval-skill-helpers.mjs';
 import { approve } from './eval-tamper-helpers.mjs';
-import { ALLOW, PLAN, createPhoenixSink, createRecorder, fakeOtel } from './eval-phoenix-helpers.mjs';
+import { ALLOW, PLAN, TEMPLATE, createPhoenixSink, createRecorder, fakeOtel } from './eval-phoenix-helpers.mjs';
 
 const work = (sink) => {
   const recorder = createRecorder({ write: sink.write, allow: ['question'] });
@@ -68,4 +68,19 @@ test('the guide gives the label name, the export fields and says they were not t
   const guide = readSkill('references/guide/agents-and-traces.md');
   for (const phrase of [/<failure-mode-id>-v<version>/, /span_annotations/, /not been run against a Phoenix server/,
     /PHOENIX_SECRET/, /PHOENIX_TELEMETRY_ENABLED=false/, /No converter is provided/]) assert.match(guide, phrase);
+});
+
+test('the sink, the guide and SKILL.md state what was tried, and what status() cannot see', () => {
+  const sources = [read(join(TEMPLATE, 'phoenix.mjs')), readSkill('references/guide/agents-and-traces.md'), readSkill('SKILL.md')];
+  for (const text of sources) {
+    assert.match(text, /phoenix-otel`? 3\.1\.1/);
+    assert.match(text, /local fake collector/);
+    assert.match(text, /not been run against a Phoenix server/);
+    assert.match(text, /export (file|shape)[^.]*documentation/i);
+  }
+  for (const text of sources.slice(0, 2)) assert.match(text, /only that the package loaded[\s\S]*may never show[\s\S]*--trace-count/);
+  const plan = read(join(ROOT, 'docs/plans/2026-12-22-eval-skill.md'));
+  assert.doesNotMatch(plan, /wrong-join-v1\b/);
+  assert.match(plan, /-v<MAJOR\.MINOR>/);
+  assert.match(plan, /`tracing\.record`/);
 });

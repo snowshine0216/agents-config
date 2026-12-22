@@ -84,19 +84,25 @@ await recorder.run({ name: 'ask', input: { question }, versions }, async (span) 
 
 ## Phoenix
 
-Use it when the project wants monitoring and labeling in a web screen. **Everything in this section comes from the documentation. It has not been run against a Phoenix server, and the export shape below was not captured from one.**
+Use it when the project wants monitoring and labeling in a web screen.
+
+**What was tried.** `evals/phoenix.mjs` was tried with `@arizeai/phoenix-otel` 3.1.1 and a local fake collector: healthy, HTTP 500, down and hanging, all without affecting the wrapped work. It has **not been run against a Phoenix server**. The export file shape comes from the documentation only and was not captured from a server, and so do the setup rules below.
 
 ### Setup rules
 
 | Topic | Rule |
 |---|---|
 | Node | `@arizeai/phoenix-otel` needs Node 22.15 or later. Add it to the target project as an optional dependency, after approval |
-| Code | `evals/phoenix.mjs`: `createPhoenixSink` gives the recorder its `write`. The app runs without the package or the server. `status()` says so. Call `shutdown()` before exit |
+| Code | `evals/phoenix.mjs`: `createPhoenixSink` gives the recorder its `write`. The app runs without the package or the server. Call `shutdown()` before exit |
 | Masking | The recorder's allowlist masks before export. The sink registers no instrumentations and no global provider, so nothing else is sent through it. Prove it with a planted test value. Do not rely on `OPENINFERENCE_HIDE_*` alone |
 | Dev and prod | One Phoenix project each, for example `my-app-dev` and `my-app-prod` |
 | Security | Authentication is **off by default**. Turn it on, set `PHOENIX_SECRET`, change the default admin password and create API keys before any real data |
 | Outbound data | Web analytics are on by default. Set `PHOENIX_TELEMETRY_ENABLED=false` |
 | Monitoring | Charts cover errors, latency, tokens, cost and label scores. No alerting was found |
+
+### What `status()` can tell
+
+`available` means only that the package loaded. With the server down it still reads `{ available: true, failures: 0 }`. A lost batch is counted only when the flush at `shutdown()` fails: one that was refused earlier may never show. So never take `status()` as proof that traces arrived. Compare their number with an independent source and pass it to the report as `--trace-count`.
 
 ### Keeping and labeling production traces
 

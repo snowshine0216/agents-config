@@ -2,9 +2,13 @@
 //   const sink = await createPhoenixSink({ projectName: 'my-app-dev' });
 //   const recorder = createRecorder({ write: sink.write, allow });   // the allowlist masks before export
 //   ... await sink.shutdown() before the process ends.
-// The package is optional: without it, or with Phoenix down, the application runs and status() says so.
+// The package is optional: without it, or with Phoenix down, the application runs as before.
+// status().available means only that the package loaded, not that Phoenix is reachable. A lost batch shows
+// as a failure at shutdown at best; one refused before that may never show. So compare the number of traces
+// in Phoenix with an independent count, and pass that count to the report as --trace-count.
 // URL and key: PHOENIX_COLLECTOR_ENDPOINT and PHOENIX_API_KEY. Never put a key in code.
-// From the documentation, not yet tried against a running Phoenix:
+// Tried with @arizeai/phoenix-otel 3.1.1 and a local fake collector.
+// It has not been run against a Phoenix server, and the export file shape still comes from the documentation only.
 //   https://arize.com/docs/phoenix/sdk-api-reference/typescript/packages/phoenix-otel
 //   https://arize.com/docs/ax/concepts/otel-openinference/semantic-conventions
 import { endAttributes, startAttributes } from './lib/otel-attributes.mjs';
