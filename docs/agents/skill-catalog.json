@@ -77,6 +77,10 @@
       "codex": "auto",
       "claude": "auto"
     },
+    "eval": {
+      "codex": "auto",
+      "claude": "auto"
+    },
     "find-docs": {
       "codex": "auto",
       "claude": "hidden",
