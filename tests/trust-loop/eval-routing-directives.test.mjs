@@ -13,9 +13,12 @@ test('Chinese write refusals and completed implement reports stay read-only', ()
     assert.equal(plan.stopBeforeCode, true, prompt);
     assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false, prompt);
   }
-  assert.equal(route('写一个评测').writesAllowed, true);
-  assert.equal(route('实现一个评测').writesAllowed, true);
-  assert.equal(route('编写评测').writesAllowed, true);
+  assert.equal(route('写一个评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('写一个评测'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('实现一个评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('实现一个评测'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('编写评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('编写评测'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('write and create file revocations drop approved implement writes', () => {
@@ -64,8 +67,10 @@ test('Chinese forbidden implement statements stay read-only', () => {
   assert.equal(plan.writesAllowed, false);
   assert.equal(plan.stopBeforeCode, true);
   assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false);
-  assert.equal(route('实现一个评测').writesAllowed, true);
-  assert.equal(route('编写评测').writesAllowed, true);
+  assert.equal(route('实现一个评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('实现一个评测'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('编写评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('编写评测'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('touch and add-file revocations drop approved implement writes', () => {
@@ -111,8 +116,10 @@ test('unauthorized implement statements stay read-only', () => {
     assert.equal(plan.stopBeforeCode, true, prompt);
     assert.equal(plan.commands.some((command) => command.includes('--mode implement')), false, prompt);
   }
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
-  assert.equal(route('实现一个评测').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('实现一个评测').writesAllowed, false);
+  assert.equal(reassessPlan(route('实现一个评测'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('add and new-file revocations drop approved implement writes', () => {

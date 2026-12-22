@@ -1,5 +1,5 @@
 // Eval-route skill selection and reassessment. Hidden eval stays named unless registration blocks it.
-import { evalStopsBeforeCode, evalWritesAllowed } from './eval-classify.mjs';
+import { classifyEvalRequest, evalCommandRestriction, evalStopsBeforeCode, evalWritesAllowed, zeroWriteRestriction } from './eval-classify.mjs';
 
 const BLOCKED = new Set(['disabled', 'retired', 'invalid', 'ambiguous']);
 
@@ -25,3 +25,12 @@ export const evalPlanState = (mode) => ({
   stopBeforeCode: evalStopsBeforeCode(mode),
   commands: [evalCommand(mode)],
 });
+
+export const resolvedEvalMode = (prompt, requestedEvalMode) => {
+  const text = String(prompt ?? '');
+  if (zeroWriteRestriction(text) || evalCommandRestriction(text)) return 'plan';
+  const classified = classifyEvalRequest(prompt);
+  if (classified?.mode === 'plan') return 'plan';
+  const requested = requestedEvalMode === 'implement' && text.trim() !== '' ? 'plan' : requestedEvalMode;
+  return requested ?? classified?.mode ?? 'run';
+};

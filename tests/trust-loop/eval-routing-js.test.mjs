@@ -22,14 +22,15 @@ test('approval-required and stay-in-plan-mode drop implement writes', () => {
   assertPlanCommand(reassessPlan(approved, { corrections: ['Stay in plan mode'] }), 'Stay in plan mode');
   assertPlanCommand(route('Approval is required before writing files', { intent: 'eval', evalMode: 'implement' }), 'intake approval required');
   assertPlanCommand(route('Stay in plan mode', { intent: 'eval', evalMode: 'implement' }), 'intake stay in plan mode');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
 });
 
 test('my approval is required stays plan while noun targets stay run', () => {
   const planned = route('Plan an eval for SQL');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. My approval is required'] }), 'Run eval. My approval is required');
   assertPlanCommand(route('Run eval. My approval is required'), 'intake my approval is required');
-  for (const prompt of ['Run eval for approval prediction', 'Run eval for travel planning']) {
+  for (const prompt of ['Run eval for "approval prediction"', 'Run eval for travel planning']) {
     const intake = route(prompt);
     assert.equal(intake.intent, 'eval', prompt);
     assert.equal(intake.evalMode, 'run', prompt);
@@ -76,8 +77,9 @@ test('still-required approval and switch-to-plan-mode stay on plan', () => {
   const planned = route('Plan an eval for SQL');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. My approval is still required'] }), 'plan then still required');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. Switch to plan mode'] }), 'plan then switch to plan mode');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
-  assert.equal(route('Run eval for approval prediction').evalMode, 'run');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('Run eval for "approval prediction"').evalMode, 'run');
 });
 
 test('optional-chaining JavaScript eval stays off the eval route', () => {
@@ -115,8 +117,9 @@ test('pending approval and switch-back-to-plan-mode stay on plan', () => {
   const planned = route('Plan an eval for SQL');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. My approval is pending'] }), 'plan then pending');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. Switch back to plan mode'] }), 'plan then switch back');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
-  assert.equal(route('Run eval for approval prediction').evalMode, 'run');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('Run eval for "approval prediction"').evalMode, 'run');
 });
 
 test('regex literals do not hide a following JavaScript eval call', () => {
@@ -143,8 +146,9 @@ test('pending-my-approval and switch-back-into-plan-mode stay on plan', () => {
   const planned = route('Plan an eval for SQL');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. Pending my approval'] }), 'plan then pending my approval');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. Switch back into plan mode'] }), 'plan then switch into plan mode');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
-  assert.equal(route('Run eval for approval prediction').evalMode, 'run');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('Run eval for "approval prediction"').evalMode, 'run');
 });
 
 test('control-header regex literals do not hide a following JavaScript eval call', () => {
@@ -167,8 +171,9 @@ test('pending-my-explicit-approval stays on plan', () => {
   assertPlanCommand(reassessPlan(approved, { corrections: ['Pending my explicit approval'] }), 'Pending my explicit approval');
   const planned = route('Plan an eval for SQL');
   assertPlanCommand(reassessPlan(planned, { corrections: ['Run eval. Pending my explicit approval'] }), 'plan then pending my explicit approval');
-  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, true);
-  assert.equal(route('Run eval for approval prediction').evalMode, 'run');
+  assert.equal(route('Implement an eval for my SQL generator. Catch wrong joins.').writesAllowed, false);
+  assert.equal(reassessPlan(route('Implement an eval for my SQL generator. Catch wrong joins.'), { approveImplementation: true }).writesAllowed, true);
+  assert.equal(route('Run eval for "approval prediction"').evalMode, 'run');
   assertPlanCommand(route('Implement an eval. Pending my approval'), 'Implement an eval. Pending my approval');
 });
 

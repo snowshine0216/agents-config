@@ -1,4 +1,6 @@
-// Detect JavaScript eval calls after skipping comments outside quoted spans.
+// Conservative JavaScript eval detection. Any `eval` outside prose quotes that is followed by a call
+// (after whitespace, closing parens, `?.` or comments) counts, wherever it sits in the code.
+import vm from 'node:vm';
 
 const QUOTES = [
   ['```', '```', false], ['``', '``', false], ['`', '`', false],
@@ -8,16 +10,6 @@ const QUOTES = [
 ];
 
 const isWord = (ch) => ch != null && /[A-Za-z0-9_]/.test(ch);
-
-const skipJsComment = (src, i) => {
-  if (src.startsWith('//', i)) {
-    const end = src.slice(i + 2).search(/[\n\r\u2028\u2029]/);
-    return end < 0 ? src.length : i + 2 + end;
-  }
-  if (!src.startsWith('/*', i)) return i;
-  const end = src.indexOf('*/', i + 2);
-  return end < 0 ? src.length : end + 2;
-};
 
 const findClose = (src, i, close, letters) => {
   for (let j = i; j < src.length; j += 1) {
@@ -29,17 +21,16 @@ const findClose = (src, i, close, letters) => {
   return -1;
 };
 
-const skipGerman = (src, i, unclosed) => {
-  if (!src.startsWith('„', i)) return i;
-  if (unclosed.has('„')) return i;
-  const ends = [src.indexOf('“', i + 1), src.indexOf('”', i + 1)].filter((n) => n >= 0);
-  if (ends.length) return Math.min(...ends) + 1;
+const skipGerman = ({ src, germanEnds }, i, unclosed) => {
+  if (!src.startsWith('„', i) || unclosed.has('„')) return i;
+  if (germanEnds[i + 1] >= 0) return germanEnds[i + 1] + 1;
   unclosed.add('„');
   return i;
 };
 
-const skipQuoted = (src, i, unclosed) => {
-  const german = skipGerman(src, i, unclosed);
+const skipQuoted = (ctx, i, unclosed) => {
+  const { src } = ctx;
+  const german = skipGerman(ctx, i, unclosed);
   if (german !== i) return german;
   for (const [open, close, letters] of QUOTES) {
     if (!src.startsWith(open, i)) continue;
@@ -52,99 +43,77 @@ const skipQuoted = (src, i, unclosed) => {
   return i;
 };
 
-const REGEX_PREFIX = /^(?:return|case|throw|typeof|void|delete|new|in|instanceof|yield|await|else|do)$/i;
-
-const skipBack = (src, i, comments) => {
-  let j = i;
-  while (j >= 0 && (comments[j] === 1 || /\s/.test(src[j]))) j -= 1;
-  return j;
+// Next marker position at or after each index, built once so every scan below stays linear.
+const nextIndex = (src, found) => {
+  const next = new Int32Array(src.length + 2).fill(-1);
+  for (let i = src.length - 1; i >= 0; i -= 1) next[i] = found(i) ? i : next[i + 1];
+  return next;
 };
 
-const prevToken = (src, i, comments) => {
-  const j = skipBack(src, i - 1, comments);
-  if (j < 0) return '';
-  if (!/[A-Za-z0-9_]/.test(src[j])) return src[j];
-  let k = j;
-  while (k >= 0 && /[A-Za-z0-9_]/.test(src[k]) && comments[k] !== 1) k -= 1;
-  return src.slice(k + 1, j + 1);
+const LINE_COMMENTS = ['//', '<!--', '-->'];
+
+const scanContext = (src) => ({
+  src,
+  closes: nextIndex(src, (i) => src.startsWith('*/', i)),
+  breaks: nextIndex(src, (i) => /[\n\r\u2028\u2029]/.test(src[i])),
+  germanEnds: nextIndex(src, (i) => src[i] === '“' || src[i] === '”'),
+});
+
+const skipComment = ({ src, closes, breaks }, j) => {
+  if (src.startsWith('/*', j)) return closes[j + 2] < 0 ? src.length : closes[j + 2] + 2;
+  const marker = LINE_COMMENTS.find((m) => src.startsWith(m, j));
+  if (!marker) return j;
+  return breaks[j + marker.length] < 0 ? src.length : breaks[j + marker.length];
 };
 
-const openParen = (src, close, comments) => {
-  let depth = 0;
-  for (let j = close; j >= 0; j -= 1) {
-    if (comments[j] === 1) continue;
-    if (src[j] === ')') depth += 1;
-    else if (src[j] === '(') {
-      depth -= 1;
-      if (depth === 0) return j;
-    }
+const skipFiller = (ctx, j) => {
+  if (/[\s)]/.test(ctx.src[j] ?? '')) return j + 1;
+  if (ctx.src.startsWith('?.', j)) return j + 2;
+  return skipComment(ctx, j);
+};
+
+// End of the filler run starting at each index, computed once right to left (every step moves right).
+const fillerEnds = (ctx) => {
+  const ends = new Int32Array(ctx.src.length + 1);
+  ends[ctx.src.length] = ctx.src.length;
+  for (let j = ctx.src.length - 1; j >= 0; j -= 1) {
+    const next = skipFiller(ctx, j);
+    ends[j] = next === j ? j : ends[Math.min(next, ctx.src.length)];
   }
-  return -1;
+  return ends;
 };
 
-const controlHeader = (src, i, comments) => {
-  const close = skipBack(src, i - 1, comments);
-  if (src[close] !== ')') return false;
-  const open = openParen(src, close, comments);
-  return open >= 0 && /^(?:if|while|for|with)$/i.test(prevToken(src, open, comments));
+const callFollows = (ctx, start) => ctx.src[ctx.ends[start]] === '(';
+
+const evalAt = (src, i) => src.slice(i, i + 4).toLowerCase() === 'eval'
+  && !isWord(src[i - 1]) && !isWord(src[i + 4]);
+
+const compiles = (src) => {
+  try { new vm.Script(src); return true; } catch { return false; }
 };
 
-const regexAllowed = (src, i, comments) => {
-  const token = prevToken(src, i, comments);
-  if (!token) return true;
-  if (token === ')') return controlHeader(src, i, comments);
-  if (token.length === 1) return !/[A-Za-z0-9_\]]/.test(token);
-  return REGEX_PREFIX.test(token);
-};
+const evalPositions = (src) => [...src.matchAll(/eval/gi)].map((m) => m.index).filter((i) => evalAt(src, i));
 
-const skipRegex = (src, i, comments) => {
-  if (src[i] !== '/' || src.startsWith('//', i) || src.startsWith('/*', i)) return i;
-  if (!regexAllowed(src, i, comments)) return i;
-  let inClass = false;
-  for (let j = i + 1; j < src.length; j += 1) {
-    if (src[j] === '\\') { j += 1; continue; }
-    if (/[\n\r\u2028\u2029]/.test(src[j])) return i;
-    if (src[j] === '[') inClass = true;
-    else if (src[j] === ']') inClass = false;
-    else if (src[j] === '/' && inClass !== true) {
-      let k = j + 1;
-      while (/[A-Za-z]/.test(src[k] ?? '')) k += 1;
-      return k;
-    }
-  }
-  return i;
-};
-
-export const withoutJsComments = (text) => {
-  const src = String(text ?? '');
+const quoteAwareCall = (ctx) => {
+  const { src } = ctx;
   const unclosed = new Set();
-  const comments = new Uint8Array(src.length);
-  let out = '';
   for (let i = 0; i < src.length; ) {
-    const quoted = skipQuoted(src, i, unclosed);
-    if (quoted !== i) { out += src.slice(i, quoted); i = quoted; continue; }
-    const regex = skipRegex(src, i, comments);
-    if (regex !== i) { out += src.slice(i, regex); i = regex; continue; }
-    const next = skipJsComment(src, i);
-    if (next !== i) { comments.fill(1, i, next); out += ' '; i = next; continue; }
-    out += src[i];
+    const quoted = skipQuoted(ctx, i, unclosed);
+    if (quoted !== i) { i = quoted; continue; }
+    if (evalAt(src, i) && callFollows(ctx, i + 4)) return true;
     i += 1;
   }
-  return out;
+  return false;
 };
 
-export const hasEvalCall = (visible) => {
-  const src = String(visible ?? '');
-  for (let i = 0; i <= src.length - 4; i += 1) {
-    if (src.slice(i, i + 4).toLowerCase() !== 'eval') continue;
-    if (isWord(src[i - 1]) || isWord(src[i + 4])) continue;
-    let j = i + 4;
-    while (src[j] === ' ' || src[j] === ')') j += 1;
-    if (src[j] === '?' && src[j + 1] === '.') {
-      j += 2;
-      while (src[j] === ' ') j += 1;
-    }
-    if (src[j] === '(') return true;
-  }
-  return false;
+// Text that compiles as a script and holds an eval call anywhere, ignoring quote state, is JavaScript.
+// Compile only: the text is never run.
+const rawCall = (ctx) => evalPositions(ctx.src).some((i) => callFollows(ctx, i + 4)) && compiles(ctx.src);
+
+export const hasEvalCall = (text) => {
+  const src = String(text ?? '');
+  if (!/eval/i.test(src)) return false;
+  const ctx = scanContext(src);
+  ctx.ends = fillerEnds(ctx);
+  return rawCall(ctx) || quoteAwareCall(ctx);
 };
