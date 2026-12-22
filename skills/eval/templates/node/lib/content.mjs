@@ -49,11 +49,14 @@ const nested = (value, path, ctx) => {
   return kept;
 };
 
+// Their entries are not plain data, so they would be recorded as empty.
+const opaque = (value) => value instanceof Map || value instanceof Set;
+
 const keep = (value, path, ctx) => {
   if (value === undefined) return undefined;
   ctx.nodes += 1;
   const isNested = value !== null && typeof value === 'object' && !(value instanceof Date);
-  const blocked = ctx.nodes > MAX_NODES || (isNested && (ctx.seen.has(value) || ctx.seen.size >= MAX_DEPTH));
+  const blocked = opaque(value) || ctx.nodes > MAX_NODES || (isNested && (ctx.seen.has(value) || ctx.seen.size >= MAX_DEPTH));
   const kept = blocked ? undefined : (isNested ? nested : scalarOf)(value, path, ctx);
   if (kept === undefined) leftOut(ctx);
   return kept;
@@ -70,7 +73,7 @@ export const sanitize = (value, { allow = [], root, maxChars = 4000 }) => {
   if (value === undefined || value === null) return { content: undefined, dropped: 0, truncated: [] };
   const ctx = contextOf(allow, root, maxChars);
   try {
-    const plain = typeof value === 'object' && !Array.isArray(value);
+    const plain = typeof value === 'object' && !Array.isArray(value) && !opaque(value);
     if (plain) ctx.seen.add(value);
     const content = plain ? objectOf(value, '', ctx) : undefined;
     return { content, dropped: ctx.dropped + (plain ? 0 : 1), truncated: ctx.truncated };

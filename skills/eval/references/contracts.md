@@ -8,7 +8,9 @@ Files live in the target project under `evals/`. If the project already has an e
 |---|---|---|
 | `plan.json`, `cases.jsonl`, `rubrics/`, `controls/` | yes | The approved suite |
 | `approved.json` | yes | The digest the owner approved. See Approved plan |
+| `allow.json` | yes | The fields traces and recordings may keep. See Recorded content |
 | `recordings/`, `labels.jsonl`, `judges/` | yes | Evidence. Only sanitized content the owner approved |
+| `labelled/` | yes | Imported production traces with no case. They back labels and judge examples. The report does not read them |
 | `traces/`, `results/` | no | Local output of runs |
 
 ## Common rules
@@ -269,7 +271,11 @@ This makes a silent edit visible. It does not stop someone who edits both `plan.
 
 ## Adapter and ceilings
 
-`evals/adapter.mjs` exports `run({ testCase, call })`, which returns the capability's output object, and `versions`. It is loaded only by `run.mjs --live`.
+`evals/adapter.mjs` exports `run({ testCase, call, trace })`, which returns the capability's output object, and `versions`. It is loaded only by `run.mjs --live`. `trace` is the recorder of `evals/trace.mjs`: `tool(name, input, work)`, `retrieval`, `guardrail`, `delivery`, `parse(name, raw, parser)` and `span({ kind, name, input }, work)`. A span's work receives `set({ output, usage, documents, endState })`. The output holds only what the user receives, never hidden reasoning.
+
+`call` also takes `name` text and `input` object, both optional, for the record. Each attempt that passes the ceilings is a `model` span under the case's root span, with the raw reply in `output.raw` and `retryOf` on a retry. Requests made while grading are not spans of the case.
+
+If an event cannot be recorded, the run stops after that case with `stopped: "recording-failed"`, so no further money is spent on evidence that cannot be kept. The run prints `recording: { failures, orphans }`.
 
 `await call({ worstCost, send })` returns `value`. `worstCost` is the most the request can cost, as money in the ceiling's currency. `send({ signal })` makes the request and resolves to `{ value, usage: { inputTokens, outputTokens, cost } }`.
 
@@ -453,7 +459,7 @@ The report names the mode or modes it graded, in its JSON and summary. A replay 
 | Finding | Effect |
 |---|---|
 | The suite drifted from the approved plan, a code evaluator gets a control wrong or crashes, a rubric is incomplete, a trace is incomplete or doubled, the report stays green on a tampered copy or does not pass the clean one, or a check changed the project | `FAIL` |
-| A code evaluator returns `UNPROVEN`, a case and trial has no recording, or a label is stale | `UNPROVEN` |
+| A code evaluator returns `UNPROVEN`, a case and trial has no recording, a recorded output is shortened, or a label is stale | `UNPROVEN` |
 | A `human` or `judge` evaluator. It needs a person or a model call, so it is reported as not run offline, with the reason, never as proven | Not run offline makes the suite check `UNPROVEN` when nothing else fails |
 
 ## What this does not protect against
@@ -470,6 +476,9 @@ The checks catch accidents and quiet edits to what the plan fixed. They do not m
 | Rubric text at a version above `0.1` | There is no approved text for a later version |
 | Removing a case or control that was added after approval | The plan does not list it |
 | The number passed to `--trace-count` | It is taken as given |
+| An export file given to `import-traces.mjs`, or `--labeler` | Its spans and annotator kinds are taken as given |
+| A secret inside an allowed field | The allowlist picks fields, not text |
+| A span that starts after its root ended, then is never exported | The root's span count was already sent |
 
 Rubric names, owners, changelogs and any text outside the compared parts are not compared with the plan. Evaluators and the adapter are project code and are not sandboxed. Read the Git diff of `evals/` before trusting a new `PASS`.
 
@@ -499,16 +508,31 @@ Rubric names, owners, changelogs and any text outside the compared parts are not
 | `usage` | object | end | on `model` spans | As in results |
 | `documents` | ID array | end | on `retrieval` spans | Retrieved document IDs |
 | `endState` | free-form object | end | no | On the root span: what actually changed |
-| `truncated` | array | both | no | Objects with `field` text and `originalLength` integer |
+| `truncated` | array | both | no | Objects with `field` text, for example `output.sql`, and `originalLength` integer. For a shortened text or list |
+| `dropped` | integer | both | no | Values left out of this line by the allowlist, or that could not be recorded |
+| `lost` | integer | end | no | On the root span: events of this trace that could not be written |
 
 A trace ID is never reused, because labels and judge verdicts point at it.
 
-A trace is **complete** when every start has exactly one end, every parent exists in the same trace, there is one root, and the root has `versions`. In recordings and suite runs, the root's `case` and `trial` must match the result that uses the trace. Production traces may omit them. Secrets and hidden reasoning are never recorded.
+A trace is **complete** when every start has exactly one end, every parent exists in the same trace, there is one root, the root has `versions`, and no end has `lost` above 0. In recordings and suite runs, the root's `case` and `trial` must match the result that uses the trace. Production traces may omit them. Secrets and hidden reasoning are never recorded.
+
+**Shortened output.** The root's `output` or `endState` is shortened when its end line has `dropped` above 0, or `truncated` names a field outside `input`. A shortened output cannot give a counted `PASS` in replay, or from a human label: the gap is `trace-shortened`. A `FAIL` still counts. An evaluator that reads other spans returns `UNPROVEN` when `dropped` or `truncated` hides what its rule needs.
+
+A recorded `input` text that was shortened agrees with its case when it is the start of the case's text and `originalLength` is that text's length.
 
 **Trace count.** A run has one trace for each case and trial, shared by that case's failure modes.
 
 - Local mode: the expected count is cases times trials.
 - Platform mode: the number is passed to the report from an independent source, such as a usage table. Without it the evidence is `UNPROVEN`.
+
+## Recorded content
+
+`evals/allow.json` is a JSON array of field names, for example `["question", "sql", "raw"]`. `scaffold.mjs` writes `[]`: nothing is recorded until fields are named. It is applied to `input`, `output` and `endState`, by the recorder, before any export, and again by the importer.
+
+- A name is a dotted path. Only that field is kept, at every depth: `user` alone keeps no key inside an object, `user.id` keeps one. Lists are looked through, so `rows.name` applies to each item.
+- Text is shortened to 4,000 characters and a list to 1,000 items, both noted in `truncated`. `<think>` blocks are removed, and keys such as `thinking` and `reasoning` are never kept.
+- Error messages are not recorded unless the app's recorder is created with `errorMessages: true`.
+- The allowlist picks fields. It does not search text for secrets.
 
 ## Recordings
 
@@ -517,7 +541,7 @@ A trace is **complete** when every start has exactly one end, every parent exist
 - Trace event lines, with `case` and `trial` on every root span.
 - Exactly one trace for each case and trial, across all files.
 - Only sanitized content the owner approved.
-- An imported platform export lands in this same format.
+- An imported platform export lands in this same format. See Platform export.
 
 ```jsonl recordings
 {"event": "start", "trace": "rec-revenue-1", "span": "s1", "parent": null, "kind": "request", "name": "generate-sql", "case": "revenue-by-customer", "trial": 1, "at": "2026-12-22T08:00:00Z", "input": {"question": "Revenue per customer"}, "versions": {"code": "9f2c1a0", "prompt": "3", "model": "model-2026-11-01", "settings": "temperature=0"}}
@@ -527,6 +551,16 @@ A trace is **complete** when every start has exactly one end, every parent exist
 {"event": "start", "trace": "rec-sql-step-1", "span": "s1", "parent": null, "kind": "model", "name": "write-sql", "case": "revenue-sql-step", "trial": 1, "at": "2026-12-22T08:00:01Z", "versions": {"code": "9f2c1a0", "prompt": "3", "model": "model-2026-11-01", "settings": "temperature=0"}}
 {"event": "end", "trace": "rec-sql-step-1", "span": "s1", "status": "ok", "at": "2026-12-22T08:00:02Z", "output": {"raw": "SELECT name, (SELECT SUM(total) FROM orders WHERE customer_id = customers.id) FROM customers"}, "usage": {"inputTokens": 230, "outputTokens": 48, "cost": null, "latencyMs": 11}}
 ```
+
+## Platform export
+
+Only Phoenix has a converter, `evals/import-traces.mjs --export FILE [--labeler NAME]`, copied when `tracing` is `platform` and `phoenix`. Other platforms need the same trace and label formats, and no converter is provided. **The shape comes from the documentation and has not been captured from a running server.**
+
+The file is `{ "spans": [...], "annotations": [...] }`: the elements of Phoenix's span list and span annotation list, all pages. The importer reads the file only. Exit 0 all imported, 1 something rejected, 2 bad input.
+
+Span attributes it reads, beside OpenInference's: `eval.kind`, `eval.case`, `eval.trial`, `eval.versions.*`, `eval.status`, and `eval.spans` on the root, which is the number of spans the trace started. `evals/phoenix.mjs` sets them. A trace is rejected when a span has no end, a parent is missing, a span is listed twice, the count differs, the root has no versions or a kind cannot be mapped. A second trace for a case and trial is rejected, and nothing is overwritten.
+
+An annotation becomes a label only when `annotator_kind` is `HUMAN`, it is on the root span, its name is `<failure-mode-id>-v<MAJOR.MINOR>` for a known failure mode and a version not above the rubric file's, its label is `PASS` or `FAIL`, and it has an explanation (the note) and a labeler (`user_id`, `metadata.labeler` or `--labeler`). `metadata.split` becomes `split`. The label ID comes from the annotation ID and its update time, so importing again adds nothing and a relabel adds a line.
 
 ## Labels
 

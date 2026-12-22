@@ -81,10 +81,16 @@ It creates new files only and refuses overwrites and links. If the project alrea
 | `evaluators/` | One stub per failure mode. A stub returns `UNPROVEN`. Write each check from its rubric |
 | `adapter.mjs` | Fill in to call the real capability. Every paid request goes through `call` |
 | `run.mjs`, `report.mjs`, `lib/` | Runner with ceilings and the report. Do not weaken them to get a pass |
+| `trace.mjs` | Records what happened. The adapter and an instrumented app both use it |
+| `allow.json` | The fields traces may keep. Starts as `[]`. Name every field an evaluator or labeler reads, and no secret |
+| `metrics.mjs` | Agreement and judge quality, with counts |
+| `phoenix.mjs`, `import-traces.mjs` | Only for a Phoenix plan |
 | `recordings/`, `labels.jsonl`, `judges/` | Committed evidence. Sanitized content the owner approved. You add these |
 | `traces/`, `results/` | Local output, ignored by Git |
 
 The formats are in [contracts.md](references/contracts.md). Recordings are written in its trace format. The suite must run without `~/.agents`. In a Python project, write the runner and report in Python with the same formats.
+
+To record: with approved spend, `node evals/run.mjs --live` writes `evals/traces/<run>.jsonl`. After the owner has read it, copy it to `evals/recordings/`. A recording whose output was cut or had fields left out cannot give `PASS`.
 
 ### 6. Prove the suite can fail
 
@@ -114,9 +120,14 @@ Use a judge only when code cannot decide. Read [judges.md](references/guide/judg
 
 1. A judge may be planned with no labels. Build no judge prompt until there are 20 human passes and 20 human failures for that failure mode. Until then its results are `UNPROVEN`.
 2. Trust needs 50 human passes and 50 human failures across train, dev and test, with TPR and TNR on test of at least 80%. Aim above 90%. The report computes this from the labels and the judge verdicts, never from a claim in a result. Until then its verdicts are advisory and cannot make a report green.
-3. Prompt examples come from the train split only.
+3. Prompt examples come from the train split only. Build the prompt with the script, which refuses a blocked judge and held-out examples:
+   ```sh
+   node ~/.agents/skills/eval/scripts/judge-prompt.mjs --project DIR --failure-mode ID [--trace TRACE_ID]
+   ```
 4. Store judge model, prompt version and rubric version with every score.
 5. A judge never overrules a failed code check.
+
+`node evals/metrics.mjs` shows TPR, TNR (recall on FAIL), precision on FAIL and agreement between labelers, with counts.
 
 ## Trace platform
 
@@ -131,6 +142,8 @@ The plan states which mode is used. No platform is required.
 Langfuse is the alternative when review queues matter more. Never use a vendor-hosted platform by default. Instrumenting product code needs its own approval.
 
 Before real data reaches Phoenix, from its docs as read on 22 December 2026 and not yet tried here: turn on authentication (off by default), set `PHOENIX_SECRET`, change the default admin password, create API keys, set `PHOENIX_TELEMETRY_ENABLED=false`, and prove masking with a planted test value. Use separate dev and prod projects. A tracing outage must never break the product.
+
+For Phoenix, `evals/phoenix.mjs` sends the masked events of `evals/trace.mjs`, and `evals/import-traces.mjs` turns an exported file into recordings and labels. Both come from the documentation and have not been run against a Phoenix server. Say so. Adding the package is an install and needs approval.
 
 Trace details: [agents-and-traces.md](references/guide/agents-and-traces.md).
 

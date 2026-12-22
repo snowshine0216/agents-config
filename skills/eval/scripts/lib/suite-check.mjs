@@ -4,7 +4,7 @@ import { caseDrift, controlDrift, planDrift, rubricDrift } from '../../templates
 import { InputError, readJsonl } from '../../templates/node/lib/files.mjs';
 import { staleLabels } from '../../templates/node/lib/labels.mjs';
 import { loadSuite } from '../../templates/node/lib/load.mjs';
-import { byTrace, rootOf, traceProblems } from '../../templates/node/lib/traces.mjs';
+import { byTrace, rootOf, shortened, traceProblems } from '../../templates/node/lib/traces.mjs';
 import { controlChecks } from './controls.mjs';
 import { checkPlan } from './plan.mjs';
 import { reportChecks } from './tamper.mjs';
@@ -49,7 +49,9 @@ const traceChecks = (suite) => {
   const missing = counts.filter((x) => x.n === 0).map((x) => `no trace for ${x.pair}`);
   const bad = [...broken, ...extra];
   if (bad.length) return check('trace completeness', 'failed', bad.join('; '));
-  return check('trace completeness', missing.length ? 'unproven' : 'proven', missing.join('; '));
+  const cut = traces.filter(([, events]) => shortened(events)).map(([id]) => `trace ${id}: the output was cut or has fields left out`);
+  const gaps = [...missing, ...cut];
+  return check('trace completeness', gaps.length ? 'unproven' : 'proven', gaps.join('; '));
 };
 
 const UNWATCHED = new Set(['.git', 'node_modules']);

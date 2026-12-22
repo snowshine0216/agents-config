@@ -143,3 +143,11 @@ test('a lost event marks the trace as incomplete', (t) => {
     assert.notDeepEqual(traceProblems(written), []);
   }
 });
+
+test('a Map or Set in an output is counted as left out, not recorded as empty', (t) => {
+  const r = recorder(t, { allow: ['found'] });
+  r.run(ROOT_META, (s) => s.set({ output: { found: new Map([['a', 1]]) } }));
+  r.run(ROOT_META, (s) => s.set({ output: new Set([1]) }));
+  const ends = events(r.path).filter((e) => e.event === 'end');
+  assert.deepEqual(ends.map((e) => [e.output?.found, e.dropped > 0]), [[undefined, true], [undefined, true]]);
+});
