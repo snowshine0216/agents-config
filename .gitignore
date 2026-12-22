@@ -21,9 +21,6 @@ __pycache__/
 
 # Skills live on disk only (provenance: .skill-lock.json, docs/third-party-skills.md).
 /skills/*
-# First-party eval entry point. Hidden from automatic client catalogs.
-!/skills/eval/
-!/skills/eval/**
 # Local trust-loop install backups.
 /backups/
 # Owned extra worktrees stay inside the repo.

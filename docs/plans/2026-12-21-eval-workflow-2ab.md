@@ -1,5 +1,7 @@
 # Plan · Eval workflow phases 2A and 2B
 
+> **STALE since 22 December 2026. Do not implement from this file.** Replaced by [One self-contained `eval` skill](2026-12-22-eval-skill.md). Kept for history.
+
 Source: `/Users/snow/orca/workspaces/tutor-app/walleye/tasks/plan-eval-workflow.md`
 
 Owner authorization on 2026-12-21: implement **2A and 2B only** on a non-main branch of `~/.agents`. Zero live spend. No gate activation. No Tutor production work. Phases 2C, 3A, 2D, 3B and 2E stay out of scope.
