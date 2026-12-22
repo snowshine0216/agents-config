@@ -3,9 +3,9 @@ const usd = (amount) => ({ amount, currency: 'USD' });
 const COVER = Object.fromEntries(['domain', 'generation', 'instructions', 'cost', 'latency']
   .map((k) => [k, { status: 'covered', note: 'n' }]));
 
-const planOf = ({ capability, mode, cases, bad, good }) => ({
+const planOf = ({ capability, mode, cases, bad, good, record }) => ({
   schema: 'eval-plan-v1', capability, decision: 'Whether a change is safe to ship', exclusions: ['Wording'], coverage: COVER,
-  rigor: { level: 'medium', reason: 'internal use' }, tracing: { mode: 'local', instrument: [] },
+  rigor: { level: 'medium', reason: 'internal use' }, tracing: { mode: 'local', instrument: [], record },
   errorAnalysis: { tracesRead: 10, shortfall: 'only ten exist' },
   ceilings: { spend: usd(1), calls: 10, retries: 0, requestTimeoutMs: 5000 }, trials: 1,
   failureModes: [{ id: mode.id, name: mode.name, category: 'execution', component: null, origin: 'owner-stated',
@@ -59,12 +59,11 @@ export const SQL_PROJECT = {
     capability: { id: 'sql-generator', name: 'SQL generator', description: 'Turns a sales question into SQL', entry: 'src/generate.mjs#generateSql' },
     mode: { id: 'wrong-rows', name: 'Wrong rows', pass: 'The query returns the reference rows', fail: 'A row is missing, extra or different' },
     cases: ['revenue', 'revenue-again'].map((id) => ({ id, input: { question: id }, expected: { rows: [['Ada', 300], ['Lin', 50]] } })),
-    bad: { sql: WRONG }, good: { sql: SUBQUERY },
+    bad: { sql: WRONG }, good: { sql: SUBQUERY }, record: ['question', 'sql', 'raw'],
   }),
   adapter: adapter(`import { generateSql } from '../src/generate.mjs';`,
     `  return generateSql({ question: testCase.input.question, complete });`),
   check: SQL_CHECK,
-  allow: ['question', 'sql', 'raw'],
   defect: { revenue: JOINED, 'revenue-again': WRONG },
   valid: { revenue: JOINED, 'revenue-again': SUBQUERY },
 };
@@ -84,6 +83,7 @@ export const ROUTER_PROJECT = {
     cases: [['outage', 'Checkout is down'], ['double-charge', 'Charged twice, site is down']].map(([id, subject]) =>
       ({ id, input: { subject, body: 'help' }, expected: { queues: ['payments', 'billing'], priority: 'p1' } })),
     bad: { queue: 'payments', priority: 'p3' }, good: { queue: 'billing', priority: 'p1' },
+    record: ['subject', 'body', 'queue', 'priority', 'raw'],
   }),
   adapter: adapter(`import { route } from '../src/route.mjs';`,
     `  const answer = await route({ ...testCase.input, complete });
@@ -94,7 +94,6 @@ export const ROUTER_PROJECT = {
   return { verdict: ok ? 'PASS' : 'FAIL', reason: ok ? 'escalated' : 'not escalated' };
 };
 `,
-  allow: ['subject', 'body', 'queue', 'priority', 'raw'],
   defect: { 'Checkout is down': 'payments:p1', 'Charged twice, site is down': 'billing:p3' },
   valid: { 'Checkout is down': 'payments:p1', 'Charged twice, site is down': 'billing:p1' },
 };

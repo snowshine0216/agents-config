@@ -45,8 +45,6 @@ export const suiteFiles = (plan, date) => [
   { path: 'evals/plan.json', content: `${JSON.stringify(plan, null, 2)}\n` },
   { path: 'evals/cases.jsonl', content: jsonl(plan.cases) },
   { path: 'evals/.gitignore', content: 'traces/\nresults/\n' },
-  // The fields traces and recordings may keep. Empty until the owner names them.
-  { path: 'evals/allow.json', content: '[]\n' },
   ...plan.failureModes.flatMap((mode) => modeFiles(plan, mode, date)),
   ...copied(plan.tracing).map((path) => ({ path: `evals/${path}`, content: template(`node/${path}`) })),
 ];

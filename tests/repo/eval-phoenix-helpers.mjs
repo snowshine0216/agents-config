@@ -45,11 +45,11 @@ export const fakeOtel = ({ onEnd, shutdown = async () => {} } = {}) => {
   return { load: async () => module, spans: exported, registered };
 };
 
-export const PLAN = () => threeCases({ tracing: { mode: 'platform', platform: 'phoenix', instrument: [] } });
+export const ALLOW = ['question', 'schema', 'sql', 'raw'];
+export const PLAN = () => threeCases({ tracing: { mode: 'platform', platform: 'phoenix', instrument: [], record: ALLOW } });
 const INPUTS = Object.fromEntries(PLAN().cases.map((c) => [c.id, c.input]));
 export const GOOD = 'SELECT region FROM orders';
 export const BAD = 'SELECT 1 FROM a JOIN b ON o.id = c.id';
-export const ALLOW = ['question', 'schema', 'sql', 'raw'];
 
 // The application: one request per case, with a model call and a parse under it.
 export const appRun = async (write, sqls, extra = {}) => {
@@ -68,7 +68,6 @@ export const SQLS = () => Object.fromEntries(PLAN().cases.map((c) => [c.id, GOOD
 
 export const platformProject = (t) => {
   const project = approve(t, PLAN());
-  put(project, 'evals/allow.json', JSON.stringify(ALLOW));
   put(project, 'evals/evaluators/wrong-join.mjs', `export const evaluate = ({ output }) => (typeof output?.sql !== 'string'
   ? { verdict: 'UNPROVEN', reason: 'no sql' } : { verdict: output.sql.includes('o.id = c.id') ? 'FAIL' : 'PASS', reason: 'join' });\n`);
   return project;

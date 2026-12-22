@@ -8,6 +8,8 @@ const tracing = s.object({
   mode: s.oneOf('local', 'platform'),
   platform: [s.oneOf('phoenix', 'langfuse', 'opentelemetry', 'other'), (t) => t.mode === 'platform'],
   instrument: texts,
+  // The only fields of inputs and outputs that are recorded. Required, and may be empty.
+  record: texts,
 });
 const ceilings = s.object({
   spend: s.object({ amount: s.amount, currency: s.currency }),

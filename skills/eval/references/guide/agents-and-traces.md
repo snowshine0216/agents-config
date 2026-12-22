@@ -77,10 +77,10 @@ await recorder.run({ name: 'ask', input: { question }, versions }, async (span) 
 });
 ```
 
-- Only named fields are kept, at every depth. `user.id` keeps that key only. The suite reads its names from `evals/allow.json`, which starts empty.
+- Only named fields are kept, at every depth. `user.id` keeps that key only. The suite takes its names from `tracing.record` in the approved plan, so the owner approves what is saved. Give an instrumented app the same list.
 - Name fields, never secrets. A secret typed inside an allowed text field is recorded. There is no pattern search for secrets.
 - Error messages are left out. Keys such as `thinking` and `reasoning`, and `<think>` blocks in text, are never kept.
-- A `PASS` cannot count on an output that was cut or had fields left out. Name every field an evaluator reads.
+- A `PASS` cannot count on a failed run, on an output that was cut or had fields left out, or on a recording that lacks part of its case's input. Name every input field of the cases and every field an evaluator reads.
 
 ## Phoenix
 

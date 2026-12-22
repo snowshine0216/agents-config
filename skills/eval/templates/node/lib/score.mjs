@@ -34,7 +34,7 @@ const counted = (suite, result, verdict, absent) => {
   const lacking = unrecorded(result, verdict, absent);
   if (lacking) return open('trace-input', lacking);
   return cutEvidence(result, events, verdict)
-    ? open('trace-shortened', 'the recorded output was cut or has fields left out; name them in allow.json and record again')
+    ? open('trace-shortened', 'the recorded output was cut or has fields left out; name them in tracing.record and record again')
     : { verdict, gaps: [] };
 };
 

@@ -57,7 +57,7 @@ test('only a Phoenix plan gets the Phoenix files', (t) => {
   const files = ['phoenix.mjs', 'import-traces.mjs', 'lib/phoenix-export.mjs', 'lib/phoenix-labels.mjs', 'lib/import-write.mjs'];
   const local = scaffolded(t);
   const phoenix = approve(t, PLAN());
-  const langfuse = approve(t, { ...PLAN(), tracing: { mode: 'platform', platform: 'langfuse', instrument: [] } });
+  const langfuse = approve(t, { ...PLAN(), tracing: { mode: 'platform', platform: 'langfuse', instrument: [], record: [] } });
   for (const file of files) {
     assert.deepEqual([local, phoenix, langfuse].map((p) => existsSync(join(p, 'evals', file))), [false, true, false], file);
   }

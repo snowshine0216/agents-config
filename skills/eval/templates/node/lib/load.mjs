@@ -23,8 +23,9 @@ const isMode = (m) => isObject(m) && id(m.id) && ['code', 'human', 'judge'].incl
 const whole = (v, min) => Number.isInteger(v) && v >= min;
 const isCeilings = (c) => isObject(c) && whole(c.requestTimeoutMs, 1) && whole(c.calls, 0) && whole(c.retries, 0)
   && Number.isFinite(c.spend?.amount) && c.spend.amount >= 0 && /^[A-Z]{3}$/.test(c.spend.currency);
+const isTracing = (t) => ['local', 'platform'].includes(t?.mode) && Array.isArray(t.record) && t.record.every(text);
 const isPlan = (p) => isObject(p) && p.schema === 'eval-plan-v1' && Array.isArray(p.failureModes) && p.failureModes.every(isMode)
-  && [p.cases, p.controls].every((list) => Array.isArray(list) && list.every(isObject)) && whole(p.trials, 1) && p.trials <= 1000 && ['local', 'platform'].includes(p.tracing?.mode) && isCeilings(p.ceilings);
+  && [p.cases, p.controls].every((list) => Array.isArray(list) && list.every(isObject)) && whole(p.trials, 1) && p.trials <= 1000 && isTracing(p.tracing) && isCeilings(p.ceilings);
 
 const isCase = (c) => id(c.id) && Array.isArray(c.failureModes) && c.failureModes.length > 0 && c.failureModes.every(id)
   && new Set(c.failureModes).size === c.failureModes.length && isObject(c.input);

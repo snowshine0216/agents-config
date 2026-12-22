@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { planDrift } from './lib/drift.mjs';
-import { ID, InputError, readAllow } from './lib/files.mjs';
+import { ID, InputError } from './lib/files.mjs';
 import { pairs } from './lib/grade.mjs';
 import { live } from './lib/live.mjs';
 import { loadSuite } from './lib/load.mjs';
@@ -47,12 +47,10 @@ const main = async () => {
   if (isLive && planDrift(suite.plan, suite.approved).length) {
     throw new InputError('plan.json is not the approved plan in evals/approved.json; no call was made');
   }
-  // The allowlist is read before the adapter, so a bad one stops the run before any call.
-  const allow = isLive ? readAllow(ROOT) : [];
   const adapter = isLive ? await import('./adapter.mjs') : null;
   const save = open('results', run);
   const outcome = isLive
-    ? await live(suite, wanted, save, { adapter, recorder: recorderFor(run, allow) })
+    ? await live(suite, wanted, save, { adapter, recorder: recorderFor(run, suite.plan.tracing.record) })
     : await replay(suite, wanted, save);
   const exit = outcome.stopped || outcome.written < expected ? 2 : 0;
   return { exit, body: { run, mode: isLive ? 'live' : 'replay', expected, ...outcome } };

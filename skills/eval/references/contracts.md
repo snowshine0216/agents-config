@@ -8,7 +8,6 @@ Files live in the target project under `evals/`. If the project already has an e
 |---|---|---|
 | `plan.json`, `cases.jsonl`, `rubrics/`, `controls/` | yes | The approved suite |
 | `approved.json` | yes | The digest the owner approved. See Approved plan |
-| `allow.json` | yes | The fields traces and recordings may keep. See Recorded content |
 | `recordings/`, `labels.jsonl`, `judges/` | yes | Evidence. Only sanitized content the owner approved |
 | `labelled/` | yes | `evals/labelled/` holds imported production traces with no case. They back labels and judge examples. The report does not read them |
 | `traces/`, `results/` | no | Local output of runs |
@@ -62,6 +61,7 @@ Files live in the target project under `evals/`. If the project already has an e
 | `mode` | string | yes | `local` or `platform` |
 | `platform` | string | when `mode` is `platform` | `phoenix`, `langfuse`, `opentelemetry`, `other` |
 | `instrument` | text array | yes | Product files to change. Empty means none. Each needs separate approval |
+| `record` | text array | yes | The only fields of inputs and outputs that are recorded, as dotted names. May be empty. See Recorded content |
 
 `ceilings`. All four are hard limits and must be stated. The default live budget is zero.
 
@@ -121,7 +121,7 @@ A judge with fewer than 20 `PASS` or 20 `FAIL` labels leaves the plan valid but 
     "latency": {"status": "covered", "note": "Request timeout"}
   },
   "rigor": {"level": "medium", "reason": "Internal reports, wrong numbers cause rework"},
-  "tracing": {"mode": "local", "instrument": []},
+  "tracing": {"mode": "local", "instrument": [], "record": ["question", "schema", "sql", "note", "raw"]},
   "errorAnalysis": {"tracesRead": 30, "shortfall": "Only 30 recorded questions exist"},
   "ceilings": {"spend": {"amount": 0, "currency": "USD"}, "calls": 0, "retries": 0, "requestTimeoutMs": 30000},
   "trials": 1,
@@ -201,7 +201,7 @@ Reformatting or reordering keys keeps the digest. Any change of value or array o
 
 `scaffold.mjs --project DIR --digest SHA` creates the suite only for the plan with that digest.
 
-Digest of the example plan: `4755d2e11e503a1158975f89dfab3e3babdf80c9c1807b98dd4afdfb883f7cc8`
+Digest of the example plan: `579bb6a384698fa26688f958e9d3760c7dff7dbe2392d76d470a002ae21db748`
 
 ## Approved plan
 
@@ -211,7 +211,7 @@ The approved plan stays the authority after the suite is built.
 
 | What | Rule | If broken |
 |---|---|---|
-| `plan.json` | Its digest equals the one in `approved.json` | `plan-drift`. `run.mjs --live` refuses with exit 2 before it loads the adapter or makes a call, also when `approved.json` is missing |
+| `plan.json` | Its digest equals the one in `approved.json` | `plan-drift`. `run.mjs --live` refuses with exit 2 before it loads the adapter or makes a call, also when `approved.json` is missing. `import-traces.mjs` refuses with exit 2 before it writes anything |
 | Cases | Every plan case is in `cases.jsonl` with the same canonical JSON. Added cases are fine, for example regression cases | `case-drift`, naming the case |
 | Controls | Every plan control is in `controls/` with the same canonical JSON. Added controls are fine | The suite check fails. The report does not read controls |
 | Rubrics | Up to version `0.1` the Definition, PASS, FAIL, Edge cases and Ignore text and the Examples table rows are the plan's, ignoring runs of whitespace | `rubric-drift`. To change a rule, raise the version and add a changelog row |
@@ -438,7 +438,8 @@ Gaps
 - A judge result comes from a judge that is not trusted. Its verdict is advisory.
 - A rubric is incomplete or missing.
 - `plan-drift`, `case-drift` or `rubric-drift`. See Approved plan.
-- A recorded root `input` has a field that the case also has, with another value.
+- A recorded root `input` differs from the case, or lacks part of it (`trace-input`, see Trace events).
+- A `PASS` rests on a run that did not finish (`trace-failed`) or on a shortened output (`trace-shortened`).
 - A failure mode in the plan has no case in `cases.jsonl`.
 - A result lacks a required field, has a wrong type or an unknown field, or names another run. It is not counted.
 - A label is stale: the labeler's latest line has an older rubric version. It counts for nothing.
@@ -459,7 +460,7 @@ The report names the mode or modes it graded, in its JSON and summary. A replay 
 | Finding | Effect |
 |---|---|
 | The suite drifted from the approved plan, a code evaluator gets a control wrong or crashes, a rubric is incomplete, a trace is incomplete or doubled, the report stays green on a tampered copy or does not pass the clean one, or a check changed the project | `FAIL` |
-| A code evaluator returns `UNPROVEN`, a case and trial has no recording, a recorded output is shortened, or a label is stale | `UNPROVEN` |
+| A code evaluator returns `UNPROVEN`, a case and trial has no recording, a recording is of a failed run, has a shortened output or does not confirm the case's input, or a label is stale | `UNPROVEN` |
 | A `human` or `judge` evaluator. It needs a person or a model call, so it is reported as not run offline, with the reason, never as proven | Not run offline makes the suite check `UNPROVEN` when nothing else fails |
 
 ## What this does not protect against
@@ -508,7 +509,7 @@ Rubric names, owners, changelogs and any text outside the compared parts are not
 | `usage` | object | end | on `model` spans | As in results |
 | `documents` | ID array | end | on `retrieval` spans | Retrieved document IDs |
 | `endState` | free-form object | end | no | On the root span: what actually changed |
-| `truncated` | array | both | no | Objects with `field` text, for example `output.sql`, and `originalLength` integer. For a shortened text or list |
+| `truncated` | array | both | no | Objects with `field` text, for example `output.sql` or `input.rows.0.name` (a list item by position), `originalLength` integer, and for a shortened text `sha256` of the full original. For a shortened text or list |
 | `dropped` | integer | both | no | Values left out of this line by the allowlist, or that could not be recorded |
 | `lost` | integer | end | no | On the root span: events of this trace that could not be written |
 
@@ -518,7 +519,13 @@ A trace is **complete** when every start has exactly one end, every parent exist
 
 **Shortened output.** The root's `output` or `endState` is shortened when its end line has `dropped` above 0, or `truncated` names a field outside `input`. A shortened output cannot give a counted `PASS` in replay, or from a human label: the gap is `trace-shortened`. A `FAIL` still counts. An evaluator that reads other spans returns `UNPROVEN` when `dropped` or `truncated` hides what its rule needs.
 
-A recorded `input` text that was shortened agrees with its case when it is the start of the case's text and `originalLength` is that text's length.
+**Recorded input against the case.** The root's `input` is compared with the case's `input`, key by key at every depth.
+
+- A recorded value that differs is the gap `trace-input`, and no verdict counts. A shortened text agrees only when `originalLength` and `sha256` match the case's full text.
+- Something of the case that the recording lacks, or cannot confirm, stops a `PASS` in replay: the same gap, naming the field. Add it to `tracing.record`, get the plan approved and record again. A `FAIL` still counts.
+- Not seen: a field that was left out of the recording and has since been removed from the case.
+
+**Failed runs.** When the root's end `status` is `error` or `timeout`, replay writes `UNPROVEN` with the reason `the capability did not finish: <status>`, as the live run did, and the report counts no `PASS` on that trace (gap `trace-failed`).
 
 **Trace count.** A run has one trace for each case and trial, shared by that case's failure modes.
 
@@ -527,10 +534,10 @@ A recorded `input` text that was shortened agrees with its case when it is the s
 
 ## Recorded content
 
-`evals/allow.json` is a JSON array of field names, for example `["question", "sql", "raw"]`. `scaffold.mjs` writes `[]`: nothing is recorded until fields are named. It is applied to `input`, `output` and `endState`, by the recorder, before any export, and again by the importer.
+`tracing.record` in the plan lists field names, for example `["question", "sql", "raw"]`. It decides what is written to disk, committed in recordings and sent to Phoenix, so the owner approves it with the plan: the plan summary lists the names and where their values go. With `[]` nothing is recorded. Changing it needs a new approval. It is applied to `input`, `output` and `endState`, by the recorder, before any export, and again by the importer.
 
 - A name is a dotted path. Only that field is kept, at every depth: `user` alone keeps no key inside an object, `user.id` keeps one. Lists are looked through, so `rows.name` applies to each item.
-- Text is shortened to 4,000 characters and a list to 1,000 items, both noted in `truncated`. `<think>` blocks are removed, and keys such as `thinking` and `reasoning` are never kept.
+- Text is shortened to 4,000 characters and a list to 1,000 items, both noted in `truncated`. A shortened text also states the `sha256` of its full original. A text with a removed `<think>` block states none, and a field that was left out is never hashed: a hash of a short private value can be guessed. `<think>` blocks are removed, and keys such as `thinking` and `reasoning` are never kept.
 - Error messages are not recorded unless the app's recorder is created with `errorMessages: true`.
 - The allowlist picks fields. It does not search text for secrets.
 
@@ -554,11 +561,11 @@ A recorded `input` text that was shortened agrees with its case when it is the s
 
 ## Platform export
 
-Only Phoenix has a converter, `evals/import-traces.mjs --export FILE [--labeler NAME]`, copied when `tracing` is `platform` and `phoenix`. Other platforms need the same trace and label formats, and no converter is provided. **The shape comes from the documentation and has not been captured from a running server.**
+The importer refuses with exit 2 when `plan.json` is not the approved plan. It keeps the fields of `tracing.record`. Only Phoenix has a converter, `evals/import-traces.mjs --export FILE [--labeler NAME]`, copied when `tracing` is `platform` and `phoenix`. Other platforms need the same trace and label formats, and no converter is provided. **The shape comes from the documentation and has not been captured from a running server.**
 
 The file is `{ "spans": [...], "annotations": [...] }`: the elements of Phoenix's span list and span annotation list, all pages. The importer reads the file only. Exit 0 all imported, 1 something rejected, 2 bad input.
 
-Span attributes it reads, beside OpenInference's: `eval.kind`, `eval.case`, `eval.trial`, `eval.versions.*`, `eval.status`, and `eval.spans` on the root, which is the number of spans the trace started. `evals/phoenix.mjs` sets them. A trace is rejected when a span has no end, a parent is missing, a span is listed twice, the count differs, the root has no versions or a kind cannot be mapped. A second trace for a case and trial is rejected, and nothing is overwritten.
+Span attributes it reads, beside OpenInference's: `eval.kind`, `eval.case`, `eval.trial`, `eval.versions.*`, `eval.status`, `eval.documents`, and `eval.spans` on the root, which is the number of spans the trace started. A span failed when the OpenTelemetry status or `eval.status` says so. `evals/phoenix.mjs` sets them. A trace is rejected when a span has no end, a parent is missing, a span is listed twice, the count differs, the root has no versions or a kind cannot be mapped. A second trace for a case and trial is rejected, and nothing is overwritten.
 
 An annotation becomes a label only when `annotator_kind` is `HUMAN`, it is on the root span, its name is `<failure-mode-id>-v<MAJOR.MINOR>` for a known failure mode and a version not above the rubric file's, its label is `PASS` or `FAIL`, and it has an explanation (the note) and a labeler (`user_id`, `metadata.labeler` or `--labeler`). `metadata.split` becomes `split`. The label ID comes from the annotation ID and its update time, so importing again adds nothing and a relabel adds a line.
 

@@ -131,9 +131,9 @@ test('the contract states the rules the scripts added', () => {
 
 test('the contract and SKILL.md state the recording, import and judge prompt rules', () => {
   const contracts = readSkill('references/contracts.md');
-  for (const phrase of [/`allow\.json`/, /\| `dropped` \|/, /\| `lost` \|/, /trace-shortened/, /`evals\/labelled\/`/, /recording-failed/,
+  for (const phrase of [/`tracing\.record`/, /\| `dropped` \|/, /\| `lost` \|/, /trace-shortened/, /`evals\/labelled\/`/, /recording-failed/,
     /<failure-mode-id>-v<MAJOR\.MINOR>/, /## Platform export/, /run\(\{ testCase, call, trace \}\)/]) assert.match(contracts, phrase);
   const skill = readSkill('SKILL.md');
-  for (const phrase of [/allow\.json/, /scripts\/judge-prompt\.mjs/, /metrics\.mjs/, /import-traces\.mjs/, /trace\.mjs/, /phoenix\.mjs/,
+  for (const phrase of [/tracing\.record/, /scripts\/judge-prompt\.mjs/, /metrics\.mjs/, /import-traces\.mjs/, /trace\.mjs/, /phoenix\.mjs/,
     /not been run against a Phoenix server/]) assert.match(skill, phrase);
 });

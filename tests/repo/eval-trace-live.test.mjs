@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { node, put } from './eval-suite-helpers.mjs';
-import { editLines, passing, replayReport, threeCases } from './eval-tamper-helpers.mjs';
+import { editJson, editLines, passing, replayReport, threeCases } from './eval-tamper-helpers.mjs';
 import { read } from './eval-skill-helpers.mjs';
 import { byTrace, events, starts, traceProblems } from './eval-trace-helpers.mjs';
 
@@ -26,20 +26,16 @@ export const run = async ({ testCase, call, trace }) => {
 };
 `;
 
-const live = (t, { adapter = ADAPTER, allow = ['question', 'sql', 'raw', 'table'], ceilings = {} } = {}) => {
-  const project = passing(t, { plan: threeCases({ ceilings: { ...CEILINGS, ...ceilings } }) });
+const planWith = (ceilings) => threeCases({ ceilings: { ...CEILINGS, ...ceilings },
+  tracing: { mode: 'local', instrument: [], record: ['question', 'schema', 'sql', 'raw', 'table'] } });
+const live = (t, { adapter = ADAPTER, ceilings = {} } = {}) => {
+  const project = passing(t, { plan: planWith(ceilings) });
   put(project, 'evals/adapter.mjs', adapter);
-  put(project, 'evals/allow.json', JSON.stringify(allow));
   const r = node(join(project, 'evals/run.mjs'), ['--live', '--run', 'l'], { cwd: project });
   return { project, ...r };
 };
 const traces = (project) => [...byTrace(events(join(project, 'evals/traces/l.jsonl'))).values()];
 const report = (project, run = 'l') => node(join(project, 'evals/report.mjs'), ['--run', run], { cwd: project });
-
-test('a new suite records no content until fields are named', (t) => {
-  const project = passing(t);
-  assert.deepEqual(JSON.parse(read(join(project, 'evals/allow.json'))), []);
-});
 
 test('every attempt is a model span under the case, retries are linked, and steps are spans', (t) => {
   const r = live(t);
@@ -69,10 +65,10 @@ test('an unreadable reply shows as a failed parse and the case as not finished',
   assert.equal(report(r.project).json.verdict, 'UNPROVEN');
 });
 
-test('an invalid allowlist stops the run before any call', (t) => {
-  const project = passing(t, { plan: threeCases({ ceilings: CEILINGS }) });
+test('a plan whose recorded fields are not names stops the run before any call', (t) => {
+  const project = passing(t, { plan: planWith({}) });
   put(project, 'evals/adapter.mjs', ADAPTER);
-  put(project, 'evals/allow.json', '{"all": true}');
+  editJson(project, 'evals/plan.json', (p) => ({ ...p, tracing: { ...p.tracing, record: { all: true } } }));
   const r = node(join(project, 'evals/run.mjs'), ['--live', '--run', 'l'], { cwd: project });
   assert.equal(r.code, 2);
   assert.equal(existsSync(join(project, 'calls.log')), false);

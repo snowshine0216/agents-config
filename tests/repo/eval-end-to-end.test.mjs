@@ -24,7 +24,6 @@ const build = (spec, { project, skill }) => {
   const [mode] = spec.plan.failureModes;
   put(project, `evals/evaluators/${mode.id}.mjs`, spec.check);
   put(project, 'evals/adapter.mjs', spec.adapter);
-  put(project, 'evals/allow.json', JSON.stringify(spec.allow));
 };
 
 // A live run with the fake client, its traces kept as the recordings, then a replay of them.

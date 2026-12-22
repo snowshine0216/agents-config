@@ -6,7 +6,8 @@
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { InputError, isObject, readAllow, readJson } from './lib/files.mjs';
+import { planDrift } from './lib/drift.mjs';
+import { InputError, isObject, readJson } from './lib/files.mjs';
 import { appendLabels, sortTraces, writeTraces } from './lib/import-write.mjs';
 import { loadSuite } from './lib/load.mjs';
 import { convertSpans } from './lib/phoenix-export.mjs';
@@ -34,7 +35,11 @@ const spanIndex = (spans) => spans.reduce((map, s) => map.set(s?.context?.span_i
 const main = () => {
   const data = readExport();
   const suite = loadSuite(ROOT);
-  const converted = convertSpans(data.spans, readAllow(ROOT));
+  // The plan names the fields that may be saved, so only the approved plan may name them.
+  if (planDrift(suite.plan, suite.approved).length) {
+    throw new InputError('plan.json is not the approved plan in evals/approved.json; nothing was written');
+  }
+  const converted = convertSpans(data.spans, suite.plan.tracing.record);
   const sorted = sortTraces(ROOT, converted.traces, new Set(suite.cases.map((c) => c.id)));
   const usable = new Map([...sorted.fresh, ...sorted.known].map((t) => [t.id, { case: t.root.case }]));
   const labelled = convertAnnotations(data.annotations,

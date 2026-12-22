@@ -23,7 +23,6 @@ for (const [status, send] of [['error', `() => Promise.reject(new Error('503'))`
   test(`a live run that ended in ${status} replays as UNPROVEN with the same reason`, (t) => {
     const project = passing(t, { plan: threeCases({ ceilings: CEILINGS }) });
     put(project, 'evals/adapter.mjs', ADAPTER(send));
-    put(project, 'evals/allow.json', '["question", "schema", "sql"]');
     const run = (args) => node(join(project, 'evals/run.mjs'), args, { cwd: project });
     assert.equal(run(['--live', '--run', 'l']).code, 0);
     mkdirSync(join(project, 'evals/recordings'), { recursive: true });

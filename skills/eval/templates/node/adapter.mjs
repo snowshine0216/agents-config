@@ -16,7 +16,7 @@
 // Each attempt is recorded as a model span. Give `call` a `name` and an `input` object to record with it.
 // Record the other steps with `trace`: trace.tool(name, input, work), trace.retrieval, trace.delivery,
 // trace.parse(name, raw, parser) and trace.span({ kind, name, input }, work). A span's work receives
-// { set({ output, documents, endState }) }. Only fields named in evals/allow.json are kept.
+// { set({ output, documents, endState }) }. Only the fields in the approved plan's tracing.record are kept.
 // Return only what the user receives: never hidden reasoning.
 //
 // Report unknown numbers as null, never 0. Turn off the client's own retries.

@@ -54,6 +54,8 @@ PLAN
 
 Fix every listed problem. Then show the owner the whole plan, its summary, blocked judges and digest in the chat. Do not show a plan that fails.
 
+`tracing.record` lists the only fields that get saved, committed and, with Phoenix, sent. Name every field a case input has and every field an evaluator or labeler reads, and no secret. Say the list to the owner.
+
 The script cannot judge these, so check them yourself: the failures are the ones that matter, each PASS and FAIL rule is observable, the valid neighbour really is valid, and the live budget is zero unless the owner set another.
 
 ### 4. Approve
@@ -81,8 +83,7 @@ It creates new files only and refuses overwrites and links. If the project alrea
 | `evaluators/` | One stub per failure mode. A stub returns `UNPROVEN`. Write each check from its rubric |
 | `adapter.mjs` | Fill in to call the real capability. Every paid request goes through `call` |
 | `run.mjs`, `report.mjs`, `lib/` | Runner with ceilings and the report. Do not weaken them to get a pass |
-| `trace.mjs` | Records what happened. The adapter and an instrumented app both use it |
-| `allow.json` | The fields traces may keep. Starts as `[]`. Name every field an evaluator or labeler reads, and no secret |
+| `trace.mjs` | Records what happened, only the fields in `tracing.record`. The adapter and an instrumented app both use it |
 | `metrics.mjs` | Agreement and judge quality, with counts |
 | `phoenix.mjs`, `import-traces.mjs` | Only for a Phoenix plan |
 | `recordings/`, `labels.jsonl`, `judges/` | Committed evidence. Sanitized content the owner approved. You add these |
@@ -90,7 +91,7 @@ It creates new files only and refuses overwrites and links. If the project alrea
 
 The formats are in [contracts.md](references/contracts.md). Recordings are written in its trace format. The suite must run without `~/.agents`. In a Python project, write the runner and report in Python with the same formats.
 
-To record: with approved spend, `node evals/run.mjs --live` writes `evals/traces/<run>.jsonl`. After the owner has read it, copy it to `evals/recordings/`. A recording whose output was cut or had fields left out cannot give `PASS`.
+To record: with approved spend, `node evals/run.mjs --live` writes `evals/traces/<run>.jsonl`. After the owner has read it, copy it to `evals/recordings/`. A recording of a failed run, with a cut output, or lacking part of its case's input cannot give `PASS`.
 
 ### 6. Prove the suite can fail
 
