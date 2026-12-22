@@ -1,0 +1,29 @@
+// Trace completeness, as defined in contracts.md.
+export const byTrace = (events) => events.reduce((map, e) => map.set(e.trace, [...(map.get(e.trace) ?? []), e]), new Map());
+
+export const rootOf = (events) => events.find((e) => e.event === 'start' && e.parent === null);
+
+export const traceProblems = (events) => {
+  const starts = events.filter((e) => e.event === 'start');
+  const ends = events.filter((e) => e.event === 'end');
+  const count = (list, span) => list.filter((e) => e.span === span).length;
+  const spans = new Set(starts.map((s) => s.span));
+  const roots = starts.filter((s) => s.parent === null);
+  return [
+    ...[...spans].filter((span) => count(starts, span) !== 1).map((span) => `span ${span} starts twice`),
+    ...[...spans].filter((span) => count(ends, span) !== 1).map((span) => `span ${span} does not have exactly one end`),
+    ...ends.filter((e) => !spans.has(e.span)).map((e) => `span ${e.span} ends without a start`),
+    ...starts.filter((s) => s.parent !== null && !spans.has(s.parent)).map((s) => `span ${s.span} has a missing parent`),
+    ...(roots.length === 1 ? [] : [`has ${roots.length} root spans, not one`]),
+    ...(roots.length !== 1 || (roots[0].versions && typeof roots[0].versions === 'object') ? [] : ['the root has no versions']),
+  ];
+};
+
+// Why this trace cannot serve as evidence for a case and trial, or null.
+export const evidenceProblem = (events, testCase, trial) => {
+  if (!events?.length) return 'the trace is not found';
+  const [first] = traceProblems(events);
+  if (first) return first;
+  const root = rootOf(events);
+  return root.case === testCase && root.trial === trial ? null : 'the trace ran another case or trial';
+};

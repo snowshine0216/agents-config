@@ -1,0 +1,35 @@
+// Current and stale human labels. A labeler's latest line for a trace and failure mode is the one that counts.
+const keyOf = (l) => JSON.stringify([l.trace, l.failureMode, l.labeler]);
+
+// Sorted by time, so later entries replace earlier ones; equal times keep file order.
+export const latest = (lines, key) => [...new Map([...lines].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+  .map((line) => [key(line), line])).values()];
+
+const older = (a, b) => {
+  const [major, minor] = a.split('.').map(Number);
+  const [major2, minor2] = b.split('.').map(Number);
+  return major < major2 || (major === major2 && minor < minor2);
+};
+
+export const staleLabels = (labels, rubrics) => latest(labels, keyOf).filter((l) => {
+  const version = rubrics.get(l.failureMode)?.version;
+  return Boolean(version) && older(l.rubricVersion, version);
+});
+
+const agreed = (values) => (new Set(values).size === 1 ? values[0] : null);
+
+// trace -> { label, split } from current labels; null where labelers differ.
+export const currentLabels = (labels, failureMode, version) => {
+  const current = latest(labels.filter((l) => l.failureMode === failureMode), keyOf)
+    .filter((l) => l.rubricVersion === version);
+  const grouped = current.reduce((map, l) => map.set(l.trace, [...(map.get(l.trace) ?? []), l]), new Map());
+  return new Map([...grouped].map(([trace, own]) =>
+    [trace, { label: agreed(own.map((l) => l.label)), split: agreed(own.map((l) => l.split ?? null)) }]));
+};
+
+export const labelCounts = (current) => {
+  const count = (label) => [...current.values()].filter((v) => v.label === label).length;
+  return { pass: count('PASS'), fail: count('FAIL') };
+};
+
+export const isBlocked = ({ pass, fail }) => pass < 20 || fail < 20;
