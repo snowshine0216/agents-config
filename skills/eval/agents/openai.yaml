@@ -1,0 +1,5 @@
+interface:
+  display_name: "Eval"
+  short_description: "Plan, build, run and audit evals"
+policy:
+  allow_implicit_invocation: true
