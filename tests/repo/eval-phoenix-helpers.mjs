@@ -11,7 +11,23 @@ export const { createRecorder } = await import(join(TEMPLATE, 'trace.mjs'));
 const iso = (date) => date.toISOString().replace('Z', '+00:00');
 const hex = (n, size) => n.toString(16).padStart(size, '0');
 
-export const fakeOtel = ({ onEnd, shutdown } = {}) => {
+const STATUS = ['UNSET', 'OK', 'ERROR'];
+
+// One span that lands in `exported` when it ends.
+const fakeSpan = ({ name, options, ids, parent }, exported, onEnd) => {
+  let attributes = { ...options.attributes };
+  let code = 0;
+  const end = (at) => {
+    onEnd?.();
+    exported.push({ name, context: { trace_id: ids.traceId, span_id: ids.spanId }, parent_id: parent?.spanContext().spanId ?? null,
+      span_kind: attributes['openinference.span.kind'], start_time: iso(options.startTime), end_time: iso(at),
+      status_code: STATUS[code], status_message: '', attributes, events: [] });
+  };
+  return { spanContext: () => ids, end, setStatus: (status) => { code = status.code; },
+    setAttributes: (more) => { attributes = { ...attributes, ...more }; } };
+};
+
+export const fakeOtel = ({ onEnd, shutdown = async () => {} } = {}) => {
   const exported = [];
   const registered = [];
   let spans = 0;
@@ -21,21 +37,9 @@ export const fakeOtel = ({ onEnd, shutdown } = {}) => {
     const parent = options.root ? undefined : context?.span;
     if (!parent) traces += 1;
     const ids = { traceId: parent ? parent.spanContext().traceId : hex(traces, 32), spanId: hex(spans, 16) };
-    let attributes = { ...options.attributes };
-    let code = 0;
-    return {
-      spanContext: () => ids,
-      setAttributes: (more) => { attributes = { ...attributes, ...more }; },
-      setStatus: (status) => { code = status.code; },
-      end: (at) => {
-        onEnd?.();
-        exported.push({ name, context: { trace_id: ids.traceId, span_id: ids.spanId }, parent_id: parent?.spanContext().spanId ?? null,
-          span_kind: attributes['openinference.span.kind'], start_time: iso(options.startTime), end_time: iso(at),
-          status_code: ['UNSET', 'OK', 'ERROR'][code], status_message: '', attributes, events: [] });
-      },
-    };
+    return fakeSpan({ name, options, ids, parent }, exported, onEnd);
   };
-  const provider = { getTracer: () => ({ startSpan }), shutdown: shutdown ?? (async () => {}) };
+  const provider = { getTracer: () => ({ startSpan }), shutdown };
   const module = { register: (options) => { registered.push(options); return provider; }, SpanStatusCode: { OK: 1, ERROR: 2 },
     context: { active: () => ({}) }, trace: { setSpan: (context, span) => ({ ...context, span }) } };
   return { load: async () => module, spans: exported, registered };

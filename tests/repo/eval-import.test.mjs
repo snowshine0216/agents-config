@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { jsonl, put, snapshot, tmp } from './eval-suite-helpers.mjs';
-import { read } from './eval-skill-helpers.mjs';
+import { jsonl, put, script, snapshot, tmp } from './eval-suite-helpers.mjs';
+import { read, walk } from './eval-skill-helpers.mjs';
 import { BAD, GOOD, SQLS, annotation, appRun, exportOf, importFile, platformProject, rootSpan, verdictOf } from './eval-phoenix-helpers.mjs';
 
 const labels = (project) => (existsSync(join(project, 'evals/labels.jsonl'))
@@ -173,4 +173,15 @@ test('a span ID used in two traces takes no label', async (t) => {
   const r = importFile(project, { spans: [...spans, other], annotations: [annotation(root)] });
   assert.deepEqual([r.code, labels(project)], [1, []], r.stdout);
   assert.match(JSON.stringify(r.json.rejected), /more than one span/);
+});
+
+test('a Phoenix suite passes the suite check and imports nothing outside itself', async (t) => {
+  const project = platformProject(t);
+  importFile(project, { spans: await exportOf(), annotations: [] });
+  const checked = script('check-suite.mjs', ['--project', project]);
+  assert.equal(checked.code, 0, checked.stdout);
+  for (const file of walk(join(project, 'evals')).filter((p) => p.endsWith('.mjs'))) {
+    assert.doesNotMatch(read(file), /\.agents|skills\/eval/, file);
+    for (const [, from] of read(file).matchAll(/from '([^']+)'/g)) assert.match(from, /^(node:|\.\.?\/)/, file);
+  }
 });

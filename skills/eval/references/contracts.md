@@ -10,7 +10,7 @@ Files live in the target project under `evals/`. If the project already has an e
 | `approved.json` | yes | The digest the owner approved. See Approved plan |
 | `allow.json` | yes | The fields traces and recordings may keep. See Recorded content |
 | `recordings/`, `labels.jsonl`, `judges/` | yes | Evidence. Only sanitized content the owner approved |
-| `labelled/` | yes | Imported production traces with no case. They back labels and judge examples. The report does not read them |
+| `labelled/` | yes | `evals/labelled/` holds imported production traces with no case. They back labels and judge examples. The report does not read them |
 | `traces/`, `results/` | no | Local output of runs |
 
 ## Common rules
