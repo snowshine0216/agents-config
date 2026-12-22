@@ -183,6 +183,19 @@ app (dev / prod) -> OpenTelemetry -> Phoenix: view, monitor, label
 - **One evidence format.** `import-traces.mjs` converts a Phoenix export into the format above. Evaluators, completeness checks and reports work the same in both modes.
 - **Production instrumentation changes product code.** The plan lists the files, and it needs separate approval.
 
+**Phoenix setup rules** (from its docs, read 22 December 2026, not yet tried)
+
+| Topic | Rule |
+|---|---|
+| Node | `@arizeai/phoenix-otel` sends traces and needs Node 22.15 or later. `@arizeai/phoenix-client` reads spans and span annotations |
+| Dev and prod | One project each, for example `my-app-dev` and `my-app-prod` |
+| Labels | One categorical annotation per rubric, PASS or FAIL, with the explanation field for the note. No version field was found, so the version goes in the name: `wrong-join-v1` |
+| Label level | Label the root span. A client call for reading trace or session annotations was not found |
+| Security | Authentication is **off by default**. Turn it on, set `PHOENIX_SECRET`, change the default admin password and create API keys before any real data |
+| Outbound data | Web analytics are on by default. Set `PHOENIX_TELEMETRY_ENABLED=false` |
+| Masking | `OPENINFERENCE_HIDE_*` settings are documented, but prove them with a planted test value before relying on them |
+| Monitoring | Charts cover errors, latency, tokens, cost and label scores. No alerting was found, so production alerts need another tool |
+
 **Keeping and labelling production traces**
 
 1. Keep dev and prod apart: separate projects, or separate instances for sensitive data.
@@ -304,7 +317,7 @@ Four pull requests. Each merge needs the owner's go-ahead.
 - [ ] The plan format fits non-SQL work. Task 10 gives early evidence, and Tutor gives real evidence.
 - [ ] Agents follow the local file map when upstream text says to load another skill. Inspect the live transcripts.
 
-- [ ] Phoenix supports the whole labelling loop from Node: a PASS or FAIL label, a note, the rubric version, and export. Check in Task 8.
+- [ ] The documented Phoenix labelling loop works from Node: label the root span PASS or FAIL, add a note, carry the rubric version in the name, and export. Check in Task 8.
 
 ## Not doing
 
