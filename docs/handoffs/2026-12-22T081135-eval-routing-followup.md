@@ -1,5 +1,7 @@
 # Handoff
 
+> **STALE since 22 December 2026. Do not resume round 37 or phase 2C from this file.** The owner dropped the eval routing work. Continue from [the new plan](../plans/2026-12-22-eval-skill.md).
+
 ## Active work
 
 - Goal and accepted scope: fix the four required findings from the Codex review of `5374647` (eval routing, round 37). The owner merged PR #37 first and asked for this follow-up. Scope: routing and suite code under `scripts/trust-loop/` and `scripts/eval/`, plus their tests. Out of scope: eval phases 2C, 3A, 2D, 3B and 2E, live or paid calls, eval gate activation, Tutor production work.
