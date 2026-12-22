@@ -5,7 +5,7 @@ const keyOf = (l) => JSON.stringify([l.trace, l.failureMode, l.labeler]);
 export const latest = (lines, key) => [...new Map([...lines].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
   .map((line) => [key(line), line])).values()];
 
-const older = (a, b) => {
+export const older = (a, b) => {
   const [major, minor] = a.split('.').map(Number);
   const [major2, minor2] = b.split('.').map(Number);
   return major < major2 || (major === major2 && minor < minor2);

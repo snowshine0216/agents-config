@@ -9,6 +9,11 @@ const COPIED = ['run.mjs', 'report.mjs', 'adapter.mjs', 'trace.mjs',
   ...['assess', 'canonical', 'content', 'drift', 'event', 'files', 'grade', 'guard', 'judge', 'labels', 'live', 'load', 'replay', 'results', 'rubric', 'rubric-rules', 'score', 'traces']
     .map((name) => `lib/${name}.mjs`)];
 
+// Only for a plan that traces to Phoenix. Other platforms have no converter.
+const PHOENIX = ['phoenix.mjs', 'import-traces.mjs',
+  ...['otel-attributes', 'phoenix-content', 'phoenix-export', 'phoenix-labels', 'import-write'].map((name) => `lib/${name}.mjs`)];
+const copied = ({ mode, platform }) => [...COPIED, ...(mode === 'platform' && platform === 'phoenix' ? PHOENIX : [])];
+
 const template = (path) => readFileSync(join(TEMPLATES, path), 'utf8');
 const oneLine = (text) => String(text).replace(/\s+/g, ' ').trim();
 // A section line must not read as a heading.
@@ -43,5 +48,5 @@ export const suiteFiles = (plan, date) => [
   // The fields traces and recordings may keep. Empty until the owner names them.
   { path: 'evals/allow.json', content: '[]\n' },
   ...plan.failureModes.flatMap((mode) => modeFiles(plan, mode, date)),
-  ...COPIED.map((path) => ({ path: `evals/${path}`, content: template(`node/${path}`) })),
+  ...copied(plan.tracing).map((path) => ({ path: `evals/${path}`, content: template(`node/${path}`) })),
 ];
