@@ -50,20 +50,27 @@ Check it yourself before showing it. Do not show a plan that fails any line:
 - Every failure mode has a control that must fail and a valid neighbour that must pass.
 - Cases cover the final outcome, and the component where the failure starts when it can be observed.
 - IDs are unique and every reference resolves.
-- Each evaluator is `code`, `human` or `judge`. Prefer code. A judge says why code cannot decide and passes the judge gates.
+- Money has a currency, such as USD or CNY.
+- Each evaluator is `code`, `human` or `judge`. Prefer code. A judge says why code cannot decide and states how many human labels exist.
 - Ceilings for spend, calls, retries and time per request are stated. The live budget defaults to zero.
 - The number of traces read, and any shortfall, is stated.
 - The trace mode and any product files to change are stated.
 
 ### 4. Approve
 
-Ask the owner for an explicit yes. Silence or "looks fine so far" is not a yes. The yes covers that exact plan. If the plan changes, ask again.
+Ask the owner for an explicit yes. Silence or "looks fine so far" is not a yes. The yes covers that exact plan. If any value in it changes, ask again. Reformatting is not a change.
 
 ### 5. Build
 
 Create only new files under `evals/` (or the project's own eval folder, adding only what is missing). Never overwrite a file or follow a link out of the project.
 
-`plan.json`, `cases.jsonl`, `rubrics/`, `controls/`, `evaluators/`, `run.mjs` (calls the real capability, enforces ceilings, writes one result per case), `trace.mjs`, `metrics.mjs` if labels are compared, `import-traces.mjs` if a platform is used, `report.mjs`, and `traces/` and `results/` ignored by Git.
+| Files | Content |
+|---|---|
+| `plan.json`, `cases.jsonl`, `rubrics/`, `controls/` | The approved suite |
+| `evaluators/`, `run.mjs`, `report.mjs` | `run.mjs` calls the real capability, enforces ceilings and writes one result per expected result |
+| `trace.mjs`, `metrics.mjs`, `import-traces.mjs` | Tracing; agreement and judge numbers if labels are compared; import only with a platform |
+| `recordings/`, `labels.jsonl`, `judges/` | Committed evidence. Sanitized content the owner approved |
+| `traces/`, `results/` | Local output, ignored by Git |
 
 The formats are in [contracts.md](references/contracts.md). The suite must run without `~/.agents`. In a Python project, write the runner and report in Python with the same formats.
 
@@ -82,8 +89,8 @@ Counts and verdict come from the suite's own report command, not from your readi
 
 Use a judge only when code cannot decide. Read [judges.md](references/guide/judges.md) first.
 
-1. Draft it only with 20 human passes and 20 human failures for that failure mode.
-2. Trust it only with about 50 of each, split into train, dev and test. TPR and TNR should exceed 90%, and 80% is the minimum. Until then its verdicts are advisory and cannot make a report green.
+1. A judge may be planned with no labels. Build no judge prompt until there are 20 human passes and 20 human failures for that failure mode. Until then its results are `UNPROVEN`.
+2. Trust needs 50 human passes and 50 human failures across train, dev and test, with TPR and TNR on test of at least 80%. Aim above 90%. The report computes this from the labels and the judge verdicts, never from a claim in a result. Until then its verdicts are advisory and cannot make a report green.
 3. Prompt examples come from the train split only.
 4. Store judge model, prompt version and rubric version with every score.
 5. A judge never overrules a failed code check.

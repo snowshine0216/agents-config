@@ -1,6 +1,7 @@
 // The examples in contracts.md are what PR 3 codes against, so they must parse and agree.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readSkill } from './eval-skill-helpers.mjs';
 
 const fences = () => [...readSkill('references/contracts.md').matchAll(/^```(\w+) ?([\w-]*)\n([\s\S]*?)^```/gm)]
@@ -55,16 +56,67 @@ test('the rubric example has the fixed headings and matches the plan', () => {
   for (const e of mode.rubric.examples) assert.ok(rubric.includes(`| ${e.label} |`) && rubric.includes(e.why), e.why);
 });
 
-test('results, traces and labels refer to the same run', () => {
-  const [results, events, labels] = ['results', 'trace', 'labels'].map(lines);
+const byEvent = (events, event) => events.filter((e) => e.event === event);
+const roots = () => byEvent(lines('recordings'), 'start').filter((e) => e.parent === null);
+const pairs = () => [...cases().keys()].flatMap((id) => Array.from({ length: plan().trials }, (_, i) => `${id}/${i + 1}`)).sort();
+
+test('recordings are complete traces, one for each case and trial', () => {
+  const events = lines('recordings');
+  const starts = byEvent(events, 'start');
+  assert.ok(starts.length > 1);
+  for (const s of starts) assert.equal(byEvent(events, 'end').filter((e) => e.span === s.span && e.trace === s.trace).length, 1, s.span);
+  for (const s of starts.filter((e) => e.parent)) assert.ok(starts.some((p) => p.span === s.parent && p.trace === s.trace), s.span);
+  assert.deepEqual(roots().map((r) => `${r.case}/${r.trial}`).sort(), pairs());
+});
+
+test('replay results point at the recording of the same case and trial', () => {
+  const results = lines('results');
   const expected = [...cases().values()].flatMap((c) => c.failureModes.map((m) => `${c.id}/${m}`));
   assert.deepEqual(results.map((r) => `${r.case}/${r.failureMode}`).sort(), expected.sort());
-  const starts = events.filter((e) => e.event === 'start');
-  assert.ok(starts.length > 1);
-  for (const s of starts) assert.equal(events.filter((e) => e.event === 'end' && e.span === s.span && e.trace === s.trace).length, 1, s.span);
-  for (const s of starts.filter((e) => e.parent)) assert.ok(starts.some((p) => p.span === s.parent && p.trace === s.trace), s.span);
-  const traces = new Set(starts.map((s) => s.trace));
-  for (const r of results) assert.ok(traces.has(r.trace), `result trace ${r.trace}`);
-  assert.ok(labels.length > 0);
+  for (const r of results) {
+    const root = roots().find((e) => e.trace === r.trace);
+    assert.deepEqual([r.mode, root?.case, root?.trial], ['replay', r.case, r.trial]);
+    assert.equal(r.evaluator, modes().get(r.failureMode).evaluator.type);
+    assert.equal(Object.hasOwn(r.judge ?? {}, 'trusted'), false);
+    assert.equal(Object.hasOwn(r.usage, 'cost'), true);
+  }
+});
+
+test('labels and judge verdicts join on trace, failure mode, split and rubric version', () => {
+  const [labels, verdicts] = ['labels', 'judges'].map(lines);
+  const judged = [...modes().values()].find((m) => m.evaluator.type === 'judge');
+  assert.ok(labels.length > 0 && verdicts.length > 0 && judged);
+  const traces = new Set(roots().map((r) => r.trace));
   for (const l of labels) assert.ok(traces.has(l.trace) && modes().has(l.failureMode) && l.rubricVersion === '0.1', l.id);
+  for (const v of verdicts) {
+    assert.deepEqual(Object.keys(v).sort(), ['at', 'model', 'promptVersion', 'reasoning', 'rubricVersion', 'split', 'trace', 'verdict']);
+    const label = labels.find((l) => l.trace === v.trace && l.failureMode === judged.id);
+    assert.deepEqual([label?.split, label?.rubricVersion], [v.split, v.rubricVersion]);
+  }
+});
+
+const canonical = (value) => {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`;
+};
+
+test('the stated digest is the canonical digest of the example plan', () => {
+  const stated = /Digest of the example plan: `([0-9a-f]{64})`/.exec(readSkill('references/contracts.md'))?.[1];
+  assert.equal(stated, createHash('sha256').update(canonical(plan())).digest('hex'));
+});
+
+test('money carries a currency and the evaluator argument is testCase', () => {
+  const contracts = readSkill('references/contracts.md');
+  assert.deepEqual(Object.keys(plan().ceilings.spend).sort(), ['amount', 'currency']);
+  assert.match(plan().ceilings.spend.currency, /^[A-Z]{3}$/);
+  assert.doesNotMatch(contracts, /spendUsd|costUsd|judge\.trusted/);
+  assert.match(contracts, /evaluate\(\{ testCase, output, trace \}\)/);
+});
+
+test('the contract states the trust, label, gate and trace count rules', () => {
+  const contracts = readSkill('references/contracts.md');
+  for (const phrase of [/in total across train, dev and test/, /computed on test only/, /zero denominator means not trusted/,
+    /awaiting label/, /cases times trials/, /blocked/, /outranks `UNPROVEN`/, /lists every gap/, /never converted/]) assert.match(contracts, phrase);
+  assert.match(contracts, /\| `evaluator\.humanLabels` \|[^\n]*0 or more/);
 });

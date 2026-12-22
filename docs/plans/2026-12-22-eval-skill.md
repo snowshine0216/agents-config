@@ -114,13 +114,17 @@ evals/
   cases.jsonl     cases with stable IDs
   rubrics/        one versioned Markdown rubric per failure mode
   controls/       known-bad and valid outputs for each evaluator
+  recordings/     approved, sanitized traces that replay reads
+  labels.jsonl    human labels, append only
+  judges/         judge verdicts on labelled traces
+  results/        one line per result of a run, ignored by Git
   evaluators/     one check per failure mode
   trace.mjs       records what happened, one event per line
   import-traces.mjs  only with a platform: converts exported traces and labels
   run.mjs         adapter to the real capability, enforces ceilings, writes one result per case
   metrics.mjs     agreement and judge metrics
   report.mjs      compares expected and actual IDs, prints counts and verdict
-  traces/         local recordings, ignored by Git
+  traces/         traces of local runs, ignored by Git
 ```
 
 If the project already has an eval folder or format, the agent follows it and scaffolds only missing parts. The verdict is `PASS`, `FAIL` or `UNPROVEN`. Missing evidence is always `UNPROVEN`. The suite has no dependency on `~/.agents`.
