@@ -86,9 +86,7 @@ await recorder.run({ name: 'ask', input: { question }, versions }, async (span) 
 
 Use it when the project wants monitoring and labeling in a web screen.
 
-Reading `trace` includes destructuring it, spreading the arguments or serializing them. In live runs and replay, if any span has `dropped` above zero or a nonempty `truncated` list, the runner changes a trace reader's `PASS` to `UNPROVEN`. The reason names the affected spans. It leaves other verdicts and evaluators that ignore `trace` alone.
-
-If the missing data cannot affect the check, the evaluator may export `const incompleteTraceReason = 'The password is private and the check uses only the table name'`. Only a nonblank string counts. The runner includes it in the result reason when keeping the pass. Never record a secret to satisfy a check.
+If an evaluator reads `trace` and any span has dropped or truncated data, the runner changes `PASS` to `UNPROVEN`. See [trace evidence and the `incompleteTraceReason` exception](../contracts.md#trace-events).
 
 **What was tried**, on 22 December 2026 with `@arizeai/phoenix-otel` 3.1.1 and made-up data:
 
@@ -160,7 +158,7 @@ The raw export holds everything Phoenix holds. Keep it outside Git and delete it
 - The span count comes from the application, so a span that started after its root ended is not counted.
 - Exports can be lost during outages. Compare the number of traces with an independent source, such as a usage table, and pass it as `--trace-count`. A gap is `UNPROVEN`.
 - Deleting or clearing an annotation in Phoenix does not remove a label. Add a new label instead.
-- Phoenix stores annotation times to whole seconds. The importer rejects an older export without changing labels. If the newest annotation has the same time but a different label, note, split or rubric version, the importer rejects it and appends one withdrawal. Repeating that export still exits 1 and adds nothing. The human result is `UNPROVEN`. The trace is excluded from agreement, judge counts, trust, metrics and prompt examples for that failure mode, even if another person labelled it. Ask the same person to label it again in Phoenix at a later time and import again. A dev or test trace stays held out of prompts.
+- Phoenix records whole seconds, so an incomplete or conflicting edit in the same second or later can [withdraw a label](../contracts.md#platform-export). Ask the same person to label it again later and reimport.
 
 ## Other platforms
 

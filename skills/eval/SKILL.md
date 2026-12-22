@@ -93,9 +93,7 @@ The formats are in [contracts.md](references/contracts.md). Recordings are writt
 
 To record: with approved spend, `node evals/run.mjs --live` writes `evals/traces/<run>.jsonl`. After the owner has read it, copy it to `evals/recordings/`. A recording of a failed run, with a cut output, or lacking part of its case's input cannot give `PASS`.
 
-Reading `trace` includes destructuring it, spreading the arguments or serializing them. In live runs and replay, if any span has `dropped` above zero or a nonempty `truncated` list, the runner changes a trace reader's `PASS` to `UNPROVEN`. The reason names the affected spans. It leaves other verdicts and evaluators that ignore `trace` alone.
-
-If the missing data cannot affect the check, the evaluator may export `const incompleteTraceReason = 'The password is private and the check uses only the table name'`. Only a nonblank string counts. The runner includes it in the result reason when keeping the pass. Never record a secret to satisfy a check.
+If an evaluator reads `trace` and any span has dropped or truncated data, the runner changes `PASS` to `UNPROVEN`. See [trace evidence and the `incompleteTraceReason` exception](references/contracts.md#trace-events).
 
 ### 6. Prove the suite can fail
 
@@ -148,9 +146,9 @@ Langfuse is the alternative when review queues matter more. Never use a vendor-h
 
 Before sending real data to Phoenix, turn on authentication (off by default), set `PHOENIX_SECRET`, change the default admin password, create API keys, set `PHOENIX_TELEMETRY_ENABLED=false` and prove masking with a planted test value. Use separate dev and prod projects. A tracing outage must never break the product.
 
-`evals/phoenix.mjs` sends masked events from `evals/trace.mjs`. `evals/import-traces.mjs` converts an export into recordings and labels. Phoenix stores annotation times to whole seconds. The importer rejects an older export without changing labels. If the newest annotation has the same time but a different label, note, split or rubric version, the importer rejects it and appends one withdrawal. Repeating that export still exits 1 and adds nothing. The human result is `UNPROVEN`. The trace is excluded from agreement, judge counts, trust, metrics and prompt examples for that failure mode, even if another person labelled it. Ask the same person to label it again in Phoenix at a later time and import again. A dev or test trace stays held out of prompts.
+`evals/phoenix.mjs` sends masked events from `evals/trace.mjs`. `evals/import-traces.mjs` converts an export into recordings and labels. Phoenix records whole seconds, so an incomplete or conflicting edit in the same second or later can [withdraw a label](references/contracts.md#platform-export). Ask the same person to label it again later and reimport.
 
-On 22 December 2026 the reviewer tried local Phoenix 23.2.0 with and without authentication using made-up data and `@arizeai/phoenix-otel` 3.1.1. Installing it requires approval. With authentication on, requests without a key got 401. Sending with a missing or wrong key showed one failure at shutdown and left the app running normally. API keys worked for sending, export and REST labels. Phoenix filled `user_id`, so `--labeler` was unnecessary. With `PHOENIX_TELEMETRY_ENABLED=false` the page loaded neither Scarf nor Reo.dev. Outages were simulated with a local fake collector. Still untested are hand labelling in the web page, outages of a real server and other Phoenix versions.
+Tried on 22 December 2026 with made-up data, local Phoenix 23.2.0 and `@arizeai/phoenix-otel` 3.1.1, with and without authentication. Installing the package requires approval. With authentication on, requests without a key got 401. Sending with a missing or wrong key showed one failure at shutdown and left the app running normally. API keys worked for sending, export and REST labels. Phoenix filled `user_id`, so `--labeler` was unnecessary. With `PHOENIX_TELEMETRY_ENABLED=false` the page loaded neither Scarf nor Reo.dev. Outages were simulated with a local fake collector. Tell the user what remains untested, including hand labelling in the web page, outages of a real server and other Phoenix versions.
 
 Trace details: [agents-and-traces.md](references/guide/agents-and-traces.md).
 

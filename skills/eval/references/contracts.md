@@ -573,7 +573,15 @@ Span attributes it reads, beside OpenInference's: `eval.kind`, `eval.case`, `eva
 
 An annotation becomes a label only when `annotator_kind` is `HUMAN`, it is on the root span, its name is `<failure-mode-id>-v<MAJOR.MINOR>` for a known failure mode and a version not above the rubric file's, its label is `PASS` or `FAIL`, and it has an explanation (the note) and a labeler (`user_id`, `metadata.labeler` or `--labeler`). `metadata.split` becomes `split`. The label ID comes from the annotation ID and its update time.
 
-Phoenix stores annotation times to whole seconds. The importer rejects an older export without changing labels. If the newest annotation has the same time but a different label, note, split or rubric version, the importer rejects it and appends one withdrawal. Repeating that export still exits 1 and adds nothing. The human result is `UNPROVEN`. The trace is excluded from agreement, judge counts, trust, metrics and prompt examples for that failure mode, even if another person labelled it. Label again in Phoenix at a later time and import again. A dev or test trace stays held out of prompts. Two conflicting labels or notes in one export at the same time are both rejected.
+Phoenix stores annotation times to whole seconds. Compare edits by time for each trace, failure mode and labeler. Only a HUMAN annotation on the root of an imported trace can change its label. It needs a nonblank ID, a time with a zone, a labeler and a known failure mode with a valid version no newer than the rubric. Reject any annotation that fails these checks without withdrawing anything.
+
+Keep eligible edits in time order even when their content is refused. Report each refusal with its reason. A missing or nonbinary label, a missing or blank text note, or conflicting labels, notes or splits at one time all qualify. A refusal wins a tie. A complete annotation that differs from the stored label at the same time in label, note, split or rubric version is also refused.
+
+- If the newest edit is refused and is at least as recent as the counting label, append one withdrawal at the refused edit's time. With no counting label there is nothing to withdraw.
+- A complete label earlier in the same export enters the history and is then withdrawn if the newest edit is refused. A strictly newer complete label wins over a refusal, regardless of file order.
+- Reject an older export without withdrawing anything. Repeating a refused export still reports the refusal and adds nothing.
+
+A pending withdrawal makes the human result `UNPROVEN`. Ask the same person to label again at a later time and import again. Exclude the trace from agreement, judge counts, trust, metrics and prompt examples for that failure mode, even if another person labelled it. A dev or test trace stays held out of prompts.
 
 ## Labels
 
@@ -598,7 +606,7 @@ A withdrawal line has exactly six fields. For example:
 {"id":"w-123","trace":"rec-revenue-1","failureMode":"wrong-join","labeler":"owner","at":"2026-12-22T10:00:00Z","withdrawn":true}
 ```
 
-The first five fields have the same types as on a label. `withdrawn` must be the boolean `true`. Use the disputed time. A withdrawal wins ties for that trace, failure mode and labeler across rubric versions. Only a strictly newer label from that person clears it. Every withdrawal must be cleared before agreement can count. The importer reports new withdrawals separately in `added.withdrawals`.
+The first five fields have the same types as on a label. `withdrawn` must be the boolean `true`. Use the refused edit’s time. A withdrawal wins ties for that trace, failure mode and labeler across rubric versions. Only a strictly newer label from that person clears it. Every withdrawal must be cleared before agreement can count. The importer reports new withdrawals separately in `added.withdrawals`.
 
 A label is stale when the labeler's latest line for that trace and failure mode has an older `rubricVersion` than the rubric file.
 

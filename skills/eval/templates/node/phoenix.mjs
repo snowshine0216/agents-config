@@ -7,13 +7,9 @@
 // as a failure at shutdown at best; one refused before that may never show. So compare the number of traces
 // in Phoenix with an independent count, and pass that count to the report as --trace-count.
 // URL and key: PHOENIX_COLLECTOR_ENDPOINT and PHOENIX_API_KEY. Never put a key in code.
-// On 22 December 2026 the reviewer tried @arizeai/phoenix-otel 3.1.1 with local Phoenix 23.2.0 and made-up
-// data, with and without authentication. With authentication on, requests without a key got 401. Sending
-// with a missing or wrong key showed one failure at shutdown and left the app running normally. API keys
-// worked for sending, export and REST labels. Phoenix filled `user_id`, so `--labeler` was unnecessary.
-// With `PHOENIX_TELEMETRY_ENABLED=false` the page loaded neither Scarf nor Reo.dev. Outages were simulated
-// with a local fake collector. Still untested are hand labelling in the web page,
-// outages of a real server and other Phoenix versions.
+// Tried with @arizeai/phoenix-otel 3.1.1 and Phoenix 23.2.0, with and without authentication.
+// API keys worked. Outages were simulated with a local fake collector.
+// Still untested are hand labelling in the web page, real server outages and other Phoenix versions.
 //   https://arize.com/docs/phoenix/sdk-api-reference/typescript/packages/phoenix-otel
 //   https://arize.com/docs/ax/concepts/otel-openinference/semantic-conventions
 import { endAttributes, startAttributes } from './lib/otel-attributes.mjs';

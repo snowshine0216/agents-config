@@ -40,7 +40,7 @@ const counted = (suite, result, verdict, absent) => {
 
 const countResult = (suite, result, version, absent) => {
   if (result.evaluator === 'human' && withdrawn(suite.labels, result.failureMode, result.trace)) {
-    return open('label-withdrawn', 'Conflicting labels at the same time. Labelers must label again at a later time.');
+    return open('label-withdrawn', 'A label was withdrawn. Ask the same person to label again at a later time.');
   }
   const verdict = result.evaluator === 'human' ? humanVerdict(suite, result, version) : result.verdict;
   return counted(suite, result, verdict, absent);
