@@ -13,6 +13,8 @@ test('an approved plan creates the suite', (t) => {
   for (const path of ['plan.json', 'cases.jsonl', 'rubrics/wrong-join.md', 'controls/wrong-join.jsonl', 'run.mjs', 'report.mjs',
     'adapter.mjs', 'evaluators/wrong-join.mjs', 'evaluators/note-contradicts-sql.mjs', '.gitignore']) assert.ok(existsSync(join(dir, 'evals', path)), path);
   assert.equal(read(join(dir, 'evals/.gitignore')), 'traces/\nresults/\n');
+  const approved = JSON.parse(read(join(dir, 'evals/approved.json')));
+  assert.deepEqual(approved, { schema: 'eval-approved-v1', digest: DIGEST(), date: new Date().toISOString().slice(0, 10) });
   assert.deepEqual(JSON.parse(read(join(dir, 'evals/plan.json'))), examplePlan());
   const today = new Date().toISOString().slice(0, 10);
   assert.equal(read(join(dir, 'evals/rubrics/wrong-join.md')), example('rubric').replace('2026-12-22', today));

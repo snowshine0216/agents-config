@@ -84,6 +84,7 @@ test('every script SKILL.md names exists, with exact commands for the four skill
   }
   assert.match(skill, /scaffold\.mjs --project \S+ --digest \S+ </);
   assert.doesNotMatch(skill, /No helper scripts exist|by hand/);
+  for (const phrase of [/approved\.json/, /new explicit yes/, /not the current code/]) assert.match(skill, phrase);
 });
 
 test('the gate covers the new code', () => {

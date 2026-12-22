@@ -1,4 +1,4 @@
-// Canonical JSON and the plan digest, as defined in references/contracts.md.
+// Canonical JSON and the plan digest, as defined in contracts.md. Shared by the scripts and the suite.
 import { createHash } from 'node:crypto';
 
 export const canonical = (value) => {

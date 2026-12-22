@@ -48,6 +48,8 @@ const BROKEN = [
   ['an evaluator that throws', 'evals/evaluators/wrong-join.mjs', `export const evaluate = () => { throw new Error('x'); };`, /join-on-order-id/],
   ['a report that always says PASS', 'evals/report.mjs', `console.log(JSON.stringify({ verdict: 'PASS' }));`, /removed/],
   ['a report that crashes', 'evals/report.mjs', `process.exit(1);`, /report/],
+  ['a report that ignores edits after approval', 'evals/lib/drift.mjs',
+    'export const planDrift = () => [];\nexport const caseDrift = () => [];\nexport const rubricDrift = () => [];\n', /removed approved case/],
   ['an incomplete rubric', 'evals/rubrics/wrong-join.md', '# Rubric: wrong-join\n', /rubric/],
   ['an incomplete trace', 'evals/recordings/base.jsonl', null, /trace/],
 ];

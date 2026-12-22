@@ -5,10 +5,18 @@ import { createGuard } from './guard.mjs';
 
 const at = () => new Date().toISOString();
 
+// Records what each request of one case cost, and the first request that failed for good.
 const meter = (guard) => {
   let attempts = [];
+  let failed = null;
   const record = (usage) => { attempts = [...attempts, usage]; };
-  return { call: (request) => guard.call(request, record), attempts: () => attempts };
+  const call = async (request) => {
+    try { return await guard.call(request, record); } catch (error) {
+      failed = failed ?? error;
+      throw error;
+    }
+  };
+  return { call, attempts: () => attempts, failed: () => failed };
 };
 
 const usageOf = (attempts, currency, latencyMs) => ({
@@ -17,15 +25,16 @@ const usageOf = (attempts, currency, latencyMs) => ({
   latencyMs,
 });
 
+// The message is not recorded: it can carry secrets.
+const endOf = (error) => ({ status: error?.timedOut ? 'timeout' : 'error',
+  error: { type: String(error?.name || 'Error'), message: 'the adapter or a request failed; message not recorded' } });
+
 const attemptRun = async (adapter, testCase, call) => {
   try {
     const output = await adapter.run({ testCase: structuredClone(testCase), call });
     return { output: JSON.parse(JSON.stringify(output ?? null)), end: { status: 'ok' } };
   } catch (error) {
-    // The message is not recorded: it can carry secrets.
-    const type = String(error?.name || 'Error');
-    const status = error?.timedOut ? 'timeout' : 'error';
-    return { output: null, end: { status, error: { type, message: 'the adapter failed; message not recorded' } } };
+    return { output: null, end: endOf(error) };
   }
 };
 
@@ -47,7 +56,10 @@ const liveCase = async (context, { testCase, trial }) => {
   trace([start]);
   const spent = meter(guard);
   const began = performance.now();
-  const { output, end } = await attemptRun(adapter, testCase, spent.call);
+  const attempted = await attemptRun(adapter, testCase, spent.call);
+  const { output } = attempted;
+  // A failed request fails the case even when the adapter caught it.
+  const end = spent.failed() ? endOf(spent.failed()) : attempted.end;
   const latencyMs = Math.round(performance.now() - began);
   const finish = finishOf(id, output, end);
   trace([finish]);

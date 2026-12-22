@@ -1,5 +1,5 @@
 // check-plan as a pure function: text in, verdict, problems, digest and summary out.
-import { digestOf } from './canonical.mjs';
+import { digestOf } from '../../templates/node/lib/canonical.mjs';
 import { blockedJudges, ruleProblems } from './plan-rules.mjs';
 import { planSpec } from './plan-schema.mjs';
 import { planSummary } from './plan-summary.mjs';

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { LIB, exampleLines, examplePlan } from './eval-suite-helpers.mjs';
 
 export const { assess } = await import(join(LIB, 'assess.mjs'));
+const { digestOf } = await import(join(LIB, 'canonical.mjs'));
 export const JUDGE = 'note-contradicts-sql';
 
 export const suite = (edit = () => {}) => {
@@ -12,7 +13,8 @@ export const suite = (edit = () => {}) => {
     traces: { replay: exampleLines('recordings'), live: [] }, labels: [], judges: new Map(), traceCount: null };
   trust(data);
   edit(data);
-  return data;
+  // Approval covers the plan as the test built it, unless the test says otherwise.
+  return { approved: digestOf(data.plan), ...data };
 };
 
 // 100 labelled test traces and a judge that agrees with all of them.

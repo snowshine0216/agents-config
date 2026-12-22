@@ -20,10 +20,24 @@ export const sumTokens = (usages) => ({
   outputTokens: sum(usages.map((u) => u?.outputTokens)),
 });
 
+// An evaluator that saw a failed request has no sound verdict, whatever it returns.
+const watched = (call) => {
+  let failed = false;
+  const watch = async (request) => {
+    try { return await call(request); } catch (error) {
+      failed = true;
+      throw error;
+    }
+  };
+  return { call: watch, failed: () => failed };
+};
+
 const evaluateWith = async (root, mode, args) => {
+  const requests = watched(args.call);
   try {
     const { evaluate } = await import(pathToFileURL(join(root, 'evaluators', `${mode.id}.mjs`)));
-    const out = await evaluate(args);
+    const out = await evaluate({ ...args, call: requests.call });
+    if (requests.failed()) return unproven('a request of the evaluator failed or was refused');
     if (!VERDICTS.includes(out?.verdict)) return unproven('the evaluator returned no valid verdict');
     const judge = mode.evaluator.type === 'judge' && out.judge ? { judge: out.judge } : {};
     return { verdict: out.verdict, reason: String(out.reason || 'no reason given'), ...judge };

@@ -1,4 +1,6 @@
 // Trace completeness, as defined in contracts.md.
+import { canonical } from './canonical.mjs';
+
 export const byTrace = (events) => events.reduce((map, e) => map.set(e.trace, [...(map.get(e.trace) ?? []), e]), new Map());
 
 export const rootOf = (events) => events.find((e) => e.event === 'start' && e.parent === null);
@@ -26,4 +28,12 @@ export const evidenceProblem = (events, testCase, trial) => {
   if (first) return first;
   const root = rootOf(events);
   return root.case === testCase && root.trial === trial ? null : 'the trace ran another case or trial';
+};
+
+// A recorded input field that the case also has must agree with it, so a recording cannot serve another case.
+export const inputProblem = (events, testCase) => {
+  const recorded = rootOf(events)?.input ?? {};
+  const differs = Object.keys(testCase.input).filter((key) => Object.hasOwn(recorded, key)
+    && canonical(recorded[key]) !== canonical(testCase.input[key]));
+  return differs.length ? `the recorded input differs from the case in ${differs.join(', ')}` : null;
 };

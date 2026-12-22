@@ -60,6 +60,8 @@ The script cannot judge these, so check them yourself: the failures are the ones
 
 Ask the owner for an explicit yes. Silence or "looks fine so far" is not a yes. The yes covers that exact plan and its digest. If any value in it changes, ask again. Reformatting is not a change.
 
+To change the plan of a built suite: run `check-plan.mjs` on the new plan, get a new explicit yes, then update both `evals/plan.json` and the digest in `evals/approved.json`, with the cases, controls and rubrics the change touches. Edit those files directly, because `scaffold.mjs` never overwrites. See Approved plan in [contracts.md](references/contracts.md). Never write `approved.json` for a plan the owner has not approved.
+
 ### 5. Build
 
 Pass the same plan and the approved digest:
@@ -74,7 +76,8 @@ It creates new files only and refuses overwrites and links. If the project alrea
 
 | Files | Content |
 |---|---|
-| `plan.json`, `cases.jsonl`, `rubrics/`, `controls/` | The approved suite |
+| `plan.json`, `cases.jsonl`, `rubrics/`, `controls/` | The approved suite. Editing what the plan fixed stops `PASS` |
+| `approved.json` | The approved digest. Live runs refuse without a match |
 | `evaluators/` | One stub per failure mode. A stub returns `UNPROVEN`. Write each check from its rubric |
 | `adapter.mjs` | Fill in to call the real capability. Every paid request goes through `call` |
 | `run.mjs`, `report.mjs`, `lib/` | Runner with ceilings and the report. Do not weaken them to get a pass |
@@ -100,6 +103,8 @@ node evals/run.mjs            # replay recordings, no calls
 node evals/run.mjs --live     # real capability, only with approved spend
 node evals/report.mjs         # counts and verdict
 ```
+
+Say which mode the report graded. A replay grades recorded outputs, not the current code, so never present a replay `PASS` as proof that a change works.
 
 Counts and verdict come from the report command, not from your reading. `PASS`, `FAIL` or `UNPROVEN`. Missing evidence is always `UNPROVEN`. Then explain the result and propose the next experiment.
 

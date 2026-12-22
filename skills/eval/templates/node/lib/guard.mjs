@@ -1,4 +1,5 @@
 // The one way to make a live request. It checks every ceiling before dispatch and reserves the worst case.
+// Spend and calls limit the run. Retries and time limit one request: it fails and the run goes on.
 const ceilingReached = (reason) => Object.assign(new Error(`ceiling reached: ${reason}`), { name: 'CeilingReached', reason });
 
 // Money is counted in billionths, so sums of small amounts stay exact.
@@ -41,7 +42,6 @@ const ledger = (limits) => {
   let state = { calls: 0, spent: 0, stopped: null };
   return {
     stopped: () => state.stopped,
-    stop: (reason) => { state = stoppedBy(state, reason); },
     // Synchronous, so parallel calls cannot pass the same check.
     reserve: (worst) => {
       const why = blocker(state, limits, worst);
@@ -64,7 +64,6 @@ const attempt = async (context, request, onAttempt, tried) => {
   } catch (error) {
     onAttempt({});
     if (tried < limits.retries) return attempt(context, request, onAttempt, tried + 1);
-    book.stop(error?.timedOut ? 'time' : 'retries');
     throw error;
   }
 };

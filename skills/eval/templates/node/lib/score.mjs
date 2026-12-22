@@ -2,7 +2,7 @@
 import { judgeTrust } from './judge.mjs';
 import { currentLabels } from './labels.mjs';
 import { resultFaults, VERDICTS } from './results.mjs';
-import { evidenceProblem } from './traces.mjs';
+import { evidenceProblem, inputProblem } from './traces.mjs';
 
 const open = (kind, detail) => ({ verdict: 'UNPROVEN', gaps: [{ kind, detail }] });
 
@@ -26,6 +26,9 @@ export const score = (suite, mode, result) => {
   if (result.evaluator !== mode.evaluator.type) return open('evaluator-mismatch', `the plan says ${mode.evaluator.type}`);
   const broken = evidenceProblem(suite.indexed[result.mode].get(result.trace), result.case, result.trial);
   if (broken) return open('trace-incomplete', broken);
+  const testCase = suite.cases.find((c) => c.id === result.case);
+  const mixed = inputProblem(suite.indexed[result.mode].get(result.trace), testCase);
+  if (mixed) return open('trace-input', mixed);
   const untrusted = result.evaluator === 'judge' && result.verdict !== 'UNPROVEN' ? judged(suite, result, version) : null;
   if (untrusted) return untrusted;
   const verdict = result.evaluator === 'human' ? humanVerdict(suite, result, version) : result.verdict;

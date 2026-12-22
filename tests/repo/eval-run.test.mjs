@@ -58,20 +58,28 @@ test('parallel calls cannot exceed the spend ceiling', async () => {
   assert.equal(client.seen().length, 3);
 });
 
-test('stops at the retry ceiling and counts each attempt as a call', async () => {
+test('a request ends at its retry ceiling and the run goes on', async () => {
   const client = fake(async () => { throw new Error('503'); });
   const guard = createGuard(limits({ retries: 2 }));
-  await settle(guard, client, 1);
-  await settle(guard, client, 1);
-  assert.deepEqual([client.seen().length, guard.stopped()], [3, 'retries']);
+  for (const sent of [3, 6]) {
+    const [out] = await settle(guard, client, 1);
+    assert.deepEqual([out.status, client.seen().length, guard.stopped()], ['rejected', sent, null]);
+  }
 });
 
-test('stops at the time ceiling and aborts the request', async () => {
+test('retries that reach the calls ceiling stop the run', async () => {
+  const client = fake(async () => { throw new Error('503'); });
+  const guard = createGuard(limits({ calls: 2, retries: 5 }));
+  await settle(guard, client, 1);
+  assert.deepEqual([client.seen().length, guard.stopped()], [2, 'calls']);
+});
+
+test('a request ends at its time ceiling, is aborted, and the run goes on', async () => {
   const client = fake(() => new Promise(() => {}));
   const guard = createGuard(limits({ requestTimeoutMs: 10 }));
+  const [first] = await settle(guard, client, 1);
   await settle(guard, client, 1);
-  await settle(guard, client, 1);
-  assert.deepEqual([client.seen().length, guard.stopped()], [1, 'time']);
+  assert.deepEqual([first.reason.timedOut, client.seen().length, guard.stopped()], [true, 2, null]);
   assert.equal(client.seen()[0].signal.aborted, true);
 });
 

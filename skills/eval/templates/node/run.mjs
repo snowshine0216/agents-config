@@ -5,6 +5,7 @@ import { appendFileSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { planDrift } from './lib/drift.mjs';
 import { ID, InputError } from './lib/files.mjs';
 import { pairs } from './lib/grade.mjs';
 import { live } from './lib/live.mjs';
@@ -36,6 +37,10 @@ const main = async () => {
   const suite = { ...loadSuite(ROOT), root: ROOT, run };
   const wanted = pairs(suite);
   const expected = wanted.reduce((n, p) => n + p.testCase.failureModes.length, 0);
+  // Before the adapter is loaded: a changed plan may carry ceilings nobody approved.
+  if (isLive && planDrift(suite.plan, suite.approved).length) {
+    throw new InputError('plan.json is not the approved plan in evals/approved.json; no call was made');
+  }
   const adapter = isLive ? await import('./adapter.mjs') : null;
   const save = open('results', run);
   const outcome = isLive

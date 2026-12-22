@@ -1,4 +1,5 @@
 // The verdict rules of contracts.md as a pure function of the loaded suite.
+import { caseDrift, planDrift, rubricDrift } from './drift.mjs';
 import { judgeTrust } from './judge.mjs';
 import { latest, staleLabels } from './labels.mjs';
 import { score } from './score.mjs';
@@ -29,6 +30,9 @@ const unknownGaps = (suite, keys) => [
   ...suite.results.filter((r) => !['PASS', 'FAIL', 'UNPROVEN'].includes(r.verdict))
     .map((r) => ({ kind: 'unknown-verdict', case: show(r.case), detail: `verdict ${show(r.verdict)}` })),
 ];
+
+const driftGaps = ({ plan, approved, cases, rubrics }) =>
+  [...planDrift(plan, approved), ...caseDrift(plan, cases), ...rubricDrift(plan, rubrics)];
 
 const suiteGaps = (suite) => [
   ...suite.plan.failureModes.filter((m) => !suite.cases.some((c) => c.failureModes.includes(m.id)))
@@ -89,9 +93,10 @@ export const assess = (input) => {
   }, new Map());
   const scored = expected.map((want) => assessOne(suite, grouped, want));
   const keys = new Set(expected.map((w) => keyOf(w.case, w.failureMode, w.trial)));
-  const gaps = [...scored.flatMap((s) => s.gaps), ...unknownGaps(suite, keys), ...suiteGaps(suite),
+  const gaps = [...scored.flatMap((s) => s.gaps), ...unknownGaps(suite, keys), ...driftGaps(suite), ...suiteGaps(suite),
     ...usageGaps(suite), ...traceCountGaps(suite)];
   const tally = (verdict) => scored.filter((s) => s.verdict === verdict).length;
   const counts = { expected: expected.length, pass: tally('PASS'), fail: tally('FAIL'), unproven: tally('UNPROVEN') };
-  return { ...verdictOf(suite.cases.length, counts, gaps), run: suite.run, counts, judges: judges(suite), gaps };
+  const modes = [...new Set(suite.results.map((r) => r.mode).filter((m) => m === 'live' || m === 'replay'))].sort();
+  return { ...verdictOf(suite.cases.length, counts, gaps), run: suite.run, modes, counts, judges: judges(suite), gaps };
 };

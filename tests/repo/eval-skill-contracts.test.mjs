@@ -125,5 +125,6 @@ test('the contract states the rules the scripts added', () => {
   const contracts = readSkill('references/contracts.md');
   for (const phrase of [/not run offline/, /makes the suite check `UNPROVEN`/, /whose `component` matches/, /more than 64 levels/,
     /must not repeat/, /no case in `cases.jsonl`/, /lacks a required field/, /`call`/, /Zero spend or zero calls blocks every live call/,
-    /retries are used up/, /--trace-count/, /--digest/]) assert.match(contracts, phrase);
+    /ends that request, not the run/, /--trace-count/, /case-drift/, /plan-drift/, /rubric-drift/,
+    /## What this does not protect against/, /does not stop someone who edits both/, /eval-approved-v1/, /not the current code/, /--digest/]) assert.match(contracts, phrase);
 });

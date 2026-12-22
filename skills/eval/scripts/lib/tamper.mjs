@@ -14,6 +14,12 @@ const oneFail = (data) => {
   return { ...first(data, data.results[0].evaluator === 'human' ? {} : { verdict: 'FAIL' }), labels };
 };
 
+const withoutApprovedCase = (data) => {
+  const gone = new Set(data.results.filter((r) => r.case === data.approvedCase).map((r) => r.trace));
+  return { ...data, cases: data.cases.filter((c) => c.id !== data.approvedCase),
+    results: data.results.filter((r) => !gone.has(r.trace)), recordings: data.recordings.filter((e) => !gone.has(e.trace)) };
+};
+
 const VARIANTS = [
   ['clean run', (d) => d, ['PASS']],
   ['one failing result', oneFail, ['FAIL']],
@@ -24,6 +30,8 @@ const VARIANTS = [
   ['unknown verdict', (d) => first(d, { verdict: 'MAYBE' })],
   ['empty results', (d) => ({ ...d, results: [] })],
   ['no cases', (d) => ({ ...d, cases: [], results: [] })],
+  ['removed approved case', withoutApprovedCase],
+  ['plan without its approval', (d) => ({ ...d, approved: '0'.repeat(64) })],
 ];
 
 const jsonl = (rows) => rows.map((r) => `${JSON.stringify(r)}\n`).join('');
@@ -32,6 +40,7 @@ const writeCopy = (dir, evals, suite, data) => {
   ['rubrics', 'judges', 'recordings', 'results'].forEach((name) => mkdirSync(join(dir, name)));
   copyFileSync(join(evals, 'plan.json'), join(dir, 'plan.json'));
   suite.plan.failureModes.forEach((m) => writeFileSync(join(dir, 'rubrics', `${m.id}.md`), readText(join(evals, 'rubrics', `${m.id}.md`))));
+  writeFileSync(join(dir, 'approved.json'), JSON.stringify({ schema: 'eval-approved-v1', digest: data.approved }));
   writeFileSync(join(dir, 'cases.jsonl'), jsonl(data.cases));
   writeFileSync(join(dir, 'labels.jsonl'), jsonl(data.labels));
   writeFileSync(join(dir, 'recordings/synthetic.jsonl'), jsonl(data.recordings));

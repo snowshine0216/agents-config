@@ -1,4 +1,6 @@
 // A made-up run in which everything passes, used to tamper with. It never touches the project.
+import { digestOf } from '../../templates/node/lib/canonical.mjs';
+
 const AT = '2026-01-01T00:00:00Z';
 const VERSIONS = { code: 'synthetic', prompt: 'synthetic', model: 'synthetic', settings: 'synthetic' };
 const JUDGE = { model: 'check-suite', promptVersion: '1' };
@@ -39,7 +41,7 @@ export const synthetic = (suite) => {
     .map((r, i) => label(`h-${i}`, r.trace, r.failureMode, 'PASS', r.rubricVersion));
   const judged = new Map(modesOf(suite, 'judge').map((m) => [m.id, judgeData(suite, m)]));
   return {
-    cases: suite.cases, results, recordings: runs.flatMap(events), traceCount: runs.length,
+    approved: digestOf(suite.plan), approvedCase: suite.plan.cases[0].id, cases: suite.cases, results, recordings: runs.flatMap(events), traceCount: runs.length,
     labels: [...human, ...[...judged.values()].flat().map((j) => j.label)],
     judges: new Map([...judged].map(([id, rows]) => [id, rows.map((r) => r.line)])),
   };

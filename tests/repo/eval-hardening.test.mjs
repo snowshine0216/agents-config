@@ -10,8 +10,7 @@ const { writeNew } = await import(join(SCRIPTS, 'lib/safe-write.mjs'));
 const rubric = (edit = (t) => t) => readRubric(edit(example('rubric')), 'wrong-join', 'code');
 
 test('the contract rubric is complete, also with Windows line ends', () => {
-  assert.deepEqual(rubric(), { version: '0.1', problems: [] });
-  assert.deepEqual(rubric((t) => t.replace(/\n/g, '\r\n')), { version: '0.1', problems: [] });
+  for (const found of [rubric(), rubric((t) => t.replace(/\n/g, '\r\n'))]) assert.deepEqual([found.version, found.problems], ['0.1', []]);
 });
 
 const DAMAGE = [

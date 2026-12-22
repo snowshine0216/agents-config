@@ -2,10 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { digestOf } from '../../templates/node/lib/canonical.mjs';
 
 export const TEMPLATES = join(dirname(fileURLToPath(import.meta.url)), '../../templates');
 const COPIED = ['run.mjs', 'report.mjs', 'adapter.mjs',
-  ...['assess', 'files', 'grade', 'guard', 'judge', 'labels', 'live', 'load', 'replay', 'results', 'rubric', 'rubric-rules', 'score', 'traces']
+  ...['assess', 'canonical', 'drift', 'files', 'grade', 'guard', 'judge', 'labels', 'live', 'load', 'replay', 'results', 'rubric', 'rubric-rules', 'score', 'traces']
     .map((name) => `lib/${name}.mjs`)];
 
 const template = (path) => readFileSync(join(TEMPLATES, path), 'utf8');
@@ -32,7 +33,10 @@ const modeFiles = (plan, mode, date) => [
   { path: `evals/evaluators/${mode.id}.mjs`, content: template('node/stubs/evaluator.mjs') },
 ];
 
+const approval = (plan, date) => `${JSON.stringify({ schema: 'eval-approved-v1', digest: digestOf(plan), date }, null, 2)}\n`;
+
 export const suiteFiles = (plan, date) => [
+  { path: 'evals/approved.json', content: approval(plan, date) },
   { path: 'evals/plan.json', content: `${JSON.stringify(plan, null, 2)}\n` },
   { path: 'evals/cases.jsonl', content: jsonl(plan.cases) },
   { path: 'evals/.gitignore', content: 'traces/\nresults/\n' },

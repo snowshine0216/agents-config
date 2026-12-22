@@ -30,6 +30,8 @@ const parse = (text) => {
     definition: found.get('Definition'), pass: found.get('PASS'), fail: found.get('FAIL'),
     edgeCases: bullets(found.get('Edge cases')), ignore: bullets(found.get('Ignore')),
     tableOk: examples?.every(isExample) ?? false,
+    content: { definition: found.get('Definition') ?? '', pass: found.get('PASS') ?? '', fail: found.get('FAIL') ?? '',
+      edgeCases: found.get('Edge cases') ?? '', ignore: found.get('Ignore') ?? '', examples: examples ?? [] },
     examples: (examples ?? []).filter(isExample)
       .map(([label, borderline, output, why]) => ({ label, borderline: borderline === 'yes', output, why })),
     changelog: table(found.get('Changelog'), ['Version', 'Date', 'Change']),
@@ -49,11 +51,12 @@ const fileProblems = (r, id, type) => [
     'Changelog needs dated rows'],
 ].filter(([ok]) => !ok).map(([, message]) => message);
 
-// { version: string | null, problems: string[] }
+// { version: string | null, problems: string[], content: the text to compare with the approved plan }
 export const readRubric = (text, id, type) => {
   const rubric = parse(text);
   return {
     version: /^\d+\.\d+$/.test(rubric.version) ? rubric.version : null,
+    content: rubric.content,
     problems: [...fileProblems(rubric, id, type), ...rubricProblems(rubric, type).map((p) => `${p.path}: ${p.message}`)],
   };
 };

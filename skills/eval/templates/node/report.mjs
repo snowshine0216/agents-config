@@ -17,8 +17,14 @@ const readArgs = () => {
   return { run: values.run, root, traceCount: count === undefined ? null : Number(count) };
 };
 
-const summarise = ({ verdict, run, counts, gaps = [], error }) => [
+const modeLines = (modes = []) => [
+  ...(modes.length ? [`Mode: ${modes.join(' and ')}`] : []),
+  ...(modes.includes('replay') ? ['Replay graded recorded outputs, not the current code.'] : []),
+];
+
+const summarise = ({ verdict, run, modes, counts, gaps = [], error }) => [
   `${verdict}: run ${run ?? 'none'}`,
+  ...modeLines(modes),
   ...(counts ? [`${counts.pass} PASS, ${counts.fail} FAIL, ${counts.unproven} UNPROVEN of ${counts.expected} expected`] : []),
   ...(error ? [error] : []),
   ...gaps.slice(0, 20).map((g) => `- ${g.kind}: ${[g.case, g.failureMode].filter(Boolean).join(' / ')} ${g.detail}`),

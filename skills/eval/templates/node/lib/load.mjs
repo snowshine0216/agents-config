@@ -24,7 +24,7 @@ const whole = (v, min) => Number.isInteger(v) && v >= min;
 const isCeilings = (c) => isObject(c) && whole(c.requestTimeoutMs, 1) && whole(c.calls, 0) && whole(c.retries, 0)
   && Number.isFinite(c.spend?.amount) && c.spend.amount >= 0 && /^[A-Z]{3}$/.test(c.spend.currency);
 const isPlan = (p) => isObject(p) && p.schema === 'eval-plan-v1' && Array.isArray(p.failureModes) && p.failureModes.every(isMode)
-  && whole(p.trials, 1) && p.trials <= 1000 && ['local', 'platform'].includes(p.tracing?.mode) && isCeilings(p.ceilings);
+  && [p.cases, p.controls].every((list) => Array.isArray(list) && list.every(isObject)) && whole(p.trials, 1) && p.trials <= 1000 && ['local', 'platform'].includes(p.tracing?.mode) && isCeilings(p.ceilings);
 
 const isCase = (c) => id(c.id) && Array.isArray(c.failureModes) && c.failureModes.length > 0 && c.failureModes.every(id)
   && new Set(c.failureModes).size === c.failureModes.length && isObject(c.input);
@@ -40,6 +40,15 @@ const rubricsOf = (root, plan) => new Map(plan.failureModes.flatMap((m) => {
   return body === null ? [] : [[m.id, readRubric(body, m.id, m.evaluator.type)]];
 }));
 
+// The digest the owner approved, or null when there is no record.
+const approvedOf = (root) => {
+  const path = join(root, 'approved.json');
+  if (readText(path) === null) return null;
+  const record = readJson(path);
+  ensure(record?.schema === 'eval-approved-v1' && /^[0-9a-f]{64}$/.test(record.digest), 'approved.json is not an approval record');
+  return record.digest;
+};
+
 const newestRun = (root) => listFiles(join(root, 'results'), '.jsonl')
   .map((path) => ({ path, at: statSync(path).mtimeMs }))
   .sort((a, b) => a.at - b.at || a.path.localeCompare(b.path))
@@ -50,6 +59,7 @@ export const loadSuite = (root) => {
   ensure(isPlan(plan), 'plan.json is not a usable eval-plan-v1 plan');
   return {
     plan,
+    approved: approvedOf(root),
     cases: loadCases(root),
     rubrics: rubricsOf(root, plan),
     labels: readJsonl(join(root, 'labels.jsonl'), isLabel),
