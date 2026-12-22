@@ -29,10 +29,11 @@ Details and examples: [write-judge-prompt.md](../upstream/write-judge-prompt.md)
 
 | Stage | Needs |
 |---|---|
-| Draft | 20 human PASS and 20 human FAIL for this failure mode |
-| Trust | About 50 of each, split into train, dev and test. TPR and TNR above 90%, never below 80% |
+| Plan | Nothing. Record how many labels exist |
+| Draft | 20 human PASS and 20 human FAIL for this failure mode. Below that the judge is blocked: build no prompt |
+| Trust | 50 of each in total across train, dev and test. TPR and TNR on test at least 80%, aim above 90% |
 
-An untrusted judge is advisory. It cannot make a report green.
+An untrusted judge is advisory. It cannot make a report green. Trust is computed from labels and judge verdicts, as set out in [contracts.md](../contracts.md).
 
 ## Alignment
 
@@ -64,7 +65,7 @@ Trust is decided on TPR and TNR. Method: [validate-evaluator.md](../upstream/val
 | Position | In pairwise, run both orders |
 | Verbosity | Tell the judge length is not quality, and include short PASS examples |
 | Self-preference | Prefer a judge model from another family than the generator |
-| Distillation | A model trained on another's outputs may favor its style. Check against human labels |
+| Distillation | A small judge trained on a big one inherits its biases. A smaller distilled judge is cheaper, not an independent second opinion |
 
 ## Cost and records
 

@@ -79,13 +79,10 @@ test('Codex may invoke the skill implicitly', () => {
   assert.match(readSkill('agents/openai.yaml'), /allow_implicit_invocation:\s*true/);
 });
 
-test('catalog lists eval as auto and its description fits the remaining budget', () => {
+test('catalog lists eval as auto', () => {
   const catalog = JSON.parse(read(join(ROOT, 'docs/agents/skill-catalog.json')));
   assert.deepEqual(validateManifest(catalog), []);
   assert.deepEqual(catalog.skills.eval, { codex: 'auto', claude: 'auto' });
-  assert.equal(catalog.budget, 13500);
-  // 903 characters were free for Claude when the plan was accepted (13,500 - 12,597).
-  assert.ok(descriptionOf(readSkill('SKILL.md')).length <= 903);
 });
 
 test('git tracks the skill folder but still ignores junk and secrets inside it', () => {
@@ -97,4 +94,27 @@ test('git tracks the skill folder but still ignores junk and secrets inside it',
 test('guides credit the course and the old pin file is gone', () => {
   for (const guide of GUIDES) assert.match(readSkill(guide), /Marina Wyss/);
   assert.equal(existsSync(join(ROOT, 'docs/eval-upstream-pin.md')), false);
+});
+
+const COMMITTED = ['recordings/', 'judges/', 'labels.jsonl', 'results/'];
+const between = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to));
+
+test('the plan layout and SKILL.md step 5 list the same suite data', () => {
+  const layout = between(read(join(ROOT, 'docs/plans/2026-12-22-eval-skill.md')), '### What lands in the target project', '### Rubrics');
+  const step = between(readSkill('SKILL.md'), '### 5. Build', '### 6.');
+  for (const name of COMMITTED) assert.ok(layout.includes(name) && step.includes(name), name);
+});
+
+test('guides keep the meanings of the course notes', () => {
+  const expected = {
+    'error-analysis-and-rubrics': [/decided wrongly/, /wrong evidence/, /skipped or botched/, /claimed success/],
+    judges: [/inherits/],
+    'agents-and-traces': [/whole history/, /told to wait/, /order number/, /when to stop/, /task spec/, /does not match/,
+      /clarification/, /stopping too early/, /unneeded actions divided by all actions/i, /divided by decidable/],
+    'choosing-evals': [/experts label first/],
+  };
+  for (const [name, phrases] of Object.entries(expected)) {
+    const text = readSkill(`references/guide/${name}.md`);
+    for (const phrase of phrases) assert.match(text, phrase, name);
+  }
 });

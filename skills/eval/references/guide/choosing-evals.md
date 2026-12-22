@@ -34,14 +34,14 @@ Ask who is hurt by a wrong answer, how often it happens, and whether it can be u
 
 ## Four ways to evaluate
 
-Take the first one that can decide the rule.
-
 | Method | Good for | Weak at |
 |---|---|---|
 | Code check | Free, instant, repeatable | Only narrow, objective rules |
-| LLM judge | Meaning, tone, support | Costs money and must be checked against people |
 | Expert review | New or subtle failures, ground truth | Slow |
+| LLM judge | Meaning, tone, support, at volume | Costs money and must be checked against expert labels |
 | Real outcomes and A/B tests | Whether users are better off | Needs traffic and time, and says little about why |
+
+Use code for every rule it can decide. For the rest, experts label first. Add a judge only when those labels exist and there is too much to review by hand.
 
 How to write each: [write-code-eval.md](../upstream/write-code-eval.md), [write-judge-prompt.md](../upstream/write-judge-prompt.md). Retrieval systems: [evaluate-rag.md](../upstream/evaluate-rag.md).
 

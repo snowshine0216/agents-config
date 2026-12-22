@@ -27,8 +27,8 @@ For the path, look for: steps that work (good), right steps in the wrong order, 
 |---|---|
 | Task success | The end state is correct |
 | Trajectory efficiency | Shortest known path divided by steps taken. Undefined when the shortest path is unknown |
-| Redundancy | Repeated or useless steps |
-| Step accuracy | Correct decisions among those that can be observed. Hidden reasoning is not recorded |
+| Redundancy | Unneeded actions divided by all actions |
+| Step accuracy | Correct observable decisions divided by decidable ones. Hidden reasoning is not recorded |
 
 ## What production should log
 
@@ -36,11 +36,14 @@ Code version, model snapshot, prompts, parameters, tool calls, outputs, retrieve
 
 ## Conversations
 
-Start with one PASS or FAIL for the whole conversation. Then look for three risks across turns:
+Start with one PASS or FAIL for the whole conversation.
 
-- Instructions drift away over time.
-- Context is lost.
-- Evidence from an earlier turn is forgotten or misused.
+**Grader warning: the evidence may be earlier.** An action at turn 6 can look wrong on its own when the lookup that justifies it happened at turn 2. Always grade with the whole history.
+
+Then look for two failures across turns:
+
+- **Instruction drift:** it forgets an instruction. For example, it was told to wait, then acts two turns later.
+- **Context loss:** it forgets a fact. For example, it asks again for an order number already given.
 
 | Test type | How | Watch |
 |---|---|---|
@@ -52,6 +55,6 @@ Start with one PASS or FAIL for the whole conversation. Then look for three risk
 
 A checklist for reading traces. It says nothing about how often each happens.
 
-- **System design:** unclear roles, missing limits, no rule for when to stop.
-- **Misalignment between agents:** information not passed on, work repeated, one agent ignoring another.
-- **Task verification:** nobody checks the result, or the check is weak.
+- **System design:** repeating steps, not knowing when to stop, ignoring the task spec.
+- **Misalignment:** the reasoning an agent states does not match its action, or it goes ahead without asking for clarification.
+- **Verification:** checking the wrong thing, not checking at all, or stopping too early.

@@ -16,13 +16,13 @@ What "good" means comes from three places: existing rules, subject experts, and 
 
 **Axial coding.** Then group the notes. These groups are starting points, not a fixed list.
 
-| Group | The failure is in |
+| Group | What happened |
 |---|---|
-| Judgment | A choice or interpretation |
-| Groundedness | A claim the sources do not support |
-| Execution | A tool call, query or code that is wrong |
-| Completion | Work left unfinished |
-| Propagation | An early mistake carried into later steps |
+| Judgment | It had the right information and decided wrongly |
+| Groundedness | It used the wrong evidence, or claimed things nothing supports |
+| Execution | A required step was skipped or botched |
+| Completion | It claimed success, or said the work was done, when it was not |
+| Propagation | An early mistake was carried into later steps |
 
 Start near 100 traces and code them in rounds. Stop when new traces bring no new kind of failure. Report how many you read, and the shortfall if fewer than 100.
 
