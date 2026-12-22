@@ -1,0 +1,71 @@
+# LLM judges
+
+Read this only when code cannot decide a rule.
+
+Follows ideas from the course "Evaluating AI Systems" by Marina Wyss (github.com/MarinaWyss/evaluating-ai-systems), in our own words.
+
+## Types
+
+| Type | The judge sees | Use when |
+|---|---|---|
+| Pointwise | One output | Gating on a rule. The default |
+| Pairwise | Two outputs | Choosing between two versions |
+| Reference-guided | Output and a known good answer | A reference exists |
+
+## The prompt
+
+In order:
+
+1. Say it is a judge.
+2. Describe the app.
+3. Name one failure mode.
+4. Give the PASS and FAIL rules from the rubric.
+5. Show examples of both, from the train split only.
+6. Ask for the reasoning first, then the verdict.
+
+Details and examples: [write-judge-prompt.md](../upstream/write-judge-prompt.md).
+
+## Gates
+
+| Stage | Needs |
+|---|---|
+| Draft | 20 human PASS and 20 human FAIL for this failure mode |
+| Trust | About 50 of each, split into train, dev and test. TPR and TNR above 90%, never below 80% |
+
+An untrusted judge is advisory. It cannot make a report green.
+
+## Alignment
+
+1. Settle the criteria.
+2. Label data and split it into train, dev and test.
+3. Iterate on dev. Read every disagreement.
+4. Change one thing, then rerun dev. Repeat until good enough.
+5. Freeze the prompt and model.
+6. Run test once.
+
+If test fails, fix one thing and test again on traces the judge has not seen.
+
+## Numbers to report
+
+PASS is the positive label.
+
+| Number | Question it answers |
+|---|---|
+| TPR | Of human PASS, how many did the judge pass? |
+| TNR, the same as recall on FAIL | Of human FAIL, how many did the judge fail? Report it once, with both names |
+| Precision on FAIL | Of the judge's FAIL, how many were really FAIL? |
+
+Trust is decided on TPR and TNR. Method: [validate-evaluator.md](../upstream/validate-evaluator.md). It advises against precision and recall for the trust decision, so show precision only as extra information. Its Python libraries need approval to install.
+
+## Biases
+
+| Bias | Guard |
+|---|---|
+| Position | In pairwise, run both orders |
+| Verbosity | Tell the judge length is not quality, and include short PASS examples |
+| Self-preference | Prefer a judge model from another family than the generator |
+| Distillation | A model trained on another's outputs may favor its style. Check against human labels |
+
+## Cost and records
+
+Start with the most capable judge, then try cheaper ones against the same dev set. Pin the model and prompt version. Store both, with the rubric version, beside every score. Name each metric after its rubric, not "quality". Judge calls are paid calls and need their own approval.
