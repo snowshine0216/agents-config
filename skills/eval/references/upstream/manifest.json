@@ -1,0 +1,68 @@
+{
+  "repository": "https://github.com/ai-evals-course/evals-skills",
+  "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+  "pluginVersion": "0.3.1",
+  "license": "Apache-2.0",
+  "authors": [
+    "Shreya Shankar",
+    "Hamel Husain"
+  ],
+  "reviewed": "2026-12-21",
+  "omitted": {
+    "evals-start": "Routing table only; SKILL.md does that job.",
+    "agents/openai.yaml": "Would list each file as a separate Codex skill."
+  },
+  "update": "Replace the files and this manifest, review the diff, rerun the tests. Return to the previous commit if a test fails.",
+  "files": [
+    {
+      "file": "build-review-interface.md",
+      "source": "skills/build-review-interface/SKILL.md",
+      "sha256": "8cd4f794f590619a220162e366faf6bd35cb620050db324b69a7af0d36f52c4b"
+    },
+    {
+      "file": "error-discovery.md",
+      "source": "skills/error-discovery/SKILL.md",
+      "sha256": "e125c9b764b7aa658ea8c9104fb2856b67b40c0604e73d5bfe142e0dd5d10149"
+    },
+    {
+      "file": "eval-audit.md",
+      "source": "skills/eval-audit/SKILL.md",
+      "sha256": "9f4b23dfe06f4c42a28d4bb054d75b5da1bff39ea57e0450689a4f699604bc63"
+    },
+    {
+      "file": "evaluate-rag.md",
+      "source": "skills/evaluate-rag/SKILL.md",
+      "sha256": "e22a7bff31a73a9a82722c771326acf13121622a8caca6221fcbea111c9bf88d"
+    },
+    {
+      "file": "generate-synthetic-data.md",
+      "source": "skills/generate-synthetic-data/SKILL.md",
+      "sha256": "37b8e12ceb020f0fdf7c9c8bf7f3d3fce3dd506f1dfecdc64c25f80c10130da2"
+    },
+    {
+      "file": "validate-evaluator.md",
+      "source": "skills/validate-evaluator/SKILL.md",
+      "sha256": "dd601ca58d2165f51798e12934170a435af9a7938832b67bb00986b881752355"
+    },
+    {
+      "file": "write-code-eval.md",
+      "source": "skills/write-code-eval/SKILL.md",
+      "sha256": "6acf7d26f1b64d2dd7792675e3afefa0fc7accd6e0efd73184c6dd356c64338b"
+    },
+    {
+      "file": "write-judge-prompt.md",
+      "source": "skills/write-judge-prompt/SKILL.md",
+      "sha256": "b50dc2d668a9984df1b5e64c94ffecf0baaf186566759fdf5c0c60747961f860"
+    },
+    {
+      "file": "review-loop.md",
+      "source": "skills/error-discovery/review-loop.md",
+      "sha256": "4c500d0fc6fbeba9bbd8d4858e7e14c848b8ea8cd2a6bdef5c854b668943286a"
+    },
+    {
+      "file": "LICENSE",
+      "source": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  ]
+}
