@@ -5,9 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { digestOf } from '../../templates/node/lib/canonical.mjs';
 
 export const TEMPLATES = join(dirname(fileURLToPath(import.meta.url)), '../../templates');
-const COPIED = ['run.mjs', 'report.mjs', 'adapter.mjs',
-  ...['assess', 'canonical', 'drift', 'files', 'grade', 'guard', 'judge', 'labels', 'live', 'load', 'replay', 'results', 'rubric', 'rubric-rules', 'score', 'traces']
+const COPIED = ['run.mjs', 'report.mjs', 'adapter.mjs', 'trace.mjs', 'metrics.mjs',
+  ...['assess', 'canonical', 'content', 'drift', 'event', 'files', 'grade', 'guard', 'inputs', 'judge', 'labels', 'live', 'load', 'replay', 'results', 'rubric', 'rubric-rules', 'score', 'traces']
     .map((name) => `lib/${name}.mjs`)];
+
+// Only for a plan that traces to Phoenix. Other platforms have no converter.
+const PHOENIX = ['phoenix.mjs', 'import-traces.mjs',
+  ...['otel-attributes', 'phoenix-content', 'phoenix-export', 'phoenix-labels', 'import-write'].map((name) => `lib/${name}.mjs`)];
+const copied = ({ mode, platform }) => [...COPIED, ...(mode === 'platform' && platform === 'phoenix' ? PHOENIX : [])];
 
 const template = (path) => readFileSync(join(TEMPLATES, path), 'utf8');
 const oneLine = (text) => String(text).replace(/\s+/g, ' ').trim();
@@ -41,5 +46,5 @@ export const suiteFiles = (plan, date) => [
   { path: 'evals/cases.jsonl', content: jsonl(plan.cases) },
   { path: 'evals/.gitignore', content: 'traces/\nresults/\n' },
   ...plan.failureModes.flatMap((mode) => modeFiles(plan, mode, date)),
-  ...COPIED.map((path) => ({ path: `evals/${path}`, content: template(`node/${path}`) })),
+  ...copied(plan.tracing).map((path) => ({ path: `evals/${path}`, content: template(`node/${path}`) })),
 ];

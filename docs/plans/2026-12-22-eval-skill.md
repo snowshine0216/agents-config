@@ -165,7 +165,7 @@ The template keeps the structure of the owner's `rubric_template.md`: name, vers
 - **Start in the eval harness.** `run.mjs` wraps the capability and any injectable model or tool client, with no product change. If that cannot see enough, the plan lists the product files to instrument, and that needs separate approval.
 - **Wrap few places:** the user entry point, the one function that calls the model, the tool dispatcher, and final delivery. `AsyncLocalStorage` carries the parent ID.
 - **Reuse what exists.** If the project already has OpenTelemetry, Langfuse, Phoenix or a usage table, use it instead of adding a second tracer.
-- **Protect content.** Traces stay local and out of Git. Fields are allowlisted, and secrets and hidden reasoning are never recorded. Shortened text keeps its original length and a truncation flag.
+- **Protect content.** Traces stay local and out of Git. Fields are allowlisted by the plan's `tracing.record` (dotted names, may be empty), so the owner approves what is saved and, with Phoenix, sent. Secrets and hidden reasoning are never recorded. Shortened text keeps its original length, the hash of the full text and a truncation flag.
 - **Check completeness.** Every start has an end, every parent exists, versions are present, and the trace count matches an independent count such as usage rows. Otherwise the evidence is `UNPROVEN`.
 - **Replay for free.** Recorded replies can be graded again offline. This tests the evaluators, not whether the live system still behaves the same way.
 
@@ -193,7 +193,7 @@ app (dev / prod) -> OpenTelemetry -> Phoenix: view, monitor, label
 |---|---|
 | Node | `@arizeai/phoenix-otel` sends traces and needs Node 22.15 or later. `@arizeai/phoenix-client` reads spans and span annotations |
 | Dev and prod | One project each, for example `my-app-dev` and `my-app-prod` |
-| Labels | One categorical annotation per rubric, PASS or FAIL, with the explanation field for the note. No version field was found, so the version goes in the name: `wrong-join-v1` |
+| Labels | One categorical annotation per rubric, PASS or FAIL, with the explanation field for the note. No version field was found, so the version goes in the name, as `<failure-mode-id>-v<MAJOR.MINOR>`: `wrong-join-v0.1` |
 | Label level | Label the root span. A client call for reading trace or session annotations was not found |
 | Security | Authentication is **off by default**. Turn it on, set `PHOENIX_SECRET`, change the default admin password and create API keys before any real data |
 | Outbound data | Web analytics are on by default. Set `PHOENIX_TELEMETRY_ENABLED=false` |

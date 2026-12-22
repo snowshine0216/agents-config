@@ -41,7 +41,8 @@ for (const [name, first, around, status] of FAILURES) {
     const r = live(t, adapter(first, around));
     assert.deepEqual([r.code, r.json.written, r.json.stopped], [0, 3, null], r.stdout);
     assert.deepEqual(rows(r.project, 'results', 'l').map((x) => x.verdict), ['UNPROVEN', 'PASS', 'PASS']);
-    const ends = rows(r.project, 'traces', 'l').filter((e) => e.event === 'end');
+    // s1 is the case's own span; each attempt now has a model span under it.
+    const ends = rows(r.project, 'traces', 'l').filter((e) => e.event === 'end' && e.span === 's1');
     assert.deepEqual(ends.map((e) => e.status), [status, 'ok', 'ok']);
     const report = node(join(r.project, 'evals/report.mjs'), ['--run', 'l']);
     assert.deepEqual([report.json.verdict, report.json.counts.pass, report.json.modes], ['UNPROVEN', 2, ['live']]);

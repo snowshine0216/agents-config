@@ -2,9 +2,10 @@
 import { join } from 'node:path';
 import { caseDrift, controlDrift, planDrift, rubricDrift } from '../../templates/node/lib/drift.mjs';
 import { InputError, readJsonl } from '../../templates/node/lib/files.mjs';
+import { inputProblem } from '../../templates/node/lib/inputs.mjs';
 import { staleLabels } from '../../templates/node/lib/labels.mjs';
 import { loadSuite } from '../../templates/node/lib/load.mjs';
-import { byTrace, rootOf, traceProblems } from '../../templates/node/lib/traces.mjs';
+import { byTrace, rootOf, shortened, traceProblems, unfinished } from '../../templates/node/lib/traces.mjs';
 import { controlChecks } from './controls.mjs';
 import { checkPlan } from './plan.mjs';
 import { reportChecks } from './tamper.mjs';
@@ -39,6 +40,15 @@ const labelCheck = (suite) => {
   return check('labels', stale.length ? 'unproven' : 'proven', stale.map((l) => `${l.id} is stale`).join('; '));
 };
 
+// Complete traces that still cannot give a PASS.
+const unmatched = (events, cases) => {
+  const testCase = cases.find((c) => c.id === rootOf(events)?.case);
+  const { differs, absent } = testCase ? inputProblem(events, testCase) : { differs: [], absent: [] };
+  return differs.length + absent.length ? `the recorded input does not confirm ${[...differs, ...absent].join(', ')}` : null;
+};
+const weak = (events, cases) => [unfinished(events), shortened(events) && 'the output was cut or has fields left out',
+  unmatched(events, cases)].filter(Boolean);
+
 const traceChecks = (suite) => {
   const traces = [...byTrace(suite.recordings)];
   const broken = traces.flatMap(([id, events]) => traceProblems(events).map((p) => `trace ${id}: ${p}`));
@@ -49,7 +59,8 @@ const traceChecks = (suite) => {
   const missing = counts.filter((x) => x.n === 0).map((x) => `no trace for ${x.pair}`);
   const bad = [...broken, ...extra];
   if (bad.length) return check('trace completeness', 'failed', bad.join('; '));
-  return check('trace completeness', missing.length ? 'unproven' : 'proven', missing.join('; '));
+  const gaps = [...missing, ...traces.flatMap(([id, events]) => weak(events, suite.cases).map((w) => `trace ${id}: ${w}`))];
+  return check('trace completeness', gaps.length ? 'unproven' : 'proven', gaps.join('; '));
 };
 
 const UNWATCHED = new Set(['.git', 'node_modules']);

@@ -80,3 +80,12 @@ test('a project without a suite or with unreadable data is exit 2', (t) => {
   rmSync(join(project, 'evals'), { recursive: true });
   assert.equal(suite(project).code, 2);
 });
+
+test('a recording whose output was cut is UNPROVEN, not proven', (t) => {
+  const project = ready(t);
+  const path = 'evals/recordings/base.jsonl';
+  put(project, path, read(join(project, path)).replace('"output": {"sql"', '"dropped": 1, "output": {"sql"'));
+  const r = suite(project);
+  assert.equal(r.json.verdict, 'UNPROVEN', r.stdout);
+  assert.match(JSON.stringify(r.json.checks), /cut or has fields left out/);
+});

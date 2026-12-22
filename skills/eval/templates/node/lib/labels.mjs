@@ -5,7 +5,7 @@ const keyOf = (l) => JSON.stringify([l.trace, l.failureMode, l.labeler]);
 export const latest = (lines, key) => [...new Map([...lines].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
   .map((line) => [key(line), line])).values()];
 
-const older = (a, b) => {
+export const older = (a, b) => {
   const [major, minor] = a.split('.').map(Number);
   const [major2, minor2] = b.split('.').map(Number);
   return major < major2 || (major === major2 && minor < minor2);
@@ -17,6 +17,11 @@ export const staleLabels = (labels, rubrics) => latest(labels, keyOf).filter((l)
 });
 
 const agreed = (values) => (new Set(values).size === 1 ? values[0] : null);
+
+// labeler -> (trace -> label), from each labeler's current labels.
+export const byLabeler = (labels, failureMode, version) => latest(labels.filter((l) => l.failureMode === failureMode), keyOf)
+  .filter((l) => l.rubricVersion === version)
+  .reduce((map, l) => map.set(l.labeler, new Map([...(map.get(l.labeler) ?? []), [l.trace, l.label]])), new Map());
 
 // trace -> { label, split } from current labels; null where labelers differ.
 export const currentLabels = (labels, failureMode, version) => {

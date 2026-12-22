@@ -25,6 +25,21 @@ In order:
 
 Details and examples: [write-judge-prompt.md](../upstream/write-judge-prompt.md).
 
+Fill it from the rubric. The script prints the prompt, writes nothing and calls no model:
+
+```sh
+node ~/.agents/skills/eval/scripts/judge-prompt.mjs --project DIR --failure-mode ID --trace TRACE_ID
+```
+
+`--trace` adds a labelled train trace as an example and may repeat. The script refuses a blocked judge, a dev or test trace, and a rubric example that is the output of one.
+
+The prompt ends with the slot `__OUTPUT_JSON__`. The evaluator fills it with one line of JSON with `<` and `>` escaped, so the output cannot close its data block:
+
+```js
+const data = JSON.stringify(output).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e');
+const filled = prompt.replace('__OUTPUT_JSON__', () => data);
+```
+
 ## Gates
 
 | Stage | Needs |
@@ -55,6 +70,8 @@ PASS is the positive label.
 | TPR | Of human PASS, how many did the judge pass? |
 | TNR, the same as recall on FAIL | Of human FAIL, how many did the judge fail? Report it once, with both names |
 | Precision on FAIL | Of the judge's FAIL, how many were really FAIL? |
+
+`node evals/metrics.mjs` prints them with counts and a Wilson 95% interval, per split, and agreement between two labelers. An undefined number is `null` with a reason. It uses the report's trust rule.
 
 Trust is decided on TPR and TNR. Method: [validate-evaluator.md](../upstream/validate-evaluator.md). It advises against precision and recall for the trust decision, so show precision only as extra information. Its Python libraries need approval to install.
 

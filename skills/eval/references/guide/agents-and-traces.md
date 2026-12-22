@@ -58,3 +58,97 @@ A checklist for reading traces. It says nothing about how often each happens.
 - **System design:** repeating steps, not knowing when to stop, ignoring the task spec.
 - **Misalignment:** the reasoning an agent states does not match its action, or it goes ahead without asking for clarification.
 - **Verification:** checking the wrong thing, not checking at all, or stopping too early.
+
+## Recording with the suite
+
+`evals/trace.mjs` records for the suite and for an instrumented app. Wrap few places: the user entry point, the one function that calls the model, the tool dispatcher and final delivery. Instrumenting the app changes product code, so it needs separate approval.
+
+```js
+const recorder = createRecorder({ path: 'logs/traces.jsonl', allow: ['question', 'answer', 'raw'] });
+await recorder.run({ name: 'ask', input: { question }, versions }, async (span) => {
+  const raw = await recorder.span({ kind: 'model', name: 'write' }, async (s) => {
+    const reply = await model(question);
+    s.set({ output: { raw: reply } });
+    return reply;
+  });
+  const answer = recorder.parse('read', raw, JSON.parse);
+  span.set({ output: answer });
+  return answer;
+});
+```
+
+- Only named fields are kept, at every depth. `user.id` keeps that key only. The suite takes its names from `tracing.record` in the approved plan, so the owner approves what is saved. Give an instrumented app the same list.
+- Name fields, never secrets. A secret typed inside an allowed text field is recorded. There is no pattern search for secrets.
+- Error messages are left out. Keys such as `thinking` and `reasoning`, and `<think>` blocks in text, are never kept.
+- A `PASS` cannot count on a failed run, on an output that was cut or had fields left out, or on a recording that lacks part of its case's input. Name every input field of the cases and every field an evaluator reads.
+
+## Phoenix
+
+Use it when the project wants monitoring and labeling in a web screen.
+
+**What was tried.** `evals/phoenix.mjs` was tried with `@arizeai/phoenix-otel` 3.1.1 and a local fake collector: healthy, HTTP 500, down and hanging, all without affecting the wrapped work. It has **not been run against a Phoenix server**. The export file shape comes from the documentation only and was not captured from a server, and so do the setup rules below.
+
+### Setup rules
+
+| Topic | Rule |
+|---|---|
+| Node | `@arizeai/phoenix-otel` needs Node 22.15 or later. Add it to the target project as an optional dependency, after approval |
+| Code | `evals/phoenix.mjs`: `createPhoenixSink` gives the recorder its `write`. The app runs without the package or the server. Call `shutdown()` before exit |
+| Masking | The recorder's allowlist masks before export. The sink registers no instrumentations and no global provider, so nothing else is sent through it. Prove it with a planted test value. Do not rely on `OPENINFERENCE_HIDE_*` alone |
+| Dev and prod | One Phoenix project each, for example `my-app-dev` and `my-app-prod` |
+| Security | Authentication is **off by default**. Turn it on, set `PHOENIX_SECRET`, change the default admin password and create API keys before any real data |
+| Outbound data | Web analytics are on by default. Set `PHOENIX_TELEMETRY_ENABLED=false` |
+| Monitoring | Charts cover errors, latency, tokens, cost and label scores. No alerting was found |
+
+### What `status()` can tell
+
+`available` means only that the package loaded. With the server down it still reads `{ available: true, failures: 0 }`. A lost batch is counted only when the flush at `shutdown()` fails: one that was refused earlier may never show. So never take `status()` as proof that traces arrived. Compare their number with an independent source and pass it to the report as `--trace-count`.
+
+### Keeping and labeling production traces
+
+1. Decide what is stored, what is masked, who has access and when it is deleted.
+2. Review every known failure and complaint, plus a random sample. Report the two groups separately, because the first is biased towards failures.
+3. Label **the root span** with one annotation per rubric, before seeing any judge verdict: name `<failure-mode-id>-v<version>` (for example `wrong-join-v0.1`), label `PASS` or `FAIL`, and the note in the explanation.
+4. Export the spans and the span annotations to one file, following every page:
+
+```js
+// From the documentation. Check the field names against your Phoenix version.
+const get = async (path, cursor = null, all = []) => {
+  const url = `${process.env.PHOENIX_URL}${path}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${process.env.PHOENIX_API_KEY}` } });
+  if (!res.ok) throw new Error(`Phoenix answered ${res.status}`);
+  const page = await res.json();
+  const found = [...all, ...page.data];
+  return page.next_cursor ? get(path, page.next_cursor, found) : found;
+};
+const project = '/v1/projects/my-app-prod';
+const spans = await get(`${project}/spans?limit=100`);
+const ids = spans.filter((s) => !s.parent_id).map((s) => `span_ids=${s.context.span_id}`);
+// Ask for a few hundred IDs at a time if the address grows too long.
+const annotations = await get(`${project}/span_annotations?${ids.join('&')}&limit=100`);
+writeFileSync('export.json', JSON.stringify({ spans, annotations }));
+```
+
+The raw export holds everything Phoenix holds. Keep it outside Git and delete it after the import.
+
+5. Import it: `node evals/import-traces.mjs --export export.json`. It reads the file only.
+6. Read the new files, then commit what the owner approves. Turn useful failures into cases.
+
+### What the importer does
+
+- Traces with a case and trial go to `evals/recordings/`. Other production traces go to `evals/labelled/`: they back labels, and the report does not read them.
+- It rejects, with a reason: a span with no end, a missing parent, a span listed twice, fewer spans than the root states, a span kind it cannot map, and a second trace for a case and trial. Nothing that exists is overwritten.
+- Only a `HUMAN` annotation becomes a label. A judge or code annotation never does.
+- `split` for judge work comes from the annotation's metadata. The labeler is the user ID. Without authentication there is none, so pass `--labeler NAME` when one person labelled.
+
+### Limits
+
+- The importer needs what `evals/phoenix.mjs` sends: the span count on the root and the versions. Spans from other instrumentation are rejected.
+- The span count comes from the application, so a span that started after its root ended is not counted.
+- Exports can be lost during outages. Compare the number of traces with an independent source, such as a usage table, and pass it as `--trace-count`. A gap is `UNPROVEN`.
+- Deleting or clearing an annotation in Phoenix does not remove a label. Add a new label instead.
+- A dot in an annotation name is assumed to be accepted by Phoenix. Not tried.
+
+## Other platforms
+
+Langfuse and other platforms need the same converted format, set out in [contracts.md](../contracts.md). No converter is provided.
