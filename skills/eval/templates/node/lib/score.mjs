@@ -2,7 +2,7 @@
 import { judgeTrust } from './judge.mjs';
 import { currentLabels } from './labels.mjs';
 import { resultFaults, VERDICTS } from './results.mjs';
-import { evidenceProblem, inputProblem, shortened } from './traces.mjs';
+import { evidenceProblem, inputProblem, shortened, unfinished } from './traces.mjs';
 
 const open = (kind, detail) => ({ verdict: 'UNPROVEN', gaps: [{ kind, detail }] });
 
@@ -23,7 +23,10 @@ const cutEvidence = (result, events, verdict) => verdict === 'PASS'
 
 const counted = (suite, result, verdict) => {
   if (verdict === 'UNPROVEN') return open('unproven', result.reason);
-  return cutEvidence(result, suite.indexed[result.mode].get(result.trace), verdict)
+  const events = suite.indexed[result.mode].get(result.trace);
+  const failed = verdict === 'PASS' ? unfinished(events) : null;
+  if (failed) return open('trace-failed', failed);
+  return cutEvidence(result, events, verdict)
     ? open('trace-shortened', 'the recorded output was cut or has fields left out; name them in allow.json and record again')
     : { verdict, gaps: [] };
 };

@@ -28,12 +28,14 @@ const spanProblem = (span) => {
   return ['OK', 'ERROR', 'UNSET'].includes(span.status_code) ? null : `${name} has an unknown status`;
 };
 
-// UNSET means no error was recorded (OpenTelemetry), unless the span carries an exception.
+// Failed when either OpenTelemetry or the recorder says so. UNSET means no error was recorded,
+// unless the span carries an exception.
 const statusOf = (span) => {
-  const failed = span.status_code === 'ERROR'
+  const stated = attr(span, 'eval.status');
+  if (stated === 'timeout') return 'timeout';
+  const failed = span.status_code === 'ERROR' || (stated !== undefined && stated !== 'ok')
     || (span.status_code === 'UNSET' && (span.events ?? []).some((e) => e?.name === 'exception'));
-  if (!failed) return 'ok';
-  return attr(span, 'eval.status') === 'timeout' ? 'timeout' : 'error';
+  return failed ? 'error' : 'ok';
 };
 
 const rootFields = (span) => {

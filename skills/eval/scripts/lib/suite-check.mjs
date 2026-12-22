@@ -4,7 +4,7 @@ import { caseDrift, controlDrift, planDrift, rubricDrift } from '../../templates
 import { InputError, readJsonl } from '../../templates/node/lib/files.mjs';
 import { staleLabels } from '../../templates/node/lib/labels.mjs';
 import { loadSuite } from '../../templates/node/lib/load.mjs';
-import { byTrace, rootOf, shortened, traceProblems } from '../../templates/node/lib/traces.mjs';
+import { byTrace, rootOf, shortened, traceProblems, unfinished } from '../../templates/node/lib/traces.mjs';
 import { controlChecks } from './controls.mjs';
 import { checkPlan } from './plan.mjs';
 import { reportChecks } from './tamper.mjs';
@@ -39,6 +39,9 @@ const labelCheck = (suite) => {
   return check('labels', stale.length ? 'unproven' : 'proven', stale.map((l) => `${l.id} is stale`).join('; '));
 };
 
+// Complete traces that still cannot give a PASS.
+const weak = (events) => [unfinished(events), shortened(events) && 'the output was cut or has fields left out'].filter(Boolean);
+
 const traceChecks = (suite) => {
   const traces = [...byTrace(suite.recordings)];
   const broken = traces.flatMap(([id, events]) => traceProblems(events).map((p) => `trace ${id}: ${p}`));
@@ -49,8 +52,7 @@ const traceChecks = (suite) => {
   const missing = counts.filter((x) => x.n === 0).map((x) => `no trace for ${x.pair}`);
   const bad = [...broken, ...extra];
   if (bad.length) return check('trace completeness', 'failed', bad.join('; '));
-  const cut = traces.filter(([, events]) => shortened(events)).map(([id]) => `trace ${id}: the output was cut or has fields left out`);
-  const gaps = [...missing, ...cut];
+  const gaps = [...missing, ...traces.flatMap(([id, events]) => weak(events).map((w) => `trace ${id}: ${w}`))];
   return check('trace completeness', gaps.length ? 'unproven' : 'proven', gaps.join('; '));
 };
 

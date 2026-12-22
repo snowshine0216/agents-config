@@ -1,6 +1,6 @@
 // Grade the recorded traces. No adapter is loaded and no call is made.
 import { gradeCase, sumCost, sumTokens } from './grade.mjs';
-import { byTrace, rootOf, traceProblems } from './traces.mjs';
+import { byTrace, rootOf, traceProblems, unfinished } from './traces.mjs';
 
 const versionsOf = (root) => Object.fromEntries(['code', 'prompt', 'model', 'settings']
   .map((key) => [key, String(root?.versions?.[key] || 'unknown')]));
@@ -26,7 +26,7 @@ const prepare = (suite, traces, { testCase, trial }) => {
   const problem = found.length === 1 ? traceProblems(events)[0] : `${found.length} recordings for this case and trial`;
   const end = events.find((e) => e.event === 'end' && e.span === root?.span);
   return { testCase, trial, events, output: end?.output ?? null, trace: root?.trace ?? null, mode: 'replay', call: noCalls,
-    failure: problem ? `recorded trace: ${problem}` : null, versions: versionsOf(root),
+    failure: problem ? `recorded trace: ${problem}` : unfinished(events), versions: versionsOf(root),
     usage: usageOf(events, suite.plan.ceilings.spend.currency) };
 };
 

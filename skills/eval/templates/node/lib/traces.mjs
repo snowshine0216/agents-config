@@ -31,10 +31,20 @@ export const evidenceProblem = (events, testCase, trial) => {
   return root.case === testCase && root.trial === trial ? null : 'the trace ran another case or trial';
 };
 
+const rootEnd = (events) => {
+  const root = rootOf(events ?? []);
+  return (events ?? []).find((e) => e.event === 'end' && e.span === root?.span);
+};
+
+// Why the run behind this trace did not finish, or null. Its output then proves nothing.
+export const unfinished = (events) => {
+  const end = rootEnd(events);
+  return end && end.status !== 'ok' ? `the capability did not finish: ${end.status === 'timeout' ? 'timeout' : 'error'}` : null;
+};
+
 // True when the output a verdict rests on was cut or had fields left out, so a PASS cannot be trusted.
 export const shortened = (events) => {
-  const root = rootOf(events ?? []);
-  const end = (events ?? []).find((e) => e.event === 'end' && e.span === root?.span);
+  const end = rootEnd(events);
   const inputOnly = (t) => String(t?.field).startsWith('input.');
   return Boolean(end) && (end.dropped > 0 || (end.truncated ?? []).some((t) => !inputOnly(t)));
 };
