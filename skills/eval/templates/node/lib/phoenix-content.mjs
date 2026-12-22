@@ -33,12 +33,24 @@ export const notesOf = (span, side, results) => {
   return { ...(dropped ? { dropped } : {}), ...(truncated.length ? { truncated } : {}) };
 };
 
-// Retrieved document IDs, from flat keys or a nested list.
+// Retrieved document IDs: the full list, or for other senders the flat keys or a nested list.
+// A list that cannot be read is null: the per-document attributes may hold only a part.
 const documentsOf = (span) => {
+  const stated = attr(span, 'eval.documents');
+  if (stated !== undefined) {
+    const list = json(stated);
+    return Array.isArray(list) ? list : null;
+  }
   const flat = Object.entries(span.attributes ?? {}).filter(([k]) => /^retrieval\.documents\.\d+\.document\.id$/.test(k))
     .map(([, v]) => v);
   const nested = span.attributes?.retrieval?.documents;
   return flat.length || !Array.isArray(nested) ? flat : nested.map((d) => d?.document?.id);
+};
+
+const documentFields = (span) => {
+  const listed = documentsOf(span);
+  const ids = (listed ?? []).filter((v) => id(v));
+  return { fields: ids.length ? { documents: ids } : {}, dropped: listed === null ? 1 : listed.length - ids.length };
 };
 
 const usageFields = (span, kind) => {
@@ -60,11 +72,10 @@ const errorFields = (span, status) => {
 export const endFields = (span, { allow, kind, status }) => {
   const output = contentOf(span, 'output', { allow, root: 'output' });
   const state = sanitize(json(attr(span, 'eval.end_state')), { allow, root: 'endState' });
-  const documents = documentsOf(span);
-  const ids = documents.filter(id);
+  const documents = documentFields(span);
   const lost = Number(attr(span, 'eval.lost'));
   return { ...(output.content === undefined ? {} : { output: output.content }),
-    ...(state.content === undefined ? {} : { endState: state.content }), ...(ids.length ? { documents: ids } : {}),
+    ...(state.content === undefined ? {} : { endState: state.content }), ...documents.fields,
     ...usageFields(span, kind), ...errorFields(span, status), ...(lost > 0 ? { lost } : {}),
-    ...notesOf(span, 'end', [output, state, { dropped: documents.length - ids.length, truncated: [] }]) };
+    ...notesOf(span, 'end', [output, state, { dropped: documents.dropped, truncated: [] }]) };
 };

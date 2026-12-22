@@ -12,10 +12,14 @@ const iso = (date) => date.toISOString().replace('Z', '+00:00');
 const hex = (n, size) => n.toString(16).padStart(size, '0');
 
 const STATUS = ['UNSET', 'OK', 'ERROR'];
+// OpenTelemetry keeps 128 attributes per span by default and drops the new ones after that.
+const LIMIT = 128;
+const limited = (kept, more) => Object.entries(more)
+  .reduce((all, [key, value]) => (key in all || Object.keys(all).length < LIMIT ? { ...all, [key]: value } : all), kept);
 
 // One span that lands in `exported` when it ends.
 const fakeSpan = ({ name, options, ids, parent }, exported, onEnd) => {
-  let attributes = { ...options.attributes };
+  let attributes = limited({}, options.attributes);
   let code = 0;
   const end = (at) => {
     onEnd?.();
@@ -24,7 +28,7 @@ const fakeSpan = ({ name, options, ids, parent }, exported, onEnd) => {
       status_code: STATUS[code], status_message: '', attributes, events: [] });
   };
   return { spanContext: () => ids, end, setStatus: (status) => { code = status.code; },
-    setAttributes: (more) => { attributes = { ...attributes, ...more }; } };
+    setAttributes: (more) => { attributes = limited(attributes, more); } };
 };
 
 export const fakeOtel = ({ onEnd, shutdown = async () => {} } = {}) => {
