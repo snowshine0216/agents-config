@@ -1,0 +1,36 @@
+// Turn the one result of an expected combination into a counted verdict, or a gap.
+import { judgeTrust } from './judge.mjs';
+import { currentLabels } from './labels.mjs';
+import { resultFaults, VERDICTS } from './results.mjs';
+import { evidenceProblem, inputProblem } from './traces.mjs';
+
+const open = (kind, detail) => ({ verdict: 'UNPROVEN', gaps: [{ kind, detail }] });
+
+const humanVerdict = (suite, result, version) =>
+  currentLabels(suite.labels, result.failureMode, version).get(result.trace)?.label ?? 'UNPROVEN';
+
+const judgeKey = (result, version) => ({ failureMode: result.failureMode, version,
+  model: result.judge?.model, promptVersion: result.judge?.promptVersion });
+
+const judged = (suite, result, version) => {
+  const trust = judgeTrust(suite.labels, suite.judges.get(result.failureMode) ?? [], judgeKey(result, version));
+  return trust.trusted ? null : open('judge-untrusted', `advisory only: ${trust.reasons.join('; ')}`);
+};
+
+export const score = (suite, mode, result) => {
+  const faults = resultFaults(result, suite.run);
+  if (faults.length) return open('invalid-result', `bad fields: ${faults.join(', ')}`);
+  if (!VERDICTS.includes(result.verdict)) return open('unknown-verdict', `verdict ${result.verdict}`);
+  const version = suite.rubrics.get(mode.id)?.version;
+  if (result.rubricVersion !== version) return open('rubric-version', `graded with ${result.rubricVersion}, current is ${version}`);
+  if (result.evaluator !== mode.evaluator.type) return open('evaluator-mismatch', `the plan says ${mode.evaluator.type}`);
+  const broken = evidenceProblem(suite.indexed[result.mode].get(result.trace), result.case, result.trial);
+  if (broken) return open('trace-incomplete', broken);
+  const testCase = suite.cases.find((c) => c.id === result.case);
+  const mixed = inputProblem(suite.indexed[result.mode].get(result.trace), testCase);
+  if (mixed) return open('trace-input', mixed);
+  const untrusted = result.evaluator === 'judge' && result.verdict !== 'UNPROVEN' ? judged(suite, result, version) : null;
+  if (untrusted) return untrusted;
+  const verdict = result.evaluator === 'human' ? humanVerdict(suite, result, version) : result.verdict;
+  return verdict === 'UNPROVEN' ? open('unproven', result.reason) : { verdict, gaps: [] };
+};

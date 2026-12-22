@@ -63,7 +63,7 @@ test('every relative link and local path resolves', () => {
   assert.deepEqual(OURS.flatMap((p) => missingPaths(join(SKILL, p))), []);
 });
 
-test('SKILL.md is short, triggers on eval words and names no script that does not exist', () => {
+test('SKILL.md is short and triggers on eval words', () => {
   const skill = readSkill('SKILL.md');
   assert.ok(skill.split('\n').length < 200);
   assert.match(skill, /^---\nname: eval\n/);
@@ -71,8 +71,28 @@ test('SKILL.md is short, triggers on eval words and names no script that does no
   const description = descriptionOf(skill);
   assert.ok(description.length > 0 && description.length <= 400, `${description.length} characters`);
   for (const word of [/\beval\b/i, /\bevals\b/i, /\bevaluate\b/i, /评测/, /not for JavaScript eval\(\)/i]) assert.match(description, word);
-  assert.doesNotMatch(skill, /(inspect|check-plan|scaffold|check-suite)\.mjs/);
   for (const phrase of [/SKILL\.md wins/, /explicit yes/, /Can I trust these evals/, /Phoenix/]) assert.match(skill, phrase);
+});
+
+test('every script SKILL.md names exists, with exact commands for the four skill scripts', () => {
+  const skill = readSkill('SKILL.md');
+  const named = [...new Set([...skill.matchAll(/(?<![\w-])([a-z][a-z-]*\.mjs)/g)].map((m) => m[1]))];
+  const exists = (name) => ['scripts', 'templates/node', 'templates/node/stubs'].some((dir) => existsSync(join(SKILL, dir, name)));
+  assert.deepEqual(named.filter((name) => !exists(name)), []);
+  for (const script of ['inspect', 'check-plan', 'scaffold', 'check-suite']) {
+    assert.match(skill, new RegExp(`node ~/\\.agents/skills/eval/scripts/${script}\\.mjs`), script);
+  }
+  assert.match(skill, /scaffold\.mjs --project \S+ --digest \S+ </);
+  assert.doesNotMatch(skill, /No helper scripts exist|by hand/);
+  for (const phrase of [/approved\.json/, /new explicit yes/, /not the current code/]) assert.match(skill, phrase);
+});
+
+test('the gate covers the new code', () => {
+  const tracked = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'skills/eval'], { cwd: ROOT, encoding: 'utf8' }).stdout;
+  for (const file of walk(SKILL).filter((p) => p.endsWith('.mjs'))) assert.ok(tracked.includes(`skills/eval/${rel(file)}`), rel(file));
+  assert.match(read(join(ROOT, 'Makefile')), /static-check\.mjs \$\$\(git ls-files [^\n]*'skills\/\*'/);
+  const adapter = JSON.parse(read(join(ROOT, '.trust-loop/adapter.json')));
+  assert.ok(adapter.capabilities.some((c) => c.paths.includes('skills/**')));
 });
 
 test('Codex may invoke the skill implicitly', () => {
