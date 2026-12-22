@@ -14,8 +14,11 @@ const verdict = (v) => v === 'PASS' || v === 'FAIL';
 const split = (v) => ['train', 'dev', 'test'].includes(v);
 
 const isEvent = (e) => (e.event === 'start' || e.event === 'end') && id(e.trace) && id(e.span) && time(e.at);
-const isLabel = (l) => [l.id, l.trace, l.failureMode].every(id) && [l.labeler, l.note].every(text) && verdict(l.label)
-  && version(l.rubricVersion) && time(l.at) && (l.split === undefined || split(l.split));
+const isLabel = (l) => {
+  if (![l.id, l.trace, l.failureMode].every(id) || !text(l.labeler) || !time(l.at)) return false;
+  if (Object.hasOwn(l, 'withdrawn')) return l.withdrawn === true && Object.keys(l).length === 6;
+  return text(l.note) && verdict(l.label) && version(l.rubricVersion) && (l.split === undefined || split(l.split));
+};
 const isJudgeLine = (j) => id(j.trace) && split(j.split) && verdict(j.verdict) && version(j.rubricVersion)
   && [j.reasoning, j.model, j.promptVersion].every(text) && time(j.at);
 

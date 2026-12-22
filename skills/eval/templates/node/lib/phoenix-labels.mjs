@@ -4,7 +4,7 @@
 //   https://arize.com/docs/phoenix/sdk-api-reference/rest-api/api-reference/annotations/get-span-annotations-for-a-list-of-span_ids
 import { createHash } from 'node:crypto';
 import { sanitize } from './content.mjs';
-import { keyOf, latest, older } from './labels.mjs';
+import { keyOf, latest, latestLabels, older } from './labels.mjs';
 import { timeOf } from './phoenix-content.mjs';
 
 const NAME = /^([a-z0-9][a-z0-9-]*)-v(\d+\.\d+)$/;
@@ -62,7 +62,7 @@ export const convertAnnotations = (annotations, context) => {
   // Two different labels at one moment: which one counts is not guessed.
   const clash = new Set(entries.filter((e) => entries.some((o) => sameMoment(o.label) === sameMoment(e.label)
     && saidBy(o.label) !== saidBy(e.label))).map((e) => sameMoment(e.label)));
-  return { entries: entries.filter((e) => !clash.has(sameMoment(e.label))), rejected: [
+  return { entries: entries.map((e) => ({ ...e, clash: clash.has(sameMoment(e.label)) })), rejected: [
     ...rows.filter((r) => r.reason).map((r) => ({ annotation: String(r.a.name), span: String(r.a.span_id), reason: r.reason })),
     ...[...clash].map((key) => ({ annotation: key, reason: 'two different labels at the same time: label it again in Phoenix' })),
   ] };
@@ -70,17 +70,25 @@ export const convertAnnotations = (annotations, context) => {
 
 const differs = (a, b) => saidBy(a) !== saidBy(b) || a.rubricVersion !== b.rubricVersion;
 
-const stale = (counting) => `it differs from the ${counting.label} label that counts, which is as new or newer: this export is older, `
-  + 'or the label changed within the same second. To change it, label it again in Phoenix at a later time and export again';
+const withdrawal = ({ trace, failureMode, labeler, at }) => {
+  const key = { trace, failureMode, labeler, at };
+  const id = 'w-' + createHash('sha256').update(JSON.stringify(key)).digest('hex').slice(0, 24);
+  return { id, ...key, withdrawn: true };
+};
 
-// lines: labels.jsonl. A line is added only when it is newer than the one that counts for that person and
-// trace. The export's newest annotation must then agree with what counts, or it is rejected.
+const refusal = ({ annotation, span }, olderExport) => ({ annotation, span,
+  reason: (olderExport ? 'This export is older.' : 'The label changed within the same second.')
+    + ' To change it, label it again in Phoenix at a later time and export again' });
+
+// Compare only the newest annotation per key. Keep earlier history when importing a newer export.
 export const mergeLabels = (lines, entries) => {
-  const counting = new Map(latest(lines, keyOf).map((l) => [keyOf(l), l]));
-  const newer = ({ label }) => !(Date.parse(label.at) <= Date.parse(counting.get(keyOf(label))?.at));
+  const counting = new Map(latestLabels(lines).map((l) => [keyOf(l), l]));
+  const prior = (e) => counting.get(keyOf(e.label));
+  const delta = (e) => Date.parse(e.label.at) - Date.parse(prior(e)?.at);
   const ordered = [...entries].sort(byVersion);
   const newest = latest(ordered.map((e) => ({ ...e, at: e.label.at })), (e) => keyOf(e.label));
-  const refused = newest.filter((e) => !newer(e) && differs(e.label, counting.get(keyOf(e.label))));
-  return { added: ordered.filter(newer).map((e) => e.label), rejected: refused.map((e) => ({
-    annotation: e.annotation, span: e.span, reason: stale(counting.get(keyOf(e.label))) })) };
+  const refused = newest.filter((e) => delta(e) < 0 || (delta(e) === 0 && (e.clash || differs(e.label, prior(e)))));
+  const withdrawals = refused.filter((e) => delta(e) === 0 && !prior(e).withdrawn).map((e) => withdrawal(prior(e)));
+  const fresh = ordered.filter((e) => !e.clash && (!prior(e) || delta(e) > 0)).map((e) => e.label);
+  return { added: [...fresh, ...withdrawals], rejected: refused.filter((e) => !e.clash).map((e) => refusal(e, delta(e) < 0)) };
 };

@@ -1,6 +1,6 @@
 // Turn the one result of an expected combination into a counted verdict, or a gap.
 import { judgeTrust } from './judge.mjs';
-import { currentLabels } from './labels.mjs';
+import { currentLabels, withdrawn } from './labels.mjs';
 import { resultFaults, VERDICTS } from './results.mjs';
 import { inputProblem } from './inputs.mjs';
 import { evidenceProblem, shortened, unfinished } from './traces.mjs';
@@ -38,6 +38,14 @@ const counted = (suite, result, verdict, absent) => {
     : { verdict, gaps: [] };
 };
 
+const countResult = (suite, result, version, absent) => {
+  if (result.evaluator === 'human' && withdrawn(suite.labels, result.failureMode, result.trace)) {
+    return open('label-withdrawn', 'Conflicting labels at the same time. Labelers must label again at a later time.');
+  }
+  const verdict = result.evaluator === 'human' ? humanVerdict(suite, result, version) : result.verdict;
+  return counted(suite, result, verdict, absent);
+};
+
 export const score = (suite, mode, result) => {
   const faults = resultFaults(result, suite.run);
   if (faults.length) return open('invalid-result', `bad fields: ${faults.join(', ')}`);
@@ -52,6 +60,5 @@ export const score = (suite, mode, result) => {
   if (input.differs.length) return open('trace-input', `the recorded input differs from the case in ${input.differs.join(', ')}`);
   const untrusted = result.evaluator === 'judge' && result.verdict !== 'UNPROVEN' ? judged(suite, result, version) : null;
   if (untrusted) return untrusted;
-  const verdict = result.evaluator === 'human' ? humanVerdict(suite, result, version) : result.verdict;
-  return counted(suite, result, verdict, input.absent);
+  return countResult(suite, result, version, input.absent);
 };
