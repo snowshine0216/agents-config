@@ -117,6 +117,6 @@ test('money carries a currency and the evaluator argument is testCase', () => {
 test('the contract states the trust, label, gate and trace count rules', () => {
   const contracts = readSkill('references/contracts.md');
   for (const phrase of [/in total across train, dev and test/, /computed on test only/, /zero denominator means not trusted/,
-    /awaiting label/, /cases times trials/, /blocked/, /outranks `UNPROVEN`/, /lists every gap/, /never converted/]) assert.match(contracts, phrase);
+    /awaiting label/, /different split means not trusted/, /cases times trials/, /blocked/, /outranks `UNPROVEN`/, /lists every gap/, /never converted/]) assert.match(contracts, phrase);
   assert.match(contracts, /\| `evaluator\.humanLabels` \|[^\n]*0 or more/);
 });

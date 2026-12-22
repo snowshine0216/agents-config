@@ -358,6 +358,7 @@ The report computes trust itself from these lines and `labels.jsonl`. It uses on
 - TPR and TNR are computed on test only. Both are at least 80%. Aim above 90%.
 - Every counted test trace needs a judge line. A missing line means not trusted.
 - A zero denominator means not trusted.
+- A judge line with a different split means not trusted.
 
 **Blocked.** While the current labels hold fewer than 20 `PASS` or 20 `FAIL`, build no judge prompt. The run writes the judge's results as `UNPROVEN` with the label counts in `reason`.
 
