@@ -18,6 +18,11 @@ export const staleLabels = (labels, rubrics) => latest(labels, keyOf).filter((l)
 
 const agreed = (values) => (new Set(values).size === 1 ? values[0] : null);
 
+// labeler -> (trace -> label), from each labeler's current labels.
+export const byLabeler = (labels, failureMode, version) => latest(labels.filter((l) => l.failureMode === failureMode), keyOf)
+  .filter((l) => l.rubricVersion === version)
+  .reduce((map, l) => map.set(l.labeler, new Map([...(map.get(l.labeler) ?? []), [l.trace, l.label]])), new Map());
+
 // trace -> { label, split } from current labels; null where labelers differ.
 export const currentLabels = (labels, failureMode, version) => {
   const current = latest(labels.filter((l) => l.failureMode === failureMode), keyOf)
