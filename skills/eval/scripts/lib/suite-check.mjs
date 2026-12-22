@@ -51,7 +51,9 @@ const traceChecks = (suite) => {
   return check('trace completeness', missing.length ? 'unproven' : 'proven', missing.join('; '));
 };
 
-const snapshot = (root) => walk(root, { skip: new Set(['.git', 'node_modules']) })
+const UNWATCHED = new Set(['.git', 'node_modules']);
+
+const snapshot = (root) => walk(root, (e) => !UNWATCHED.has(e.name)).filter((e) => !UNWATCHED.has(e.name))
   .map(({ path, stat }) => `${path} ${stat.mode} ${stat.isDirectory() ? '' : stat.size} ${stat.mtimeMs}`).join('\n');
 
 const runChecks = (root, loaded) => {

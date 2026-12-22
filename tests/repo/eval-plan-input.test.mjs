@@ -1,6 +1,7 @@
 // Digest, malformed input and the read-only promise of inspect and check-plan.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { DIGEST, examplePlan, put, script, snapshot, tmp } from './eval-suite-helpers.mjs';
@@ -94,6 +95,24 @@ test('check-plan leaves the project unchanged', (t) => {
   const before = snapshot(dir);
   assert.equal(check(JSON.stringify(examplePlan()), { cwd: dir }).code, 0);
   assert.deepEqual(snapshot(dir), before);
+});
+
+test('inspect skips ignored and temporary folders and gives the real totals', (t) => {
+  const dir = tmp(t);
+  spawnSync('git', ['init', '-q', dir]);
+  put(dir, '.gitignore', 'runs/\n*.log\n');
+  put(dir, 'runs/1/trace.jsonl', '');
+  put(dir, '.mutation-tmp/sandbox/src/a.ts', '');
+  put(dir, 'coverage/report.js', '');
+  put(dir, 'src/a.ts', '');
+  put(dir, 'debug.log', '');
+  Array.from({ length: 205 }, (_, i) => put(dir, `evals/recordings/${i}.jsonl`, ''));
+  const r = script('inspect.mjs', ['--project', dir]);
+  assert.deepEqual(r.json.languages, [{ name: 'TypeScript', files: 1 }]);
+  assert.deepEqual([r.json.recordings.length, r.json.recordingsTotal], [200, 205]);
+  assert.deepEqual([r.json.evalFiles.length, r.json.evalFilesTotal], [200, 205]);
+  assert.deepEqual(r.json.skipped.sort(), ['.git', '.mutation-tmp', 'coverage', 'runs']);
+  assert.equal(r.json.skippedTotal, 4);
 });
 
 test('inspect refuses bad input without a stack trace', (t) => {

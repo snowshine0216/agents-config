@@ -4,8 +4,13 @@ import { readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { statOf, walk } from './walk.mjs';
 
-const SKIP = new Set(['.git', 'node_modules', 'vendor', 'dist', 'build', 'target', '.venv', 'venv', '__pycache__', '.worktrees']);
-const LIMIT = 20000;
+// Folders that hold installed, built or temporary files in any project.
+const GENERATED = new Set(['.git', 'node_modules', 'vendor', 'dist', 'build', 'target', '.venv', 'venv', '__pycache__', '.worktrees',
+  'coverage', '.next', '.turbo', 'Pods', 'DerivedData']);
+const TEMPORARY = /^(tmp|temp)$|^\..*(tmp|temp|cache)$/i;
+// Recordings are often ignored by Git, so these are scanned even then.
+const EVIDENCE = /^(evals?|recordings|traces|cassettes|transcripts)$/i;
+const CAP = 200;
 const LANGUAGES = { '.js': 'JavaScript', '.mjs': 'JavaScript', '.cjs': 'JavaScript', '.jsx': 'JavaScript', '.ts': 'TypeScript',
   '.tsx': 'TypeScript', '.py': 'Python', '.go': 'Go', '.rs': 'Rust', '.java': 'Java', '.kt': 'Kotlin', '.rb': 'Ruby',
   '.php': 'PHP', '.cs': 'C#', '.swift': 'Swift', '.sql': 'SQL' };
@@ -52,28 +57,45 @@ const commands = (root, pkg) => {
   return { eval: matching(/eval/i), test: matching(/^test\b/i) };
 };
 
-const revision = (root) => {
-  if (statOf(join(root, '.git'))?.isSymbolicLink()) return null;
+// Git only reads the repository here: no hooks, no monitor, no index write.
+const git = (root, args) => {
+  if (statOf(join(root, '.git'))?.isSymbolicLink()) return '';
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
   try {
-    return execFileSync('git', ['-c', 'core.fsmonitor=false', '-C', root, 'rev-parse', '--verify', 'HEAD'],
-      { env: { ...env, GIT_OPTIONAL_LOCKS: '0' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  } catch { return null; }
+    return execFileSync('git', ['-c', 'core.fsmonitor=false', '-C', root, ...args], { env: { ...env, GIT_OPTIONAL_LOCKS: '0' },
+      encoding: 'utf8', maxBuffer: 50_000_000, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch { return ''; }
 };
 
+// Folders the project's own ignore rules name.
+const ignoredFolders = (root) => new Set(git(root, ['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory'])
+  .split('\0').filter((p) => p.endsWith('/') && p !== './').map((p) => p.slice(0, -1)));
+
+const scan = (root) => {
+  const ignored = ignoredFolders(root);
+  const skipped = ({ path, name }) => GENERATED.has(name) || TEMPORARY.test(name) || (ignored.has(path) && !EVIDENCE.test(name));
+  const entries = walk(root, (e) => !skipped(e));
+  return {
+    skipped: entries.filter((e) => e.kind === 'dir' && skipped(e)).map((e) => e.path),
+    files: entries.filter((e) => e.kind === 'file').map((e) => e.path)
+      .filter((p) => !p.split('/').some((part) => /^\.env($|\.)/.test(part))),
+  };
+};
+
+// A list cut to a readable length, with its real total beside it.
+const capped = (key, list) => ({ [key]: list.slice(0, CAP), [`${key}Total`]: list.length });
+
 export const facts = (root) => {
-  const entries = walk(root, { skip: SKIP, limit: LIMIT });
-  const files = entries.filter((e) => e.kind === 'file').map((e) => e.path)
-    .filter((p) => !p.split('/').some((part) => /^\.env($|\.)/.test(part)));
+  const { files, skipped } = scan(root);
   const pkg = packageJson(root);
   return {
     schema: 'eval-inspect-v1',
     languages: languages(files),
     testRunners: testRunners(root, files, pkg),
     commands: commands(root, pkg),
-    evalFiles: files.filter((p) => /(^|\/)evals?(\/|[._-])|[._-]evals?[._-]/i.test(p)).slice(0, 200),
-    recordings: files.filter((p) => /\.jsonl$|(^|\/)(recordings|traces|cassettes|transcripts)\//i.test(p)).slice(0, 200),
-    git: { revision: revision(root) },
-    truncated: entries.length >= LIMIT,
+    ...capped('evalFiles', files.filter((p) => /(^|\/)evals?(\/|[._-])|[._-]evals?[._-]/i.test(p))),
+    ...capped('recordings', files.filter((p) => /\.jsonl$|(^|\/)(recordings|traces|cassettes|transcripts)\//i.test(p))),
+    ...capped('skipped', skipped),
+    git: { revision: git(root, ['rev-parse', '--verify', 'HEAD']).trim() || null },
   };
 };

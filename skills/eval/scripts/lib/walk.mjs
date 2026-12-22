@@ -16,14 +16,13 @@ const names = (dir) => {
   try { return readdirSync(dir).sort(); } catch { return []; }
 };
 
-const entriesOf = (root, skip, prefix) => names(join(root, prefix)).flatMap((name) => {
-  if (skip.has(name)) return [];
+const entriesOf = (root, descend, prefix) => names(join(root, prefix)).flatMap((name) => {
   const path = prefix ? `${prefix}/${name}` : name;
   const stat = statOf(join(root, path));
   if (!stat) return [];
-  const entry = { path, kind: kindOf(stat), stat };
-  return entry.kind === 'dir' ? [entry, ...entriesOf(root, skip, path)] : [entry];
+  const entry = { path, name, kind: kindOf(stat), stat };
+  return entry.kind === 'dir' && descend(entry) ? [entry, ...entriesOf(root, descend, path)] : [entry];
 });
 
-// Entries below root as { path (relative, "/"), kind, stat }. Without a limit nothing is left out.
-export const walk = (root, { skip = new Set(), limit = Infinity } = {}) => entriesOf(root, skip, '').slice(0, limit);
+// Every entry below root as { path (relative, "/"), name, kind, stat }. A folder that `descend` rejects is listed, not entered.
+export const walk = (root, descend = () => true) => entriesOf(root, descend, '');
