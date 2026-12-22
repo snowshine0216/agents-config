@@ -561,13 +561,15 @@ A trace is **complete** when every start has exactly one end, every parent exist
 
 ## Platform export
 
-The importer refuses with exit 2 when `plan.json` is not the approved plan. It keeps the fields of `tracing.record`. Only Phoenix has a converter, `evals/import-traces.mjs --export FILE [--labeler NAME]`, copied when `tracing` is `platform` and `phoenix`. Other platforms need the same trace and label formats, and no converter is provided. **The shape comes from the documentation and has not been captured from a running server.**
+The importer refuses with exit 2 when `plan.json` is not the approved plan. It keeps the fields of `tracing.record`. Only Phoenix has a converter, `evals/import-traces.mjs --export FILE [--labeler NAME]`, copied when `tracing` is `platform` and `phoenix`. Other platforms need the same trace and label formats, and no converter is provided. **The shape was checked against an export captured from Phoenix 23.2.0 without authentication. Other versions, and a server with authentication, were not tried.**
 
 The file is `{ "spans": [...], "annotations": [...] }`: the elements of Phoenix's span list and span annotation list, all pages. The importer reads the file only. Exit 0 all imported, 1 something rejected, 2 bad input.
 
 Span attributes it reads, beside OpenInference's: `eval.kind`, `eval.case`, `eval.trial`, `eval.versions.*`, `eval.status`, `eval.documents`, and `eval.spans` on the root, which is the number of spans the trace started. A span failed when the OpenTelemetry status or `eval.status` says so. `evals/phoenix.mjs` sets them. A trace is rejected when a span has no end, a parent is missing, a span is listed twice, the count differs, the root has no versions or a kind cannot be mapped. A second trace for a case and trial is rejected, and nothing is overwritten.
 
-An annotation becomes a label only when `annotator_kind` is `HUMAN`, it is on the root span, its name is `<failure-mode-id>-v<MAJOR.MINOR>` for a known failure mode and a version not above the rubric file's, its label is `PASS` or `FAIL`, and it has an explanation (the note) and a labeler (`user_id`, `metadata.labeler` or `--labeler`). `metadata.split` becomes `split`. The label ID comes from the annotation ID and its update time, so importing again adds nothing and a relabel adds a line.
+An annotation becomes a label only when `annotator_kind` is `HUMAN`, it is on the root span, its name is `<failure-mode-id>-v<MAJOR.MINOR>` for a known failure mode and a version not above the rubric file's, its label is `PASS` or `FAIL`, and it has an explanation (the note) and a labeler (`user_id`, `metadata.labeler` or `--labeler`). `metadata.split` becomes `split`. The label ID comes from the annotation ID and its update time.
+
+A label line is added only when it is newer than the one that counts for that trace, failure mode and labeler, so importing again adds nothing and a relabel adds a line. When the newest annotation in the export differs from the label that counts and is not newer, it is rejected with a reason: the export is older, or the label changed within one second (Phoenix keeps annotation times to whole seconds and changes an annotation in place). The person labels it again. Two annotations with different labels or notes at one time are both rejected.
 
 ## Labels
 

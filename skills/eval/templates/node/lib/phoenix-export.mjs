@@ -1,6 +1,6 @@
 // Convert spans, as listed by Phoenix, into trace events. A trace that cannot be converted exactly is
 // rejected with a reason; nothing is guessed.
-// The span fields come from the documentation, not from a running server:
+// The span fields were checked against an export captured from Phoenix 23.2.0. They are documented at:
 //   https://arize.com/docs/phoenix/sdk-api-reference/rest-api/api-reference/spans/list-spans-with-simple-filters-no-dsl
 //   https://arize.com/docs/ax/concepts/otel-openinference/semantic-conventions
 import { attr, contentOf, endFields, notesOf, timeOf } from './phoenix-content.mjs';
